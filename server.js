@@ -10,8 +10,8 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 4000;
 app.use(cors({
-  origin: ["https://69c940ded24c920008fadda3--bet-tracking-website.netlify.app", "http://localhost:5173"],
-  credentials: true
+  origin: "*",
+  credentials: false
 }));
 app.use(express.json());
 
