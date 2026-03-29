@@ -3,16 +3,16 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
-  url      = "file:./dev.db"
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 model User {
-  id            String  @id @default(cuid())
-  username      String  @unique
-  email         String  @unique
+  id            String   @id @default(cuid())
+  username      String   @unique
+  email         String   @unique
   passwordHash  String
-  walletBalance Int     @default(10000)
+  walletBalance Int      @default(10000)
   bets          Bet[]
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
