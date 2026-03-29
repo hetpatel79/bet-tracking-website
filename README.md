@@ -4,7 +4,7 @@
 
 A full-stack web application to **track, analyze, and manage betting performance** with a modern UI, secure backend, and relational database.
 
-🌐 **Live Demo (Frontend):**
+🌐 **Live Demo :**
 https://69c940ded24c920008fadda3--bet-tracking-website.netlify.app/
 
 ---
