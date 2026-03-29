@@ -28,5 +28,5 @@ Server runs on http://localhost:4000
 ## Tech Stack
 - Node.js + Express
 - JWT for auth
-- bcrypt for password hashing
+- bcryptjs for password hashing
 - In-memory DB (for demo)

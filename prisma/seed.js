@@ -1,11 +1,11 @@
 import { PrismaClient } from "@prisma/client";
-import bcrypt from "bcrypt";
+import bcryptjs from "bcryptjs";
 
 const prisma = new PrismaClient();
 
 async function main() {
-  const hash1 = await bcrypt.hash("het123", 10);
-  const hash2 = await bcrypt.hash("demo123", 10);
+  const hash1 = await bcryptjs.hash("het123", 10);
+  const hash2 = await bcryptjs.hash("demo123", 10);
 
   const het = await prisma.user.upsert({
     where: { username: "het" },

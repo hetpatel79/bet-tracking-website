@@ -1,5 +1,5 @@
 import jwt from "jsonwebtoken";
-import bcrypt from "bcrypt";
+import bcryptjs from "bcryptjs";
 import db from "../db.js";
 
 const JWT_SECRET = process.env.JWT_SECRET || "betvault-secret-2026";
@@ -19,7 +19,7 @@ export const login = async (req, res) => {
 
   if (!user) return res.status(401).json({ message: "Invalid username or password" });
 
-  const match = await bcrypt.compare(password, user.passwordHash);
+  const match = await bcryptjs.compare(password, user.passwordHash);
   if (!match) return res.status(401).json({ message: "Invalid username or password" });
 
   const token = generateToken(user);
@@ -36,7 +36,7 @@ export const signup = async (req, res) => {
     return res.status(409).json({ message: "Email already exists" });
   }
 
-  const hashed = await bcrypt.hash(password, 10);
+  const hashed = await bcryptjs.hash(password, 10);
 
   const newUser = await db.prisma.user.create({
     data: {
