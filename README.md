@@ -1,11 +1,15 @@
+This is already **very strong**, just needs a few **professional-level upgrades + Neon mention + polishing**. I’ll give you a **final upgraded README** (ready to paste) 👇
+
+---
+
 # 🎯 BetVault
 
 ### Advanced Betting Portfolio Tracker
 
-A full-stack web application to **track, analyze, and manage betting performance** with a modern UI, secure backend, and relational database.
+A full-stack web application to **track, analyze, and manage betting performance** with a modern UI, secure backend, and cloud database.
 
-🌐 **Live Demo :**
-https://69c940ded24c920008fadda3--bet-tracking-website.netlify.app/
+🌐 **Live Demo:**
+[https://69c940ded24c920008fadda3--bet-tracking-website.netlify.app/](https://69c940ded24c920008fadda3--bet-tracking-website.netlify.app/)
 
 ---
 
@@ -18,7 +22,7 @@ BetVault enables users to systematically manage betting activity with:
 * Wallet balance management
 * Advanced filtering, sorting, and analytics
 
-Built using a **scalable architecture with PostgreSQL and Prisma ORM**.
+Built using a **production-ready architecture with PostgreSQL, Prisma ORM, and cloud deployment**.
 
 ---
 
@@ -40,7 +44,7 @@ Built using a **scalable architecture with PostgreSQL and Prisma ORM**.
 
 ### 🗄️ Database
 
-* PostgreSQL
+* PostgreSQL *(hosted on Neon)*
 * Prisma ORM
 
 ---
@@ -52,7 +56,7 @@ Frontend (Netlify)
         ↓
 Backend API (Render)
         ↓
-PostgreSQL Database (via Prisma)
+Neon PostgreSQL (Cloud Database)
 ```
 
 ---
@@ -74,7 +78,7 @@ PostgreSQL Database (via Prisma)
   * Sport, tournament, match details
   * Bet type (Back / Lay)
   * Odds, stake
-  * Result (Win/Loss/Pending)
+  * Result (Win/Loss/Pending/Void)
   * Profit/Loss
   * Remarks & learning notes
 
@@ -100,6 +104,8 @@ User (1) ──── (Many) Bet
 * Add multiple bets per match
 * Update or delete bets
 * Support for Back / Lay betting
+
+---
 
 ### 📊 Profit & Loss Logic
 
@@ -197,15 +203,19 @@ Create a `.env` file:
 ```env
 PORT=4000
 JWT_SECRET=your_secret_key
-DATABASE_URL=postgresql://user:password@host:port/database
+DATABASE_URL=your_neon_database_url
 ```
 
-### 4️⃣ Run database migrations
+---
+
+### 4️⃣ Setup database
 
 ```bash
 npx prisma generate
 npx prisma migrate dev
 ```
+
+---
 
 ### 5️⃣ Start development server
 
@@ -230,7 +240,7 @@ npm run dev
 
 ---
 
-## 🚀 Future Enhancements 
+## 🚀 Future Enhancements
 
 * 📊 Chart-based analytics (graphs & trends)
 * 🔐 Refresh token authentication
@@ -243,6 +253,5 @@ npm run dev
 ## 👨‍💻 Author
 
 **Het Patel**
-GitHub: https://github.com/hetpatel79
-
+GitHub: [https://github.com/hetpatel79](https://github.com/hetpatel79)
 
