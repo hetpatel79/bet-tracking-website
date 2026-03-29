@@ -1356,8 +1356,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
 }
 
 // ─── API Helpers ─────────────────────────────────────────────────────────────
-const API_BASE = "http://localhost:4000/api";
-
+const API_BASE = "https://bet-tracking-website.onrender.com/api";
 const apiCall = async (endpoint, options = {}) => {
   const token = localStorage.getItem("betvault_token");
   const res = await fetch(`${API_BASE}${endpoint}`, {
