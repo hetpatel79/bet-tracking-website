@@ -1,32 +1,248 @@
-# BetVault Backend
+# 🎯 BetVault
 
-Backend API for BetVault betting portfolio tracker app.
+### Advanced Betting Portfolio Tracker
 
-## Setup
+A full-stack web application to **track, analyze, and manage betting performance** with a modern UI, secure backend, and relational database.
 
-1. Install dependencies: `npm install`
-2. Start server: `npm start` (production) or `npm run dev` (development with nodemon)
+🌐 **Live Demo (Frontend):**
+https://69c940ded24c920008fadda3--bet-tracking-website.netlify.app/
 
-Server runs on http://localhost:4000
+---
 
-## API Endpoints
+## 🚀 Overview
 
-### Auth
-- POST /api/auth/login
-- POST /api/auth/signup
+BetVault enables users to systematically manage betting activity with:
 
-### Users
-- GET /api/users/me (requires auth)
+* Multi-bet tracking per match
+* Real-time profit/loss calculation
+* Wallet balance management
+* Advanced filtering, sorting, and analytics
 
-### Bets
-- GET /api/bets (requires auth, optional query: sport, result, dateFrom, dateTo)
-- POST /api/bets (requires auth)
-- PUT /api/bets/:betId (requires auth)
-- DELETE /api/bets/:betId (requires auth)
-- GET /api/bets/stats (requires auth)
+Built using a **scalable architecture with PostgreSQL and Prisma ORM**.
 
-## Tech Stack
-- Node.js + Express
-- JWT for auth
-- bcryptjs for password hashing
-- In-memory DB (for demo)
+---
+
+## 🏗️ Tech Stack
+
+### 💻 Frontend
+
+* React (Vite)
+* JavaScript (ES6+)
+* Custom UI (inline styling)
+* Lucide Icons
+
+### ⚙️ Backend
+
+* Node.js
+* Express.js
+* JWT Authentication
+* bcryptjs (password hashing)
+
+### 🗄️ Database
+
+* PostgreSQL
+* Prisma ORM
+
+---
+
+## 🧠 System Architecture
+
+```
+Frontend (Netlify)
+        ↓
+Backend API (Render)
+        ↓
+PostgreSQL Database (via Prisma)
+```
+
+---
+
+## 🗄️ Database Design (Prisma)
+
+### 👤 User
+
+* Unique username & email
+* Hashed password storage
+* Wallet balance tracking
+* One-to-many relation with bets
+
+### 🎲 Bet
+
+* Linked to user via foreign key
+* Stores:
+
+  * Sport, tournament, match details
+  * Bet type (Back / Lay)
+  * Odds, stake
+  * Result (Win/Loss/Pending)
+  * Profit/Loss
+  * Remarks & learning notes
+
+### 🔗 Relationship
+
+```
+User (1) ──── (Many) Bet
+```
+
+---
+
+## ✨ Core Features
+
+### 🔐 Authentication
+
+* Secure Signup & Login
+* JWT-based route protection
+
+---
+
+### 🎲 Bet Management
+
+* Add multiple bets per match
+* Update or delete bets
+* Support for Back / Lay betting
+
+### 📊 Profit & Loss Logic
+
+```js
+Profit = (odds - 1) * stake
+Loss = -stake
+```
+
+---
+
+### 📈 Analytics Dashboard
+
+* Total Profit/Loss
+* Win Rate
+* ROI Calculation
+* Total Stake tracking
+
+---
+
+### 🔍 Advanced Filtering & Sorting
+
+Filter bets by:
+
+* Sport
+* Tournament
+* Result (Win/Loss/Pending/Void)
+* Date range
+* Odds range
+* Stake range
+
+Sort by:
+
+* Date
+* Odds
+* Stake
+* Profit/Loss
+
+---
+
+### 💰 Wallet System
+
+* Deposit and withdraw funds
+* Balance validation
+* Real-time updates
+
+---
+
+### 🎨 UI/UX Highlights
+
+* Clean dashboard interface
+* Modal-based interactions
+* Dynamic sports & tournaments
+* Emoji-supported sports system
+
+---
+
+## 📁 Project Structure
+
+```
+bet-tracking-website/
+│
+├── prisma/           # Prisma schema & database config
+├── routes/           # API route handlers
+├── middleware/       # Authentication middleware
+├── src/              # Frontend source code
+│
+├── server.js         # Backend entry point
+├── db.js             # Prisma client setup
+├── BetVault.jsx      # Main UI component
+├── netlify.toml      # Netlify configuration
+└── package.json
+```
+
+---
+
+## ⚙️ Local Setup
+
+### 1️⃣ Clone repository
+
+```bash
+git clone https://github.com/hetpatel79/bet-tracking-website.git
+cd bet-tracking-website
+```
+
+### 2️⃣ Install dependencies
+
+```bash
+npm install
+```
+
+### 3️⃣ Configure environment variables
+
+Create a `.env` file:
+
+```env
+PORT=4000
+JWT_SECRET=your_secret_key
+DATABASE_URL=postgresql://user:password@host:port/database
+```
+
+### 4️⃣ Run database migrations
+
+```bash
+npx prisma generate
+npx prisma migrate dev
+```
+
+### 5️⃣ Start development server
+
+```bash
+npm run dev
+```
+
+---
+
+## 🔐 Security
+
+* Passwords hashed using bcryptjs
+* JWT-based authentication for protected routes
+* Relational database ensures data consistency
+
+---
+
+## ⚠️ Notes
+
+* CORS is currently open (`*`) for development
+* Should be restricted in production
+
+---
+
+## 🚀 Future Enhancements 
+
+* 📊 Chart-based analytics (graphs & trends)
+* 🔐 Refresh token authentication
+* 📱 Mobile-first UI improvements
+* 🧾 Export reports (PDF/CSV)
+* 🤖 AI-based betting insights
+
+---
+
+## 👨‍💻 Author
+
+**Het Patel**
+GitHub: https://github.com/hetpatel79
+
+
