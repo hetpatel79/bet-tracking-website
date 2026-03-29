@@ -1,0 +1,1409 @@
+import { useState, useMemo, useEffect } from "react";
+import {
+  TrendingUp, TrendingDown, Plus, LogOut, Eye, EyeOff,
+  Trophy, Calendar, Search, Target, X, ArrowUpCircle,
+  ArrowDownCircle, LayoutGrid, AlignJustify, Activity,
+  Wallet, SlidersHorizontal, Mail, Lock, BarChart2,
+  AtSign, AlertCircle, ChevronDown, RotateCcw, Minus,
+  UserCircle2, Flame
+} from "lucide-react";
+// ─── Constants ────────────────────────────────────────────────────────────────
+const SPORT_ICONS = { Cricket:"🏏" };
+const SPORTS = Object.keys(SPORT_ICONS);
+
+const fmt  = (n) => new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(n);
+const fmtD = (d) => new Date(d+"T00:00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"});
+const pl   = (n) => (n > 0 ? "+" : "") + fmt(n);
+
+const RC = {
+  Win:    { cls:"#10b981", bg:"rgba(16,185,129,0.08)", border:"rgba(16,185,129,0.25)", badge:"rgba(16,185,129,0.15)", lbdr:"#10b981" },
+  Loss:   { cls:"#ef4444", bg:"rgba(239,68,68,0.08)",  border:"rgba(239,68,68,0.25)",  badge:"rgba(239,68,68,0.15)",  lbdr:"#ef4444" },
+  Void:   { cls:"#6b7280", bg:"rgba(107,114,128,0.06)",border:"rgba(107,114,128,0.2)", badge:"rgba(107,114,128,0.12)",lbdr:"#6b7280" },
+  Pending:{ cls:"#f59e0b", bg:"rgba(245,158,11,0.08)", border:"rgba(245,158,11,0.25)", badge:"rgba(245,158,11,0.15)", lbdr:"#f59e0b" },
+};
+
+// ─── Initial Users ─────────────────────────────────────────────────────────
+const INIT_USERS = {
+  het: {
+    id:"u1", username:"het", email:"het@gmail.com", password:"het123",
+    walletBalance: 50000,
+    bets: [],
+  },
+  demo: {
+    id:"u2", username:"demo", email:"demo@gmail.com", password:"demo123",
+    walletBalance: 50000,
+    bets: [],
+  },
+};
+
+// ─── Shared Styles ─────────────────────────────────────────────────────────
+const S = {
+  card: { background:"linear-gradient(120deg, #0a0f16, #101622)", border:"1px solid rgba(58, 184, 129, 0.3)", borderRadius:"14px", boxShadow:"0 20px 40px rgba(0, 0, 0, 0.55)" },
+  input: { width:"100%", padding:"10px 14px", background:"rgba(16, 23, 34, 0.95)", border:"1px solid rgba(95, 108, 189, 0.42)", borderRadius:"9px", color:"#d8def5", fontSize:"14px", outline:"none", boxSizing:"border-box", fontFamily:"inherit", transition:"border-color 0.2s ease, box-shadow 0.2s ease" },
+  label: { fontSize:"11px", fontWeight:"700", color:"#8f9fc7", letterSpacing:"0.8px", marginBottom:"6px", display:"block" },
+  btn: { padding:"10px 18px", borderRadius:"8px", border:"1px solid rgba(72, 86, 145, 0.50)", cursor:"pointer", fontSize:"14px", fontWeight:"700", transition:"all 0.2s ease", fontFamily:"inherit", background:"rgba(32, 45, 76, 0.85)", color:"#d8def5" },
+};
+
+// ─── Auth Page ─────────────────────────────────────────────────────────────
+function AuthPage({ onLogin }) {
+  const [mode, setMode] = useState("login");
+  const [f, setF] = useState({ username:"", email:"", password:"", confirm:"" });
+  const [showPw, setShowPw] = useState(false);
+  const [err, setErr] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const field = (key, val) => setF(p => ({ ...p, [key]: val }));
+
+  const handleLogin = async () => {
+    if (!f.username || !f.password) { setErr("Username and password required"); return; }
+    setLoading(true);
+    setErr("");
+    try {
+      const res = await apiCall("/auth/login", { method: "POST", body: JSON.stringify({ username: f.username, password: f.password }) });
+      onLogin(res.user, res.token);
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSignup = async () => {
+    if (!f.username || !f.email || !f.password) { setErr("All fields are required"); return; }
+    if (f.password !== f.confirm) { setErr("Passwords don't match"); return; }
+    if (f.password.length < 4) { setErr("Password must be at least 4 characters"); return; }
+    setLoading(true);
+    setErr("");
+    try {
+      const res = await apiCall("/auth/signup", { method: "POST", body: JSON.stringify({ username: f.username, email: f.email, password: f.password }) });
+      onLogin(res.user, res.token);
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const sw = (m) => { setMode(m); setErr(""); setF({ username:"", email:"", password:"", confirm:"" }); };
+  const onKey = (e) => e.key === "Enter" && !loading && (mode === "login" ? handleLogin() : handleSignup());
+
+  return (
+    <div style={{ minHeight:"100vh", background:"#080b14", display:"flex", alignItems:"center", justifyContent:"center", fontFamily:"'DM Sans',system-ui,sans-serif", position:"relative", overflow:"hidden" }}>
+      <style>{`
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;0,9..40,800;1,9..40,400&family=DM+Mono:wght@400;500&display=swap');
+        *{box-sizing:border-box;margin:0;padding:0;}
+        input::placeholder{color:#475569;}
+        input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;}
+        ::-webkit-scrollbar{width:6px;height:6px;}
+        ::-webkit-scrollbar-track{background:transparent;}
+        ::-webkit-scrollbar-thumb{background:rgba(99,102,241,0.3);border-radius:3px;}
+        .bet-card:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,0,0,0.4)!important;}
+        .bet-card{transition:all 0.2s ease;}
+        .stat-card{transition:all 0.2s ease;}
+        .stat-card:hover{border-color:rgba(99,102,241,0.35)!important;}
+        .fil-tag:hover{background:rgba(99,102,241,0.2)!important;}
+        .nav-btn:hover{background:rgba(255,255,255,0.06)!important;}
+        .action-btn:hover{opacity:0.85!important;}
+        input[type=date]::-webkit-calendar-picker-indicator{filter:invert(0.5);}
+        select{background-color:#1a1a2e!important;color:#ffffff!important;appearance:none!important;}
+        select:focus{border-color:rgba(99,102,241,0.8)!important;outline:none!important;}
+        select option{background:#1a1a2e;color:#ffffff;padding:10px 12px;font-size:14px;font-weight:500;}
+        select option:hover{background:rgba(99,102,241,0.5)!important;color:#fff!important;}
+        select option:checked{background:rgba(99,102,241,0.7)!important;color:#ffffff!important;font-weight:600!important;}
+      `}</style>
+
+      {/* Grid BG */}
+      <div style={{ position:"absolute", inset:0, backgroundImage:"linear-gradient(rgba(99,102,241,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(99,102,241,0.04) 1px,transparent 1px)", backgroundSize:"44px 44px" }} />
+      <div style={{ position:"absolute", top:"15%", left:"50%", transform:"translateX(-50%)", width:"700px", height:"500px", background:"radial-gradient(ellipse,rgba(99,102,241,0.1) 0%,transparent 65%)", pointerEvents:"none" }} />
+
+      <div style={{ width:"100%", maxWidth:"420px", position:"relative", zIndex:1, padding:"20px" }}>
+        {/* Brand */}
+        <div style={{ textAlign:"center", marginBottom:"28px" }}>
+          <div style={{ display:"inline-flex", alignItems:"center", gap:"12px", marginBottom:"6px" }}>
+            <div style={{ width:"46px", height:"46px", borderRadius:"13px", background:"linear-gradient(135deg,#6366f1,#818cf8)", display:"flex", alignItems:"center", justifyContent:"center", boxShadow:"0 0 28px rgba(99,102,241,0.45)" }}>
+              <span style={{ fontSize:"22px" }}>📊</span>
+            </div>
+            <div style={{ textAlign:"left" }}>
+              <div style={{ fontSize:"22px", fontWeight:"800", color:"#f8fafc", letterSpacing:"-0.5px" }}>BetVault</div>
+              <div style={{ fontSize:"10px", color:"#6366f1", fontWeight:"700", letterSpacing:"2.5px" }}>PORTFOLIO TRACKER</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Card */}
+        <div style={{ ...S.card, padding:"28px", boxShadow:"0 30px 60px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.04)" }}>
+          {/* Mode Tabs */}
+          <div style={{ display:"flex", background:"rgba(255,255,255,0.03)", borderRadius:"10px", padding:"4px", marginBottom:"24px", border:"1px solid rgba(255,255,255,0.05)" }}>
+            {["login","signup"].map(m => (
+              <button key={m} onClick={() => sw(m)} style={{ flex:1, padding:"9px", borderRadius:"7px", border:"none", cursor:"pointer", fontSize:"13px", fontWeight:"700", transition:"all 0.2s", fontFamily:"inherit",
+                background: mode===m ? "linear-gradient(135deg,#6366f1,#818cf8)" : "transparent",
+                color: mode===m ? "#fff" : "#64748b",
+                boxShadow: mode===m ? "0 2px 12px rgba(99,102,241,0.4)" : "none",
+              }}>
+                {m === "login" ? "Sign In" : "Sign Up"}
+              </button>
+            ))}
+          </div>
+
+          <div style={{ display:"flex", flexDirection:"column", gap:"14px" }}>
+            {/* Username */}
+            <div>
+              <label style={S.label}>USERNAME</label>
+              <div style={{ position:"relative" }}>
+                <AtSign size={14} color="#6366f1" style={{ position:"absolute", left:"11px", top:"50%", transform:"translateY(-50%)" }} />
+                <input value={f.username} onChange={e=>field("username",e.target.value)} placeholder="your_username"
+                  style={{ ...S.input, paddingLeft:"34px" }} onKeyDown={onKey} />
+              </div>
+            </div>
+
+            {mode==="signup" && (
+              <div>
+                <label style={S.label}>EMAIL</label>
+                <div style={{ position:"relative" }}>
+                  <Mail size={14} color="#6366f1" style={{ position:"absolute", left:"11px", top:"50%", transform:"translateY(-50%)" }} />
+                  <input type="email" value={f.email} onChange={e=>field("email",e.target.value)} placeholder="you@example.com"
+                    style={{ ...S.input, paddingLeft:"34px" }} />
+                </div>
+              </div>
+            )}
+
+            <div>
+              <label style={S.label}>PASSWORD</label>
+              <div style={{ position:"relative" }}>
+                <Lock size={14} color="#6366f1" style={{ position:"absolute", left:"11px", top:"50%", transform:"translateY(-50%)" }} />
+                <input type={showPw?"text":"password"} value={f.password} onChange={e=>field("password",e.target.value)} placeholder="••••••••"
+                  style={{ ...S.input, paddingLeft:"34px", paddingRight:"38px" }} onKeyDown={onKey} />
+                <button onClick={()=>setShowPw(!showPw)} style={{ position:"absolute", right:"11px", top:"50%", transform:"translateY(-50%)", background:"none", border:"none", cursor:"pointer", color:"#64748b", padding:0 }}>
+                  {showPw ? <EyeOff size={14}/> : <Eye size={14}/>}
+                </button>
+              </div>
+            </div>
+
+            {mode==="signup" && (
+              <div>
+                <label style={S.label}>CONFIRM PASSWORD</label>
+                <div style={{ position:"relative" }}>
+                  <Lock size={14} color="#6366f1" style={{ position:"absolute", left:"11px", top:"50%", transform:"translateY(-50%)" }} />
+                  <input type={showPw?"text":"password"} value={f.confirm} onChange={e=>field("confirm",e.target.value)} placeholder="••••••••"
+                    style={{ ...S.input, paddingLeft:"34px" }} onKeyDown={onKey} />
+                </div>
+              </div>
+            )}
+
+            {err && (
+              <div style={{ display:"flex", alignItems:"center", gap:"8px", padding:"9px 12px", background:"rgba(239,68,68,0.09)", border:"1px solid rgba(239,68,68,0.25)", borderRadius:"8px" }}>
+                <AlertCircle size={13} color="#f87171" style={{ flexShrink:0 }}/>
+                <span style={{ fontSize:"13px", color:"#f87171" }}>{err}</span>
+              </div>
+            )}
+
+            <button onClick={mode==="login"?handleLogin:handleSignup} className="action-btn" disabled={loading}
+              style={{ ...S.btn, padding:"12px", background:"linear-gradient(135deg,#6366f1,#818cf8)", color:"#fff", boxShadow:"0 4px 20px rgba(99,102,241,0.4)", fontSize:"15px", width:"100%", marginTop:"4px", opacity: loading ? 0.7 : 1, cursor: loading ? "not-allowed" : "pointer" }}>
+              {loading ? "..." : (mode==="login" ? "Sign In →" : "Create Account →")}
+            </button>
+
+            {mode==="login" && (
+              <div style={{ textAlign:"center", fontSize:"12px", color:"#475569", paddingTop:"4px" }}>
+                Try demo accounts:{" "}
+                <span style={{ color:"#818cf8", cursor:"pointer" }} onClick={()=>setF({username:"het",email:"",password:"het123",confirm:""})}>het</span>
+                {" · "}
+                <span style={{ color:"#818cf8", cursor:"pointer" }} onClick={()=>setF({username:"demo",email:"",password:"demo123",confirm:""})}>demo</span>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Add Bet Modal ─────────────────────────────────────────────────────────
+function AddBetModal({ onAdd, onClose, tournaments, customSports, onAddSport }) {
+  const [match, setMatch] = useState({ sport:"", tournament:"", teamA:"", teamB:"", matchNo:"", remark:"" });
+  const [bets, setBets] = useState([{ type:"Back", selection:"", odds:"", stake:"", remark:"", learningRemark:"" }]);
+  const [showAddTournament, setShowAddTournament] = useState(false);
+  const [showAddSportModal, setShowAddSportModal] = useState(false);
+  const [newTournament, setNewTournament] = useState("");
+  const [newSport, setNewSport] = useState({ name:"", emoji:"" });
+  const [err, setErr] = useState("");
+  
+  const getAllSports = useMemo(() => ({ ...SPORT_ICONS, ...customSports }), [customSports]);
+  const sportsList = Object.keys(getAllSports);
+
+  const fieldMatch = (k,v) => setMatch(p=>({...p,[k]:v}));
+  const addBet = () => setBets(p=>[...p, { type:"Back", selection:"", odds:"", stake:"", remark:"", learningRemark:"" }]);
+  const updateBet = (i, k, v) => setBets(p=>p.map((b,j)=>j===i?{...b,[k]:v}:b));
+  const removeBet = (i) => setBets(p=>p.filter((_,j)=>j!==i));
+
+  const teams = [match.teamA, match.teamB].filter(t=>t);
+
+  const handleAddTournament = () => {
+    if (newTournament && !tournaments.includes(newTournament)) {
+      tournaments.push(newTournament);
+      fieldMatch("tournament", newTournament);
+      setNewTournament("");
+      setShowAddTournament(false);
+    }
+  };
+
+  const handleAddSport = () => {
+    if (newSport.name && newSport.emoji && !getAllSports[newSport.name]) {
+      const updated = { ...customSports, [newSport.name]: newSport.emoji };
+      localStorage.setItem("customSports", JSON.stringify(updated));
+      onAddSport(updated);
+      fieldMatch("sport", newSport.name);
+      setNewSport({ name:"", emoji:"" });
+      setShowAddSportModal(false);
+    }
+  };
+
+  const handleSubmit = () => {
+    if (!match.sport || !match.tournament || !match.teamA || !match.teamB || !match.matchNo) {
+      setErr("Fill all match details first.");
+      return;
+    }
+    if (bets.length === 0) {
+      setErr("Add at least one bet.");
+      return;
+    }
+    for (let i = 0; i < bets.length; i++) {
+      const b = bets[i];
+      if (!b.selection) {
+        setErr(`Bet #${i+1}: Select a team`);
+        return;
+      }
+      if (!b.odds || isNaN(parseFloat(b.odds))) {
+        setErr(`Bet #${i+1}: Enter valid odds`);
+        return;
+      }
+      if (!b.stake || isNaN(parseFloat(b.stake))) {
+        setErr(`Bet #${i+1}: Enter valid stake`);
+        return;
+      }
+    }
+
+    const betData = {
+      sport: match.sport,
+      tournament: match.tournament,
+      matchName: `${match.teamA} vs ${match.teamB}`,
+      matchNo: match.matchNo,
+      matchRemark: match.remark || "",
+      bets: bets.map(b=>({ ...b, odds: parseFloat(b.odds), stake: parseFloat(b.stake) })),
+    };
+
+    setErr("");
+    onAdd(betData);
+    onClose();
+  };
+
+  const inputStyle = { ...S.input };
+  const selStyle   = { 
+    width:"100%",
+    padding:"10px 12px",
+    background:"#1a1a2e",
+    border:"1.5px solid rgba(99,102,241,0.6)",
+    borderRadius:"9px",
+    color:"#ffffff",
+    fontSize:"14px",
+    fontWeight:"600",
+    fontFamily:"inherit",
+    cursor:"pointer",
+    appearance:"none",
+    outline:"none",
+    boxSizing:"border-box"
+  };
+
+  return (
+    <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", backdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:"20px" }}>
+      <div style={{ ...S.card, width:"100%", maxWidth:"600px", padding:"28px", boxShadow:"0 30px 60px rgba(0,0,0,0.6)", maxHeight:"80vh", overflow:"auto" }}>
+        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:"24px" }}>
+          <div>
+            <h2 style={{ fontSize:"18px", fontWeight:"800", color:"#f1f5f9", letterSpacing:"-0.3px" }}>Add Match & Bets</h2>
+            <p style={{ fontSize:"12px", color:"#475569", marginTop:"2px" }}>Enter match details and place multiple bets</p>
+          </div>
+          <button onClick={onClose} style={{ background:"rgba(255,255,255,0.05)", border:"1px solid rgba(255,255,255,0.07)", borderRadius:"8px", padding:"7px", cursor:"pointer", color:"#94a3b8", display:"flex" }}><X size={15}/></button>
+        </div>
+
+        <div style={{ display:"flex", flexDirection:"column", gap:"14px" }}>
+          {/* Match Details */}
+          <div style={{ ...S.card, padding:"16px", background:"rgba(255,255,255,0.02)" }}>
+            <h3 style={{ fontSize:"14px", fontWeight:"700", color:"#94a3b8", marginBottom:"12px" }}>Match Details</h3>
+            <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"14px" }}>
+              {/* Sport */}
+              <div>
+                <label style={S.label}>SPORT</label>
+                <div style={{ display:"flex", gap:"8px" }}>
+                  <div style={{ position:"relative", flex:1 }}>
+                    <select value={match.sport} onChange={e=>fieldMatch("sport",e.target.value)} style={selStyle}>
+                      <option value="">Select sport</option>
+                      {sportsList.map(s=><option key={s} value={s}>{getAllSports[s]} {s}</option>)}
+                    </select>
+                    <ChevronDown size={13} color="#64748b" style={{ position:"absolute", right:"11px", top:"50%", transform:"translateY(-50%)", pointerEvents:"none" }}/>
+                  </div>
+                  <button onClick={()=>setShowAddSportModal(true)} style={{ ...S.btn, padding:"10px", background:"rgba(99,102,241,0.2)", color:"#818cf8", border:"1px solid rgba(99,102,241,0.3)" }}>
+                    <Plus size={14}/>
+                  </button>
+                </div>
+              </div>
+              {/* Tournament */}
+              <div>
+                <label style={S.label}>TOURNAMENT</label>
+                <div style={{ display:"flex", gap:"8px" }}>
+                  <div style={{ position:"relative", flex:1 }}>
+                    <select value={match.tournament} onChange={e=>fieldMatch("tournament",e.target.value)} style={selStyle}>
+                      <option value="">Select tournament</option>
+                      {tournaments.map(t=><option key={t} value={t}>{t}</option>)}
+                    </select>
+                    <ChevronDown size={13} color="#64748b" style={{ position:"absolute", right:"11px", top:"50%", transform:"translateY(-50%)", pointerEvents:"none" }}/>
+                  </div>
+                  <button onClick={()=>setShowAddTournament(true)} style={{ ...S.btn, padding:"10px", background:"rgba(99,102,241,0.2)", color:"#818cf8", border:"1px solid rgba(99,102,241,0.3)" }}>
+                    <Plus size={14}/>
+                  </button>
+                </div>
+              </div>
+              {/* Team names */}
+              <div>
+                <label style={S.label}>TEAM A</label>
+                <input value={match.teamA} onChange={e=>fieldMatch("teamA",e.target.value)} placeholder="Team A" style={inputStyle}/>
+              </div>
+              <div>
+                <label style={S.label}>TEAM B</label>
+                <input value={match.teamB} onChange={e=>fieldMatch("teamB",e.target.value)} placeholder="Team B" style={inputStyle}/>
+              </div>
+              <div style={{ gridColumn:"1/-1" }}>
+                <label style={S.label}>MATCH NAME</label>
+                <input value={match.teamA && match.teamB ? `${match.teamA} vs ${match.teamB}` : ""} readOnly placeholder="Team A vs Team B" style={{ ...S.input, background:"rgba(255,255,255,0.05)" }}/>
+              </div>
+              {/* Match No */}
+              <div>
+                <label style={S.label}>MATCH NO.</label>
+                <input value={match.matchNo} onChange={e=>fieldMatch("matchNo",e.target.value)} placeholder="M1, GW22…" style={inputStyle}/>
+              </div>
+              {/* Match Remark */}
+              <div style={{ gridColumn:"1/-1" }}>
+                <label style={S.label}>MATCH REMARK (OPTIONAL)</label>
+                <textarea value={match.remark} onChange={e=>fieldMatch("remark",e.target.value)} placeholder="e.g., Strong team form, Consider injury status..." style={{ ...S.input, resize:"vertical", minHeight:"50px", fontFamily:"'DM Sans', system-ui" }}/>
+              </div>
+            </div>
+          </div>
+
+          {/* Bets */}
+          <div>
+            <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:"12px" }}>
+              <h3 style={{ fontSize:"14px", fontWeight:"700", color:"#94a3b8" }}>Bets ({bets.length})</h3>
+              <button onClick={addBet} disabled={!match.teamA || !match.teamB} title={!match.teamA || !match.teamB ? "Fill team names first" : ""} style={{ ...S.btn, padding:"6px 12px", background: !match.teamA || !match.teamB ? "rgba(99,102,241,0.1)" : "rgba(99,102,241,0.2)", color: !match.teamA || !match.teamB ? "#64748b" : "#818cf8", border:"1px solid " + (!match.teamA || !match.teamB ? "rgba(99,102,241,0.15)" : "rgba(99,102,241,0.3)"), fontSize:"12px", cursor: !match.teamA || !match.teamB ? "not-allowed" : "pointer" }}>
+                <Plus size={12}/> Add Bet
+              </button>
+            </div>
+            <div style={{ display:"flex", flexDirection:"column", gap:"12px" }}>
+              {bets.map((bet, i) => (
+                <div key={i} style={{ ...S.card, padding:"16px", background:"rgba(255,255,255,0.02)" }}>
+                  <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:"12px" }}>
+                    <span style={{ fontSize:"13px", fontWeight:"600", color:"#94a3b8" }}>Bet #{i+1}</span>
+                    {bets.length > 1 && (
+                      <button onClick={()=>removeBet(i)} style={{ background:"rgba(239,68,68,0.2)", border:"1px solid rgba(239,68,68,0.3)", borderRadius:"6px", padding:"4px", cursor:"pointer", color:"#ef4444" }}>
+                        <Minus size={12}/>
+                      </button>
+                    )}
+                  </div>
+                  <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr 1fr", gap:"10px" }}>
+                    {/* Type */}
+                    <div>
+                      <label style={{ ...S.label, fontSize:"10px" }}>TYPE</label>
+                      <div style={{ position:"relative" }}>
+                        <select value={bet.type} onChange={e=>updateBet(i,"type",e.target.value)} style={selStyle}>
+                          <option value="Back">Back</option>
+                          <option value="Lay">Lay</option>
+                        </select>
+                        <ChevronDown size={11} color="#64748b" style={{ position:"absolute", right:"8px", top:"50%", transform:"translateY(-50%)", pointerEvents:"none" }}/>
+                      </div>
+                    </div>
+                    {/* Selection */}
+                    <div>
+                      <label style={{ ...S.label, fontSize:"10px" }}>SELECTION</label>
+                      <div style={{ position:"relative" }}>
+                        <select value={bet.selection} onChange={e=>updateBet(i,"selection",e.target.value)} disabled={teams.length === 0} style={{ ...selStyle, opacity: teams.length === 0 ? 0.5 : 1, cursor: teams.length === 0 ? "not-allowed" : "pointer" }}>
+                          <option value="">{teams.length === 0 ? "Enter team names first" : "Select team"}</option>
+                          {teams.map(t=><option key={t} value={t}>{t}</option>)}
+                        </select>
+                        <ChevronDown size={11} color="#64748b" style={{ position:"absolute", right:"8px", top:"50%", transform:"translateY(-50%)", pointerEvents:"none" }}/>
+                      </div>
+                    </div>
+                    {/* Odds */}
+                    <div>
+                      <label style={{ ...S.label, fontSize:"10px" }}>ODDS</label>
+                      <input type="number" step="0.01" min="1" value={bet.odds} onChange={e=>updateBet(i,"odds",e.target.value)} placeholder="1.85" style={inputStyle}/>
+                    </div>
+                    {/* Stake */}
+                    <div>
+                      <label style={{ ...S.label, fontSize:"10px" }}>STAKE (₹)</label>
+                      <input type="number" min="1" value={bet.stake} onChange={e=>updateBet(i,"stake",e.target.value)} placeholder="1000" style={inputStyle}/>
+                    </div>
+                  </div>
+                  {/* Bet Remark */}
+                  <div style={{ marginTop:"10px" }}>
+                    <label style={{ ...S.label, fontSize:"10px" }}>REMARK (OPTIONAL)</label>
+                    <textarea value={bet.remark} onChange={e=>updateBet(i,"remark",e.target.value)} placeholder="e.g., Good odds, High confidence..." style={{ ...S.input, resize:"vertical", minHeight:"35px", fontSize:"12px", fontFamily:"'DM Sans', system-ui" }}/>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {err && <p style={{ color:"#f87171", fontSize:"13px", marginBottom:"10px" }}>{err}</p>}
+          <button onClick={handleSubmit} className="action-btn"
+            style={{ ...S.btn, background:"linear-gradient(135deg,#6366f1,#818cf8)", color:"#fff", boxShadow:"0 4px 16px rgba(99,102,241,0.35)", padding:"12px", fontSize:"14px" }}>
+            + Save Match & Bets
+          </button>
+        </div>
+
+        {/* Add Tournament Modal */}
+        {showAddSportModal && (
+          <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", backdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1100, padding:"20px" }}>
+            <div style={{ ...S.card, width:"100%", maxWidth:"350px", padding:"20px", boxShadow:"0 20px 40px rgba(0,0,0,0.6)" }}>
+              <h3 style={{ fontSize:"16px", fontWeight:"700", color:"#f1f5f9", marginBottom:"16px" }}>Add New Sport</h3>
+              <div style={{ marginBottom:"12px" }}>
+                <label style={S.label}>SPORT NAME</label>
+                <input value={newSport.name} onChange={e=>setNewSport(p=>({...p,name:e.target.value}))} placeholder="e.g. Badminton" style={inputStyle}/>
+              </div>
+              <div style={{ marginBottom:"16px" }}>
+                <label style={S.label}>EMOJI</label>
+                <input value={newSport.emoji} onChange={e=>setNewSport(p=>({...p,emoji:e.target.value}))} placeholder="e.g. 🏸" style={inputStyle}/>
+              </div>
+              <div style={{ display:"flex", gap:"8px" }}>
+                <button onClick={handleAddSport} style={{ ...S.btn, flex:1, background:"linear-gradient(135deg,#6366f1,#818cf8)", color:"#fff" }}>Add</button>
+                <button onClick={()=>setShowAddSportModal(false)} style={{ ...S.btn, flex:1, background:"rgba(255,255,255,0.05)", color:"#94a3b8" }}>Cancel</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {showAddTournament && (
+          <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", backdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1100, padding:"20px" }}>
+            <div style={{ ...S.card, width:"100%", maxWidth:"300px", padding:"20px", boxShadow:"0 20px 40px rgba(0,0,0,0.6)" }}>
+              <h3 style={{ fontSize:"16px", fontWeight:"700", color:"#f1f5f9", marginBottom:"16px" }}>Add Tournament</h3>
+              <input value={newTournament} onChange={e=>setNewTournament(e.target.value)} placeholder="Tournament name" style={inputStyle}/>
+              <div style={{ display:"flex", gap:"8px", marginTop:"16px" }}>
+                <button onClick={handleAddTournament} style={{ ...S.btn, flex:1, background:"linear-gradient(135deg,#6366f1,#818cf8)", color:"#fff" }}>Add</button>
+                <button onClick={()=>setShowAddTournament(false)} style={{ ...S.btn, flex:1, background:"rgba(255,255,255,0.05)", color:"#94a3b8" }}>Cancel</button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ─── Wallet Modal ──────────────────────────────────────────────────────────
+function WalletModal({ balance, onDeposit, onWithdraw, onClose }) {
+  const [tab, setTab] = useState("deposit");
+  const [amt, setAmt] = useState("");
+  const [err, setErr] = useState("");
+
+  const handle = () => {
+    const a = parseFloat(amt);
+    if (!a || a <= 0) { setErr("Enter a valid amount"); return; }
+    if (tab==="withdraw" && a > balance) { setErr("Insufficient balance"); return; }
+    tab==="deposit" ? onDeposit(a) : onWithdraw(a);
+    onClose();
+  };
+
+  return (
+    <div style={{ position:"fixed", inset:0, background:"rgba(0,0,0,0.75)", backdropFilter:"blur(6px)", display:"flex", alignItems:"center", justifyContent:"center", zIndex:1000, padding:"20px" }}>
+      <div style={{ ...S.card, width:"100%", maxWidth:"380px", padding:"28px", boxShadow:"0 30px 60px rgba(0,0,0,0.6)" }}>
+        <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:"20px" }}>
+          <h2 style={{ fontSize:"17px", fontWeight:"800", color:"#f1f5f9" }}>Wallet</h2>
+          <button onClick={onClose} style={{ background:"rgba(255,255,255,0.05)", border:"1px solid rgba(255,255,255,0.07)", borderRadius:"8px", padding:"7px", cursor:"pointer", color:"#94a3b8", display:"flex" }}><X size={15}/></button>
+        </div>
+
+        <div style={{ textAlign:"center", padding:"16px 0 20px", borderBottom:"1px solid rgba(255,255,255,0.06)" }}>
+          <p style={{ fontSize:"11px", color:"#475569", marginBottom:"4px", fontWeight:"700", letterSpacing:"1px" }}>CURRENT BALANCE</p>
+          <p style={{ fontSize:"30px", fontWeight:"800", color:"#f1f5f9", fontFamily:"DM Mono,monospace", letterSpacing:"-1px" }}>{fmt(balance)}</p>
+        </div>
+
+        <div style={{ display:"flex", gap:"8px", margin:"20px 0 18px" }}>
+          {["deposit","withdraw"].map(t=>(
+            <button key={t} onClick={()=>{setTab(t);setErr("");setAmt("");}}
+              style={{ flex:1, padding:"9px", borderRadius:"8px", border:"none", cursor:"pointer", fontSize:"13px", fontWeight:"700", fontFamily:"inherit", transition:"all 0.2s",
+                background: tab===t ? (t==="deposit"?"rgba(16,185,129,0.15)":"rgba(239,68,68,0.15)") : "rgba(255,255,255,0.03)",
+                color: tab===t ? (t==="deposit"?"#10b981":"#ef4444") : "#64748b",
+                borderColor: tab===t ? (t==="deposit"?"rgba(16,185,129,0.3)":"rgba(239,68,68,0.3)") : "rgba(255,255,255,0.06)",
+                border:"1px solid",
+              }}>
+              {t==="deposit" ? "↑ Deposit" : "↓ Withdraw"}
+            </button>
+          ))}
+        </div>
+
+        <div style={{ display:"flex", flexDirection:"column", gap:"12px" }}>
+          <div>
+            <label style={S.label}>AMOUNT (₹)</label>
+            <input type="number" min="1" value={amt} onChange={e=>{setAmt(e.target.value);setErr("");}} placeholder="Enter amount" style={S.input} onKeyDown={e=>e.key==="Enter"&&handle()}/>
+          </div>
+
+          {/* Quick amounts */}
+          <div style={{ display:"flex", gap:"6px" }}>
+            {[500,1000,5000,10000].map(a=>(
+              <button key={a} onClick={()=>{setAmt(String(a));setErr("");}}
+                style={{ flex:1, padding:"6px 4px", borderRadius:"7px", border:"1px solid rgba(255,255,255,0.07)", background:"rgba(255,255,255,0.03)", color:"#94a3b8", fontSize:"11px", fontWeight:"600", cursor:"pointer", fontFamily:"inherit" }}>
+                {a>=1000?`${a/1000}k`:a}
+              </button>
+            ))}
+          </div>
+
+          {err && <p style={{ fontSize:"12px", color:"#f87171" }}>{err}</p>}
+
+          <button onClick={handle} className="action-btn"
+            style={{ ...S.btn, background: tab==="deposit" ? "linear-gradient(135deg,#059669,#10b981)" : "linear-gradient(135deg,#dc2626,#ef4444)", color:"#fff", padding:"12px", fontSize:"14px" }}>
+            {tab==="deposit" ? "Confirm Deposit" : "Confirm Withdrawal"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Stats Cards ───────────────────────────────────────────────────────────
+function StatsCards({ stats, walletBalance, bets, statsFilters, onStatsFilterChange }) {
+  const { total, win, loss, void: voidCount, pending, netPL, totalStake, winRate } = stats;
+  const roi = totalStake > 0 ? ((netPL / totalStake) * 100).toFixed(1) : "0";
+  
+  const tournaments = [...new Set(bets.map(b => b.tournament))];
+  const hasActiveFilter = Object.entries(statsFilters).some(([k,v]) => v && v !== "all" && v !== "");
+
+  const cards = [
+    { icon:<Activity size={16}/>, label:"Total P/L", val:pl(netPL), sub:`${total} total bets`, col: netPL>=0?"#10b981":"#ef4444" },
+    { icon:<Flame size={16}/>, label:"Win Rate",        val:`${winRate}%`,  sub:`${win}W · ${loss}L · ${pending} Pending`, col:"#f59e0b" },
+    { icon:<BarChart2 size={16}/>, label:"ROI",         val:`${roi}%`, sub:`Total stake: ${fmt(totalStake)}`, col: Number(roi)>=0?"#10b981":"#ef4444" },
+  ];
+
+  return (
+    <div>
+      {/* Stats Filters */}
+      <div style={{ marginBottom:"14px", display:"flex", gap:"10px", flexWrap:"wrap", alignItems:"center", background:"rgba(0, 0, 0, 0.32)", border:"1px solid rgba(99,102,241,0.3)", borderRadius:"10px", padding:"10px" }}>
+        <span style={{ fontSize:"11px", fontWeight:"600", color:"#475569", textTransform:"uppercase", letterSpacing:"0.5px" }}>Filter Stats:</span>
+        
+        {/* Tournament Filter */}
+        <select value={statsFilters.tournament} onChange={e => onStatsFilterChange({...statsFilters, tournament: e.target.value})}
+          style={{ padding:"6px 10px", background:"#1a1a2e", border:"1px solid rgba(99,102,241,0.4)", borderRadius:"6px", color:"#f1f5f9", fontSize:"12px", fontWeight:"500", cursor:"pointer" }}>
+          <option value="all">All Tournaments</option>
+          {tournaments.map(t => <option key={t} value={t}>{t}</option>)}
+        </select>
+
+        {/* Date From */}
+        <input type="date" value={statsFilters.dateFrom} onChange={e => onStatsFilterChange({...statsFilters, dateFrom: e.target.value})}
+          style={{ padding:"6px 10px", background:"#1a1a2e", border:"1px solid rgba(99,102,241,0.4)", borderRadius:"6px", color:"#f1f5f9", fontSize:"12px", fontFamily:"inherit", cursor:"pointer" }}/>
+
+        {/* Date To */}
+        <input type="date" value={statsFilters.dateTo} onChange={e => onStatsFilterChange({...statsFilters, dateTo: e.target.value})}
+          style={{ padding:"6px 10px", background:"#1a1a2e", border:"1px solid rgba(99,102,241,0.4)", borderRadius:"6px", color:"#f1f5f9", fontSize:"12px", fontFamily:"inherit", cursor:"pointer" }}/>
+
+        {/* Reset Button */}
+        {hasActiveFilter && (
+          <button onClick={() => onStatsFilterChange({tournament: "all", dateFrom: "", dateTo: ""})}
+            style={{ padding:"6px 12px", background:"rgba(239,68,68,0.2)", border:"1px solid rgba(239,68,68,0.3)", borderRadius:"6px", color:"#ef4444", fontSize:"12px", fontWeight:"500", cursor:"pointer" }}>
+            ✕ Reset
+          </button>
+        )}
+      </div>
+
+      {/* Stats Cards */}
+      <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fit,minmax(190px,1fr))", gap:"12px" }}>
+        {cards.map((c,i)=>(
+          <div key={i} className="stat-card" style={{ ...S.card, padding:"18px 20px", cursor:"default" }}>
+            <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:"12px" }}>
+              <span style={{ fontSize:"12px", fontWeight:"600", color:"#475569" }}>{c.label}</span>
+              <div style={{ width:"28px", height:"28px", borderRadius:"8px", background:`${c.col}18`, display:"flex", alignItems:"center", justifyContent:"center", color:c.col }}>{c.icon}</div>
+            </div>
+            <div style={{ fontSize:"22px", fontWeight:"800", color:c.col, fontFamily:"DM Mono,monospace", letterSpacing:"-0.5px" }}>{c.val}</div>
+            <div style={{ fontSize:"11px", color:"#475569", marginTop:"4px" }}>{c.sub}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ─── Charts Panel ──────────────────────────────────────────────────────────
+// ─── Filters Bar ───────────────────────────────────────────────────────────
+const DEFAULT_FILTERS = { search:"", sport:"all", tournament:"all", result:"all", dateFrom:"", dateTo:"", oddsMin:"", oddsMax:"", stakeMin:"", stakeMax:"", betType:"all", sortBy:"date", sortDir:"desc" };
+
+function FiltersBar({ bets, filters, onChange }) {
+  const [open, setOpen] = useState(false);
+  const sports = [...new Set(bets.map(b=>b.sport))];
+  const tournaments = [...new Set(bets.filter(b=>filters.sport==="all"||b.sport===filters.sport).map(b=>b.tournament))];
+
+  const selS = { ...S.input, padding:"8px 10px", paddingRight:"28px", fontSize:"13px", appearance:"none", cursor:"pointer" };
+  const inpS = { ...S.input, padding:"8px 10px", fontSize:"13px" };
+
+  const hasActive = Object.entries(filters).some(([k,v]) => k!=="sortBy"&&k!=="sortDir"&&v&&v!=="all");
+  const resetFilters = () => onChange(DEFAULT_FILTERS);
+
+  return (
+    <div style={{ ...S.card, padding:"14px 16px", border:"1px solid rgba(69, 175, 248, 0.3)", background:"linear-gradient(120deg, rgba(9, 16, 33, 0.95), rgba(10, 15, 29, 0.88))" }}>
+      {/* Top row - always visible */}
+      <div style={{ display:"flex", alignItems:"center", gap:"10px", flexWrap:"wrap" }}>
+        {/* Search */}
+        <div style={{ position:"relative", flex:"1", minWidth:"180px" }}>
+          <Search size={13} color="#475569" style={{ position:"absolute", left:"10px", top:"50%", transform:"translateY(-50%)" }}/>
+          <input value={filters.search} onChange={e=>onChange({...filters,search:e.target.value})} placeholder="Search match, tournament…"
+            style={{ ...inpS, paddingLeft:"30px", width:"100%" }}/>
+        </div>
+
+        {/* Quick filters */}
+        <div style={{ display:"flex", gap:"6px", flexWrap:"wrap" }}>
+          {["Win","Loss","Pending","Void"].map(r=>(
+            <button key={r} onClick={()=>onChange({...filters,result:filters.result===r?"all":r})} className="fil-tag"
+              style={{ padding:"6px 12px", borderRadius:"7px", border:`1px solid ${filters.result===r?RC[r].border:"rgba(255,255,255,0.07)"}`, background:filters.result===r?RC[r].badge:"rgba(255,255,255,0.03)", color:filters.result===r?RC[r].cls:"#64748b", fontSize:"12px", fontWeight:"600", cursor:"pointer", transition:"all 0.15s" }}>
+              {r}
+            </button>
+          ))}
+        </div>
+
+        {/* Toggle advanced */}
+        <button onClick={()=>setOpen(!open)} className="nav-btn"
+          style={{ display:"flex", alignItems:"center", gap:"6px", padding:"7px 12px", borderRadius:"8px", border:"1px solid rgba(255,255,255,0.07)", background:"rgba(255,255,255,0.03)", color: open||hasActive?"#818cf8":"#64748b", cursor:"pointer", fontSize:"12px", fontWeight:"600", fontFamily:"inherit" }}>
+          <SlidersHorizontal size={13}/>
+          Filters {hasActive && <span style={{ background:"#6366f1", color:"#fff", borderRadius:"10px", padding:"1px 6px", fontSize:"10px" }}>●</span>}
+        </button>
+
+        {hasActive && (
+          <button onClick={resetFilters} className="nav-btn"
+            style={{ display:"flex", alignItems:"center", gap:"5px", padding:"7px 10px", borderRadius:"8px", border:"1px solid rgba(239,68,68,0.25)", background:"rgba(239,68,68,0.07)", color:"#f87171", cursor:"pointer", fontSize:"12px", fontWeight:"600", fontFamily:"inherit" }}>
+            <RotateCcw size={12}/>Reset
+          </button>
+        )}
+      </div>
+
+      {/* Advanced filters - expandable */}
+      {open && (
+        <div style={{ marginTop:"14px", paddingTop:"14px", borderTop:"1px solid rgba(255,255,255,0.06)", display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(155px,1fr))", gap:"12px" }}>
+          {/* Sport */}
+          <div>
+            <label style={S.label}>SPORT</label>
+            <div style={{ position:"relative" }}>
+              <select value={filters.sport} onChange={e=>onChange({...filters,sport:e.target.value,tournament:"all"})} style={selS}>
+                <option value="all">All Sports</option>
+                {sports.map(s=><option key={s} value={s}>{SPORT_ICONS[s]||"🎯"} {s}</option>)}
+              </select>
+              <ChevronDown size={12} color="#64748b" style={{ position:"absolute", right:"9px", top:"50%", transform:"translateY(-50%)", pointerEvents:"none" }}/>
+            </div>
+          </div>
+
+          {/* Tournament */}
+          <div>
+            <label style={S.label}>TOURNAMENT</label>
+            <div style={{ position:"relative" }}>
+              <select value={filters.tournament} onChange={e=>onChange({...filters,tournament:e.target.value})} style={selS}>
+                <option value="all">All Tournaments</option>
+                {tournaments.map(t=><option key={t} value={t}>{t}</option>)}
+              </select>
+              <ChevronDown size={12} color="#64748b" style={{ position:"absolute", right:"9px", top:"50%", transform:"translateY(-50%)", pointerEvents:"none" }}/>
+            </div>
+          </div>
+
+          {/* Bet Type */}
+          <div>
+            <label style={S.label}>BET TYPE</label>
+            <div style={{ position:"relative" }}>
+              <select value={filters.betType} onChange={e=>onChange({...filters,betType:e.target.value})} style={selS}>
+                <option value="all">All Types</option>
+                <option value="Back">Back</option>
+                <option value="Lay">Lay</option>
+              </select>
+              <ChevronDown size={12} color="#64748b" style={{ position:"absolute", right:"9px", top:"50%", transform:"translateY(-50%)", pointerEvents:"none" }}/>
+            </div>
+          </div>
+
+          {/* Date From */}
+          <div>
+            <label style={S.label}>DATE FROM</label>
+            <input type="date" value={filters.dateFrom} onChange={e=>onChange({...filters,dateFrom:e.target.value})} style={inpS}/>
+          </div>
+
+          {/* Date To */}
+          <div>
+            <label style={S.label}>DATE TO</label>
+            <input type="date" value={filters.dateTo} onChange={e=>onChange({...filters,dateTo:e.target.value})} style={inpS}/>
+          </div>
+
+          {/* Odds Min */}
+          <div>
+            <label style={S.label}>MIN ODDS</label>
+            <input type="number" step="0.01" min="1" value={filters.oddsMin} onChange={e=>onChange({...filters,oddsMin:e.target.value})} placeholder="1.00" style={inpS}/>
+          </div>
+
+          {/* Odds Max */}
+          <div>
+            <label style={S.label}>MAX ODDS</label>
+            <input type="number" step="0.01" min="1" value={filters.oddsMax} onChange={e=>onChange({...filters,oddsMax:e.target.value})} placeholder="10.00" style={inpS}/>
+          </div>
+
+          {/* Stake Min */}
+          <div>
+            <label style={S.label}>MIN STAKE (₹)</label>
+            <input type="number" min="0" value={filters.stakeMin} onChange={e=>onChange({...filters,stakeMin:e.target.value})} placeholder="0" style={inpS}/>
+          </div>
+
+          {/* Stake Max */}
+          <div>
+            <label style={S.label}>MAX STAKE (₹)</label>
+            <input type="number" min="0" value={filters.stakeMax} onChange={e=>onChange({...filters,stakeMax:e.target.value})} placeholder="∞" style={inpS}/>
+          </div>
+
+          {/* Sort By */}
+          <div>
+            <label style={S.label}>SORT BY</label>
+            <div style={{ position:"relative" }}>
+              <select value={filters.sortBy} onChange={e=>onChange({...filters,sortBy:e.target.value})} style={selS}>
+                <option value="date">Date</option>
+                <option value="odds">Odds</option>
+                <option value="stake">Stake</option>
+                <option value="profitLoss">P/L</option>
+                <option value="sport">Sport</option>
+              </select>
+              <ChevronDown size={12} color="#64748b" style={{ position:"absolute", right:"9px", top:"50%", transform:"translateY(-50%)", pointerEvents:"none" }}/>
+            </div>
+          </div>
+
+          {/* Sort Dir */}
+          <div>
+            <label style={S.label}>ORDER</label>
+            <div style={{ display:"flex", gap:"6px" }}>
+              {[["asc","↑ Asc"],["desc","↓ Desc"]].map(([v,l])=>(
+                <button key={v} onClick={()=>onChange({...filters,sortDir:v})}
+                  style={{ flex:1, padding:"8px 6px", borderRadius:"8px", border:`1px solid ${filters.sortDir===v?"rgba(99,102,241,0.35)":"rgba(255,255,255,0.07)"}`, background:filters.sortDir===v?"rgba(99,102,241,0.12)":"rgba(255,255,255,0.03)", color:filters.sortDir===v?"#818cf8":"#64748b", fontSize:"12px", fontWeight:"600", cursor:"pointer", fontFamily:"inherit" }}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Match Card (groups multiple bets per match) ─────────────────────────
+function MatchCard({ matchKey, bets, onUpdateBet, onAddBet }) {
+  const [showAddBet, setShowAddBet] = useState(false);
+  const [newBet, setNewBet] = useState({ type:"Back", selection:"", odds:"", stake:"" });
+  const [editLearning, setEditLearning] = useState(false);
+  const [learningRemark, setLearningRemark] = useState(bets[0]?.learningRemark || "");
+  
+  if (!bets || bets.length === 0) return null;
+
+  const bet0 = bets[0];
+  const teams = bet0.matchName.split(" vs ").map(t => t.trim()).filter(t => t);
+  const isSettled = bet0.result && bet0.result !== "Pending";
+  const netPL = bets.reduce((sum, b) => sum + (b.profitLoss || 0), 0);
+  const totalStake = bets.reduce((sum, b) => sum + (b.stake || 0), 0);
+
+  const handleWinnerClick = (winner) => {
+    if (isSettled) return;
+    bets.forEach(bet => {
+      let result, profitLoss;
+      if (bet.selection === winner) {
+        result = "Win";
+        profitLoss = (bet.odds - 1) * bet.stake;
+      } else {
+        result = "Loss";
+        profitLoss = -bet.stake;
+      }
+      onUpdateBet(bet.id, { result, profitLoss });
+    });
+  };
+
+  const addAnotherBet = () => {
+    if (!newBet.selection || !newBet.odds || !newBet.stake) {
+      alert("Fill selection, odds and stake");
+      return;
+    }
+    onAddBet({
+      sport: bet0.sport,
+      tournament: bet0.tournament,
+      matchName: bet0.matchName,
+      matchNo: bet0.matchNo,
+      type: newBet.type,
+      selection: newBet.selection,
+      odds: parseFloat(newBet.odds),
+      stake: parseFloat(newBet.stake),
+      result: "Pending",
+      profitLoss: 0,
+      date: new Date().toISOString().split('T')[0],
+    });
+    setNewBet({ type:"Back", selection:"", odds:"", stake:"" });
+    setShowAddBet(false);
+  };
+
+  const rc = RC[bet0.result] || RC.Pending;
+
+  return (
+    <div className="match-card" style={{ ...S.card, borderLeft:`4px solid ${isSettled ? rc.lbdr : "#f59e0b"}`, padding:"18px", boxShadow:"0 2px 12px rgba(0,0,0,0.3)" }}>
+      {/* Header */}
+      <div style={{ display:"flex", alignItems:"flex-start", justifyContent:"space-between", marginBottom:"14px" }}>
+        <div style={{ display:"flex", alignItems:"center", gap:"10px" }}>
+          <span style={{ fontSize:"22px" }}>{SPORT_ICONS[bet0.sport]||"🎯"}</span>
+          <div>
+            <p style={{ fontSize:"14px", fontWeight:"700", color:"#f1f5f9" }}>{bet0.sport}</p>
+            <p style={{ fontSize:"12px", color:"#475569", marginTop:"2px" }}>{bet0.tournament}</p>
+          </div>
+        </div>
+        <span style={{ padding:"4px 11px", borderRadius:"6px", background:rc.badge, color:rc.cls, fontSize:"11px", fontWeight:"700", border:`1px solid ${rc.border}` }}>
+          {isSettled ? bet0.result : "Pending"}
+        </span>
+      </div>
+
+      {/* Match Name */}
+      <p style={{ fontSize:"14px", fontWeight:"600", color:"#e2e8f0", marginBottom:"10px" }}>{bet0.matchName}</p>
+      
+      {/* Match Remark */}
+      {bet0.matchRemark && (
+        <div style={{ fontSize:"12px", color:"#818cf8", marginBottom:"12px", padding:"8px 12px", background:"rgba(129,140,248,0.1)", borderRadius:"6px", borderLeft:"2px solid rgba(129,140,248,0.5)" }}>
+          📝 <strong>Match Note:</strong> {bet0.matchRemark}
+        </div>
+      )}
+
+      {/* Bets Table */}
+      <div style={{ background:"rgba(255,255,255,0.02)", borderRadius:"8px", padding:"10px 0", marginBottom:"12px", overflow:"auto" }}>
+        {bets.map((bet, i) => (
+          <div key={bet.id} style={{ display:"flex", alignItems:"center", padding:"10px 12px", borderBottom:i < bets.length - 1 ? "1px solid rgba(255,255,255,0.05)" : "none", gap:"12px", fontSize:"12px" }}>
+            <div style={{ flex:1 }}>
+              <span style={{ color:"#94a3b8" }}>
+                {bet.betType || "Back"} on <strong style={{ color:"#e2e8f0" }}>{bet.selection || "N/A"}</strong>
+              </span>
+              {bet.remark && <p style={{ fontSize:"11px", color:"#818cf8", marginTop:"2px", fontStyle:"italic" }}>📝 {bet.remark}</p>}
+              {bet.learningRemark && <p style={{ fontSize:"11px", color:"#10b981", marginTop:"1px", fontStyle:"italic" }}>💡 {bet.learningRemark}</p>}
+            </div>
+            <div style={{ color:"#94a3b8", textAlign:"right", minWidth:"80px" }}>
+              <div>Odds: <strong style={{ color:"#f1f5f9", fontFamily:"DM Mono" }}>{bet.odds.toFixed(2)}</strong></div>
+              <div>Stake: <strong style={{ color:"#f1f5f9", fontFamily:"DM Mono" }}>{fmt(bet.stake)}</strong></div>
+            </div>
+            <div style={{ textAlign:"right", minWidth:"60px" }}>
+              <p style={{ color:bet.profitLoss>0?"#10b981":bet.profitLoss<0?"#ef4444":"#6b7280", fontSize:"13px", fontWeight:"700", fontFamily:"DM Mono" }}>
+                {pl(bet.profitLoss)}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Match Stats */}
+      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"12px", marginBottom:"12px", padding:"10px 12px", background:"rgba(99,102,241,0.08)", borderRadius:"8px" }}>
+        <div>
+          <p style={{ fontSize:"10px", color:"#475569", marginBottom:"2px" }}>Total Stake</p>
+          <p style={{ fontSize:"13px", fontWeight:"700", color:"#94a3b8", fontFamily:"DM Mono" }}>{fmt(totalStake)}</p>
+        </div>
+        <div>
+          <p style={{ fontSize:"10px", color:"#475569", marginBottom:"2px" }}>Match P/L</p>
+          <p style={{ fontSize:"13px", fontWeight:"700", color:netPL>0?"#10b981":netPL<0?"#ef4444":"#6b7280", fontFamily:"DM Mono" }}>
+            {pl(netPL)}
+          </p>
+        </div>
+      </div>
+
+      {/* Winner Buttons */}
+      <div style={{ display:"flex", gap:"8px", marginBottom:"12px", flexWrap:"wrap" }}>
+        {teams.map(team => (
+          <button
+            key={team}
+            onClick={() => handleWinnerClick(team)}
+            disabled={isSettled}
+            style={{
+              flex:1,
+              minWidth:"120px",
+              padding:"10px 12px",
+              borderRadius:"8px",
+              border:`2px solid ${isSettled ? "rgba(255,255,255,0.1)" : "rgba(99,102,241,0.3)"}`,
+              background:isSettled ? "rgba(255,255,255,0.03)" : "rgba(99,102,241,0.15)",
+              color:isSettled ? "#64748b" : "#818cf8",
+              fontSize:"12px",
+              fontWeight:"600",
+              cursor:isSettled ? "not-allowed" : "pointer",
+              opacity:isSettled ? 0.5 : 1,
+              transition:"all 0.2s",
+            }}>
+            {team} Won
+          </button>
+        ))}
+      </div>
+
+      {/* Learning Remark (Post-Match) */}
+      {isSettled && (
+        <div style={{ marginBottom:"12px", padding:"12px", background:"rgba(34,197,94,0.08)", border:"1px solid rgba(34,197,94,0.3)", borderRadius:"8px" }}>
+          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:"8px" }}>
+            <span style={{ fontSize:"12px", fontWeight:"700", color:"#10b981" }}>💡 Learning Remark</span>
+            <button onClick={() => setEditLearning(!editLearning)} style={{ background:"none", border:"none", color:"#10b981", cursor:"pointer", fontSize:"12px", fontWeight:"600" }}>
+              {editLearning ? "Done" : "Edit"}
+            </button>
+          </div>
+          {editLearning ? (
+            <textarea 
+              value={learningRemark} 
+              onChange={e => setLearningRemark(e.target.value)} 
+              onBlur={() => {
+                bets.forEach(bet => onUpdateBet(bet.id, { learningRemark }));
+                setEditLearning(false);
+              }}
+              placeholder="What did you learn from this match? e.g., Weather impact, Form analysis..."
+              style={{ ...S.input, resize:"vertical", minHeight:"60px", fontFamily:"'DM Sans', system-ui", width:"100%" }}
+            />
+          ) : (
+            <p style={{ fontSize:"12px", color:learningRemark ? "#10b981" : "#475569", margin:0, fontStyle:"italic" }}>
+              {learningRemark || "No learning notes added yet"}
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Add Bet Button */}
+      {!isSettled && (
+        <button
+          onClick={() => setShowAddBet(!showAddBet)}
+          style={{
+            width:"100%",
+            padding:"10px 12px",
+            borderRadius:"8px",
+            border:"1px solid rgba(99,102,241,0.3)",
+            background:"rgba(99,102,241,0.1)",
+            color:"#818cf8",
+            fontSize:"12px",
+            fontWeight:"600",
+            cursor:"pointer",
+            marginBottom:showAddBet ? "10px" : "0",
+          }}>
+          + Add Another Bet to This Match
+        </button>
+      )}
+
+      {showAddBet && (
+        <div style={{ ...S.card, padding:"12px", background:"rgba(99,102,241,0.08)", display:"flex", flexDirection:"column", gap:"8px" }}>
+          <p style={{ fontSize:"11px", fontWeight:"600", color:"#818cf8", margin:0 }}>Add Another Bet</p>
+          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr 1fr", gap:"8px" }}>
+            <div>
+              <label style={{ ...S.label, fontSize:"10px" }}>TYPE</label>
+              <select value={newBet.type} onChange={e => setNewBet({...newBet, type:e.target.value})} style={{ ...S.input, padding:"6px 8px", fontSize:"11px" }}>
+                <option value="Back">Back</option>
+                <option value="Lay">Lay</option>
+              </select>
+            </div>
+            <div>
+              <label style={{ ...S.label, fontSize:"10px" }}>SELECTION</label>
+              <select value={newBet.selection} onChange={e => setNewBet({...newBet, selection:e.target.value})} style={{ ...S.input, padding:"6px 8px", fontSize:"11px" }}>
+                <option value="">Pick team</option>
+                {teams.map(t => <option key={t} value={t}>{t}</option>)}
+              </select>
+            </div>
+            <div>
+              <label style={{ ...S.label, fontSize:"10px" }}>ODDS</label>
+              <input type="number" step="0.01" min="1" value={newBet.odds} onChange={e => setNewBet({...newBet, odds:e.target.value})} placeholder="1.85" style={{ ...S.input, padding:"6px 8px", fontSize:"11px" }}/>
+            </div>
+            <div>
+              <label style={{ ...S.label, fontSize:"10px" }}>STAKE (₹)</label>
+              <input type="number" min="1" value={newBet.stake} onChange={e => setNewBet({...newBet, stake:e.target.value})} placeholder="500" style={{ ...S.input, padding:"6px 8px", fontSize:"11px" }}/>
+            </div>
+          </div>
+          <div style={{ display:"flex", gap:"6px" }}>
+            <button
+              onClick={addAnotherBet}
+              style={{
+                flex:1,
+                padding:"8px",
+                borderRadius:"6px",
+                border:"none",
+                background:"rgba(99,102,241,0.3)",
+                color:"#818cf8",
+                fontSize:"11px",
+                fontWeight:"600",
+                cursor:"pointer",
+              }}>
+              ✓ Place Bet
+            </button>
+            <button
+              onClick={() => setShowAddBet(false)}
+              style={{
+                flex:1,
+                padding:"8px",
+                borderRadius:"6px",
+                border:"1px solid rgba(255,255,255,0.1)",
+                background:"transparent",
+                color:"#64748b",
+                fontSize:"11px",
+                fontWeight:"600",
+                cursor:"pointer",
+              }}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Old BetCard - kept for table view ────────────────────────────────────
+function BetCard({ bet, onUpdate }) {
+  const rc = RC[bet.result] || RC.Void;
+  const [showRemark, setShowRemark] = useState(false);
+  const [remark, setRemark] = useState(bet.remark || "");
+
+  const saveRemark = () => {
+    onUpdate(bet.id, { remark });
+    setShowRemark(false);
+  };
+
+  return (
+    <div style={{ padding:"12px", borderBottom:"1px solid rgba(255,255,255,0.05)", display:"flex", gap:"12px", alignItems:"center" }}>
+      <div style={{ flex:1 }}>
+        <p style={{ fontSize:"12px", fontWeight:"600", color:"#e2e8f0", margin:"0 0 6px 0" }}>{bet.selection} ({bet.betType || "Back"})</p>
+        {bet.remark && <p style={{ fontSize:"11px", color:"#818cf8", margin:0, fontStyle:"italic" }}>📝 {bet.remark}</p>}
+      </div>
+      <div style={{ display:"flex", gap:"8px", alignItems:"center" }}>
+        <div style={{ textAlign:"right", minWidth:"120px" }}>
+          <p style={{ fontSize:"10px", color:"#475569", margin:"0 0 2px 0" }}>Odds × Stake</p>
+          <p style={{ fontSize:"12px", fontWeight:"700", color:"#94a3b8", fontFamily:"DM Mono", margin:0 }}>{bet.odds.toFixed(2)} × {fmt(bet.stake)}</p>
+        </div>
+        <div style={{ textAlign:"right", minWidth:"70px" }}>
+          <p style={{ fontSize:"10px", color:"#475569", margin:"0 0 2px 0" }}>P/L</p>
+          <p style={{ fontSize:"13px", fontWeight:"700", color:bet.profitLoss>0?"#10b981":bet.profitLoss<0?"#ef4444":"#6b7280", fontFamily:"DM Mono", margin:0 }}>
+            {pl(bet.profitLoss)}
+          </p>
+        </div>
+        <button onClick={() => setShowRemark(!showRemark)} style={{ padding:"6px 8px", borderRadius:"6px", border:"1px solid rgba(255,255,255,0.1)", background:"rgba(255,255,255,0.03)", color:"#94a3b8", fontSize:"11px", cursor:"pointer" }}>📝</button>
+      </div>
+      {showRemark && (
+        <div style={{ position:"absolute", background:"#0d1117", padding:"8px", borderRadius:"6px", border:"1px solid rgba(255,255,255,0.1)", marginTop:"4px", display:"flex", gap:"4px", zIndex:10 }}>
+          <input type="text" value={remark} onChange={e => setRemark(e.target.value)} placeholder="Add remark…" style={{ ...S.input, flex:1, padding:"6px 8px", fontSize:"11px" }}/>
+          <button onClick={saveRemark} style={{ padding:"6px 8px", borderRadius:"6px", border:"none", background:"rgba(16,185,129,0.2)", color:"#10b981", fontSize:"11px", cursor:"pointer" }}>✓</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ─── Bet Table Row ──────────────────────────────────────────────────────────
+function BetRow({ bet, i }) {
+  const rc = RC[bet.result]||RC.Void;
+  return (
+    <tr style={{ borderBottom:"1px solid rgba(255,255,255,0.04)", background: i%2===0?"transparent":"rgba(255,255,255,0.01)" }}>
+      <td style={{ padding:"11px 14px", fontSize:"13px", color:"#94a3b8" }}>{fmtD(bet.date)}</td>
+      <td style={{ padding:"11px 14px" }}>
+        <span style={{ fontSize:"14px", marginRight:"6px" }}>{SPORT_ICONS[bet.sport]||"🎯"}</span>
+        <span style={{ fontSize:"13px", color:"#e2e8f0" }}>{bet.sport}</span>
+      </td>
+      <td style={{ padding:"11px 14px", fontSize:"13px", color:"#94a3b8", maxWidth:"160px", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{bet.matchName}</td>
+      <td style={{ padding:"11px 14px", fontSize:"13px", color:"#94a3b8" }}>{bet.tournament}</td>
+      <td style={{ padding:"11px 14px", fontSize:"13px", color:"#94a3b8" }}>{bet.betType || "Back"}</td>
+      <td style={{ padding:"11px 14px", fontSize:"13px", color:"#94a3b8" }}>{bet.selection || "N/A"}</td>
+      <td style={{ padding:"11px 14px", fontFamily:"DM Mono,monospace", fontSize:"13px", color:"#f1f5f9" }}>{bet.odds.toFixed(2)}</td>
+      <td style={{ padding:"11px 14px", fontFamily:"DM Mono,monospace", fontSize:"13px", color:"#94a3b8" }}>{fmt(bet.stake)}</td>
+      <td style={{ padding:"11px 14px" }}>
+        <span style={{ padding:"3px 9px", borderRadius:"6px", background:rc.badge, color:rc.cls, fontSize:"11px", fontWeight:"700", border:`1px solid ${rc.border}` }}>{bet.result}</span>
+      </td>
+      <td style={{ padding:"11px 14px", fontFamily:"DM Mono,monospace", fontSize:"13px", fontWeight:"700", color:bet.profitLoss>0?"#10b981":bet.profitLoss<0?"#ef4444":"#6b7280" }}>{pl(bet.profitLoss)}</td>
+      <td style={{ padding:"11px 14px", fontSize:"13px", color:"#818cf8", maxWidth:"200px", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }} title={bet.remark}>{bet.remark ? `📝 ${bet.remark}` : "—"}</td>
+      <td style={{ padding:"11px 14px", fontSize:"13px", color:"#10b981", maxWidth:"200px", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }} title={bet.learningRemark}>{bet.learningRemark ? `💡 ${bet.learningRemark}` : "—"}</td>
+    </tr>
+  );
+}
+
+// ─── Dashboard ────────────────────────────────────────────────────────────
+function Dashboard({ user, onUpdateUser, onLogout }) {
+  const [bets, setBets] = useState((user && user.bets) ? user.bets : []);
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  const [view, setView] = useState("grid"); // "grid" | "table"
+  const [showAdd, setShowAdd] = useState(false);
+  const [showWallet, setShowWallet] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [customSports, setCustomSports] = useState(JSON.parse(localStorage.getItem("customSports")) || {});
+  const [showAddSport, setShowAddSport] = useState(false);
+  const [statsFilters, setStatsFilters] = useState({ tournament: "all", dateFrom: "", dateTo: "" });
+
+  const [stats, setStats] = useState({ total: 0, win: 0, loss: 0, void: 0, pending: 0, netPL: 0, totalStake: 0, winRate: 0 });
+
+  useEffect(() => {
+    if (!user) return;
+    fetchBets();
+    fetchStats();
+  }, [user]);
+
+  const fetchStats = async () => {
+    try {
+      const data = await apiCall("/bets/stats");
+      setStats(data);
+    } catch (e) {
+      console.error("Failed to fetch stats:", e);
+    }
+  };
+
+  const fetchBets = async () => {
+    try {
+      const data = await apiCall("/bets");
+      setBets(data);
+    } catch (e) {
+      console.error("Failed to fetch bets:", e);
+    }
+  };
+
+  const addBet = async (betData) => {
+    setLoading(true);
+    try {
+      const res = await apiCall("/bets", { method: "POST", body: JSON.stringify(betData) });
+      if (res.bets) {
+        setBets(prev => [...res.bets, ...prev]);
+      } else {
+        setBets(prev => [res.bet, ...prev]);
+      }
+      onUpdateUser({ walletBalance: res.walletBalance });
+      fetchStats();
+    } catch (e) {
+      alert("Failed to add bet: " + e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const updateBet = async (betId, updates) => {
+    try {
+      const res = await apiCall(`/bets/${betId}`, { method: "PUT", body: JSON.stringify(updates) });
+      setBets(prev => prev.map(b => b.id === betId ? res.bet : b));
+      onUpdateUser({ walletBalance: res.walletBalance });
+      fetchStats();
+    } catch (e) {
+      alert("Failed to update bet: " + e.message);
+    }
+  };
+
+  const deleteBet = async (betId) => {
+    if (!confirm("Delete this bet?")) return;
+    try {
+      const res = await apiCall(`/bets/${betId}`, { method: "DELETE" });
+      setBets(prev => prev.filter(b => b.id !== betId));
+      onUpdateUser({ walletBalance: res.walletBalance });
+      fetchStats();
+    } catch (e) {
+      alert("Failed to delete bet: " + e.message);
+    }
+  };
+
+  const filteredSorted = useMemo(() => {
+    let list = bets.filter(b => {
+      if (filters.search && !b.matchName.toLowerCase().includes(filters.search.toLowerCase()) && !b.tournament.toLowerCase().includes(filters.search.toLowerCase())) return false;
+      if (filters.sport !== "all" && b.sport !== filters.sport) return false;
+      if (filters.tournament !== "all" && b.tournament !== filters.tournament) return false;
+      if (filters.result !== "all" && b.result !== filters.result) return false;
+      if (filters.betType !== "all" && b.betType !== filters.betType) return false;
+      if (filters.dateFrom && b.date < filters.dateFrom) return false;
+      if (filters.dateTo && b.date > filters.dateTo) return false;
+      if (filters.oddsMin && b.odds < parseFloat(filters.oddsMin)) return false;
+      if (filters.oddsMax && b.odds > parseFloat(filters.oddsMax)) return false;
+      if (filters.stakeMin && b.stake < parseFloat(filters.stakeMin)) return false;
+      if (filters.stakeMax && b.stake > parseFloat(filters.stakeMax)) return false;
+      return true;
+    });
+    list.sort((a,b) => {
+      let va = a[filters.sortBy], vb = b[filters.sortBy];
+      if (typeof va === "string") return filters.sortDir==="asc" ? va.localeCompare(vb) : vb.localeCompare(va);
+      return filters.sortDir==="asc" ? va-vb : vb-va;
+    });
+    return list;
+  }, [bets, filters]);
+
+  const uniqueTournaments = useMemo(() => [...new Set(bets.map(b => b.tournament))], [bets]);
+
+  // Calculate filtered stats based on statsFilters
+  const filteredStats = useMemo(() => {
+    let filtered = bets.filter(b => {
+      if (statsFilters.tournament !== "all" && b.tournament !== statsFilters.tournament) return false;
+      if (statsFilters.dateFrom && b.date < statsFilters.dateFrom) return false;
+      if (statsFilters.dateTo && b.date > statsFilters.dateTo) return false;
+      return true;
+    });
+
+    const total = filtered.length;
+    const win = filtered.filter(b => b.result === "Win").length;
+    const loss = filtered.filter(b => b.result === "Loss").length;
+    const voidCount = filtered.filter(b => b.result === "Void").length;
+    const pending = filtered.filter(b => b.result === "Pending").length;
+    const netPL = filtered.reduce((sum, b) => sum + (b.profitLoss || 0), 0);
+    const totalStake = filtered.reduce((sum, b) => sum + (b.stake || 0), 0);
+    const winRate = total > 0 ? Math.round((win / (total - pending)) * 100) : 0;
+
+    return { total, win, loss, void: voidCount, pending, netPL, totalStake, winRate: isNaN(winRate) ? 0 : winRate };
+  }, [bets, statsFilters]);
+
+  const isFiltered = Object.entries(filters).some(([k,v])=>k!=="sortBy"&&k!=="sortDir"&&v&&v!=="all");
+
+  return (
+    <div style={{ minHeight:"100vh", background:"linear-gradient(160deg, #070d16 0%, #0e1628 45%, #0c1220 100%)", fontFamily:"'DM Sans', system-ui, sans-serif", color:"#e8ecff" }}>
+      {/* Header */}
+      <header style={{ borderBottom:"1px solid rgba(255,255,255,0.06)", background:"rgba(8,11,20,0.9)", backdropFilter:"blur(16px)", position:"sticky", top:0, zIndex:50 }}>
+        <div style={{ maxWidth:"1400px", margin:"0 auto", padding:"14px 20px", display:"flex", alignItems:"center", justifyContent:"space-between", gap:"12px", flexWrap:"wrap" }}>
+          {/* Brand */}
+          <div style={{ display:"flex", alignItems:"center", gap:"11px" }}>
+            <div style={{ width:"38px", height:"38px", borderRadius:"10px", background:"linear-gradient(135deg,#6366f1,#818cf8)", display:"flex", alignItems:"center", justifyContent:"center", boxShadow:"0 0 20px rgba(99,102,241,0.35)", flexShrink:0 }}>
+              <span style={{ fontSize:"18px" }}>📊</span>
+            </div>
+            <div>
+              <div style={{ fontSize:"17px", fontWeight:"800", color:"#f8fafc", letterSpacing:"-0.3px" }}>BetVault</div>
+              <div style={{ fontSize:"10px", color:"#6366f1", fontWeight:"700", letterSpacing:"2px" }}>PORTFOLIO TRACKER</div>
+            </div>
+          </div>
+
+          {/* Actions */}
+          <div style={{ display:"flex", alignItems:"center", gap:"8px", flexWrap:"wrap" }}>
+            <button onClick={()=>setShowWallet(true)} className="nav-btn"
+              style={{ display:"flex", alignItems:"center", gap:"6px", padding:"8px 14px", borderRadius:"9px", border:"1px solid rgba(255,255,255,0.07)", background:"rgba(255,255,255,0.03)", color:"#94a3b8", cursor:"pointer", fontSize:"13px", fontWeight:"600", fontFamily:"inherit" }}>
+              <Wallet size={13}/>{fmt(user.walletBalance)}
+            </button>
+
+            <button onClick={()=>setShowAdd(true)} className="action-btn"
+              style={{ ...S.btn, display:"flex", alignItems:"center", gap:"7px", background:"linear-gradient(135deg,#6366f1,#818cf8)", color:"#fff", boxShadow:"0 3px 14px rgba(99,102,241,0.35)", padding:"9px 16px" }}>
+              <Plus size={14}/>Add Bet
+            </button>
+
+            {/* User */}
+            <div style={{ display:"flex", alignItems:"center", gap:"8px", padding:"6px 12px", borderRadius:"9px", border:"1px solid rgba(255,255,255,0.07)", background:"rgba(255,255,255,0.03)" }}>
+              <div style={{ width:"26px", height:"26px", borderRadius:"7px", background:"rgba(99,102,241,0.25)", display:"flex", alignItems:"center", justifyContent:"center", color:"#818cf8" }}>
+                <UserCircle2 size={14}/>
+              </div>
+              <span style={{ fontSize:"13px", fontWeight:"600", color:"#94a3b8" }}>{user.username}</span>
+              <button onClick={onLogout} className="nav-btn" style={{ background:"none", border:"none", cursor:"pointer", color:"#475569", display:"flex", padding:"2px" }}><LogOut size={13}/></button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main */}
+      <main style={{ maxWidth:"1400px", margin:"0 auto", padding:"20px", display:"flex", flexDirection:"column", gap:"16px" }}>
+        {/* Stats */}
+        <StatsCards stats={filteredStats} walletBalance={user.walletBalance} bets={bets} statsFilters={statsFilters} onStatsFilterChange={setStatsFilters}/>
+
+        {/* Filters */}
+        <FiltersBar bets={bets} filters={filters} onChange={setFilters}/>
+
+        {/* Bets Section */}
+        <div>
+          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:"12px" }}>
+            <div style={{ display:"flex", alignItems:"center", gap:"8px" }}>
+              <h2 style={{ fontSize:"15px", fontWeight:"700", color:"#94a3b8" }}>
+                {isFiltered ? `${filteredSorted.length} of ${bets.length}` : filteredSorted.length} BETS
+              </h2>
+            </div>
+            {/* View toggle */}
+            <div style={{ display:"flex", background:"rgba(255,255,255,0.03)", borderRadius:"8px", padding:"3px", border:"1px solid rgba(255,255,255,0.06)" }}>
+              {[["grid",<LayoutGrid size={13}/>],["table",<AlignJustify size={13}/>]].map(([v,icon])=>(
+                <button key={v} onClick={()=>setView(v)}
+                  style={{ padding:"6px 10px", borderRadius:"6px", border:"none", cursor:"pointer", background:view===v?"rgba(99,102,241,0.2)":"transparent", color:view===v?"#818cf8":"#64748b", display:"flex", fontFamily:"inherit" }}>
+                  {icon}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {filteredSorted.length === 0 ? (
+            <div style={{ ...S.card, padding:"48px 20px", textAlign:"center" }}>
+              <Target size={36} color="#334155" style={{ margin:"0 auto 12px" }}/>
+              <p style={{ fontSize:"15px", fontWeight:"600", color:"#64748b" }}>{bets.length === 0 ? "No bets yet — add your first!" : "No bets match your filters"}</p>
+              {isFiltered && <button onClick={()=>setFilters(DEFAULT_FILTERS)} style={{ marginTop:"12px", padding:"8px 18px", borderRadius:"8px", border:"1px solid rgba(99,102,241,0.3)", background:"rgba(99,102,241,0.1)", color:"#818cf8", cursor:"pointer", fontSize:"13px", fontWeight:"600", fontFamily:"inherit" }}>Clear filters</button>}
+            </div>
+          ) : view === "grid" ? (
+            (() => {
+              const matchGroups = {};
+              filteredSorted.forEach(b => {
+                if (!matchGroups[b.matchName]) matchGroups[b.matchName] = [];
+                matchGroups[b.matchName].push(b);
+              });
+              return (
+                <div style={{ display:"grid", gridTemplateColumns:"repeat(auto-fill,minmax(320px,1fr))", gap:"16px" }}>
+                  {Object.entries(matchGroups).map(([matchKey, matchBets]) => (
+                    <MatchCard key={matchKey} matchKey={matchKey} bets={matchBets} onUpdateBet={updateBet} onAddBet={addBet}/>
+                  ))}
+                </div>
+              );
+            })()
+          ) : (
+            <div style={{ ...S.card, overflow:"auto" }}>
+              <table style={{ width:"100%", borderCollapse:"collapse" }}>
+                <thead>
+                  <tr style={{ borderBottom:"1px solid rgba(255,255,255,0.06)" }}>
+                    {["Date","Sport","Match","Tournament","Type","Selection","Odds","Stake","Result","P/L","Remark","Learning"].map(h=>(
+                      <th key={h} style={{ padding:"10px 14px", textAlign:"left", fontSize:"11px", fontWeight:"700", color:"#475569", letterSpacing:"0.5px", whiteSpace:"nowrap" }}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredSorted.map((b,i)=><BetRow key={b.id} bet={b} i={i}/>)}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </main>
+
+      {showAdd && <AddBetModal onAdd={addBet} onClose={()=>setShowAdd(false)} tournaments={uniqueTournaments} customSports={customSports} onAddSport={setCustomSports}/>}
+      {showWallet && (
+        <WalletModal
+          balance={user.walletBalance}
+          onDeposit={a=>onUpdateUser({walletBalance:user.walletBalance+a})}
+          onWithdraw={a=>onUpdateUser({walletBalance:user.walletBalance-a})}
+          onClose={()=>setShowWallet(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+// ─── API Helpers ─────────────────────────────────────────────────────────────
+const API_BASE = "http://localhost:4000/api";
+
+const apiCall = async (endpoint, options = {}) => {
+  const token = localStorage.getItem("betvault_token");
+  const res = await fetch(`${API_BASE}${endpoint}`, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token && { Authorization: `Bearer ${token}` }),
+      ...options.headers,
+    },
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ message: "Network error" }));
+    throw new Error(err.message || `HTTP ${res.status}`);
+  }
+  return res.json();
+};
+
+// ─── App Root ──────────────────────────────────────────────────────────────
+export default function App() {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const token = localStorage.getItem("betvault_token");
+    if (token) {
+      apiCall("/users/me").then(setUser).catch(() => localStorage.removeItem("betvault_token")).finally(() => setLoading(false));
+    } else {
+      setLoading(false);
+    }
+  }, []);
+
+  const handleLogin = (userData, token) => {
+    localStorage.setItem("betvault_token", token);
+    setUser(userData);
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem("betvault_token");
+    setUser(null);
+  };
+
+  const updateUser = (updates) => {
+    setUser(prev => ({ ...prev, ...updates }));
+  };
+
+  if (loading) return <div style={{ minHeight:"100vh", background:"#080b14", display:"flex", alignItems:"center", justifyContent:"center", color:"#f1f5f9" }}>Loading...</div>;
+  if (!user) return <AuthPage onLogin={handleLogin}/>;
+  return <Dashboard user={user} onUpdateUser={updateUser} onLogout={handleLogout}/>;
+}
