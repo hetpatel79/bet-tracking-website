@@ -861,73 +861,77 @@ function MatchCard({ matchKey, bets, onUpdateBet, onAddBet, onDeleteBet }) {
   };
 
   return (
-    <div
-      className="match-card"
-      style={{
-        ...S.card,
-        borderLeft: `4px solid ${rc.lbdr}`,
-        padding: "18px",
-        boxShadow: "0 2px 12px rgba(0,0,0,0.3)",
-      }}
-    >
-      {/* Header */}
-      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "14px", gap: "12px" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-          <span style={{ fontSize: "22px" }}>{SPORT_ICONS[bet0.sport] || "🎯"}</span>
-          <div>
-            <p style={{ fontSize: "14px", fontWeight: "700", color: "#f1f5f9" }}>{bet0.sport}</p>
-            <p style={{ fontSize: "12px", color: "#475569", marginTop: "2px" }}>{bet0.tournament}</p>
-          </div>
-        </div>
+   <div
+  className="match-card"
+  style={{
+    ...S.card,
+    borderLeft: `4px solid ${rc.lbdr}`,
+    padding: "18px",
+    boxShadow: "0 2px 12px rgba(0,0,0,0.3)",
+  }}
+>
+  <p style={{ color: "yellow", fontWeight: "800", marginBottom: "10px" }}>
+    NEW MATCHCARD ACTIVE
+  </p>
 
-        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end" }}>
-          <span
-            style={{
-              padding: "4px 11px",
-              borderRadius: "6px",
-              background: rc.badge,
-              color: rc.cls,
-              fontSize: "11px",
-              fontWeight: "700",
-              border: `1px solid ${rc.border}`,
-            }}
-          >
-            {matchResult}
-          </span>
-
-          <button
-            onClick={() => alert("Match edit is not added yet")}
-            style={{
-              padding: "5px 9px",
-              borderRadius: "6px",
-              background: "rgba(99,102,241,0.15)",
-              border: "1px solid rgba(99,102,241,0.3)",
-              color: "#818cf8",
-              cursor: "pointer",
-              fontSize: "11px",
-              fontWeight: "600",
-            }}
-          >
-            Edit Match
-          </button>
-
-          <button
-            onClick={handleDeleteMatch}
-            style={{
-              padding: "5px 9px",
-              borderRadius: "6px",
-              background: "rgba(239,68,68,0.15)",
-              border: "1px solid rgba(239,68,68,0.3)",
-              color: "#ef4444",
-              cursor: "pointer",
-              fontSize: "11px",
-              fontWeight: "600",
-            }}
-          >
-            Delete Match
-          </button>
-        </div>
+  {/* Header */}
+  <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "14px", gap: "12px" }}>
+    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+      <span style={{ fontSize: "22px" }}>{SPORT_ICONS[bet0.sport] || "🎯"}</span>
+      <div>
+        <p style={{ fontSize: "14px", fontWeight: "700", color: "#f1f5f9" }}>{bet0.sport}</p>
+        <p style={{ fontSize: "12px", color: "#475569", marginTop: "2px" }}>{bet0.tournament}</p>
       </div>
+    </div>
+
+    <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end" }}>
+      <span
+        style={{
+          padding: "4px 11px",
+          borderRadius: "6px",
+          background: rc.badge,
+          color: rc.cls,
+          fontSize: "11px",
+          fontWeight: "700",
+          border: `1px solid ${rc.border}`,
+        }}
+      >
+        {matchResult}
+      </span>
+
+      <button
+        onClick={() => alert("Match edit is not added yet")}
+        style={{
+          padding: "5px 9px",
+          borderRadius: "6px",
+          background: "rgba(99,102,241,0.15)",
+          border: "1px solid rgba(99,102,241,0.3)",
+          color: "#818cf8",
+          cursor: "pointer",
+          fontSize: "11px",
+          fontWeight: "600",
+        }}
+      >
+        Edit Match
+      </button>
+
+      <button
+        onClick={handleDeleteMatch}
+        style={{
+          padding: "5px 9px",
+          borderRadius: "6px",
+          background: "rgba(239,68,68,0.15)",
+          border: "1px solid rgba(239,68,68,0.3)",
+          color: "#ef4444",
+          cursor: "pointer",
+          fontSize: "11px",
+          fontWeight: "600",
+        }}
+      >
+        Delete Match
+      </button>
+    </div>
+  </div>
 
       {/* Match Name */}
       <p style={{ fontSize: "14px", fontWeight: "600", color: "#e2e8f0", marginBottom: "10px" }}>{bet0.matchName}</p>
