@@ -780,69 +780,35 @@ function AddBetModal({ onAdd, onClose, tournaments, customSports, onAddSport, wa
                         placeholder="1000"
                         style={inputStyle}
                       />
-
-                      {/* Quick % buttons */}
                       <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "6px", alignItems: "center" }}>
                         {[1, 2, 5, 10].map((percent) => (
                           <button
                             key={percent}
                             type="button"
                             onClick={() => applyWalletPercentage(i, percent)}
-                            style={{
-                              padding: "4px 8px",
-                              borderRadius: "6px",
-                              border: "1px solid rgba(99,102,241,0.25)",
-                              background: "rgba(99,102,241,0.12)",
-                              color: "#818cf8",
-                              fontSize: "11px",
-                              fontWeight: "600",
-                              cursor: "pointer",
-                              fontFamily: "inherit",
-                            }}
+                            style={{ padding: "4px 8px", borderRadius: "6px", border: "1px solid rgba(99,102,241,0.25)", background: "rgba(99,102,241,0.12)", color: "#818cf8", fontSize: "11px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" }}
                           >
                             {percent}%
                           </button>
                         ))}
-
-                        {/* Custom % input */}
-                        <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-                          <input
-                            type="number"
-                            min="0.1"
-                            max="100"
-                            step="0.1"
-                            value={customPercent}
-                            onChange={(e) => setCustomPercent(e.target.value)}
-                            placeholder="Custom %"
-                            style={{
-                              ...S.input,
-                              width: "80px",
-                              padding: "4px 8px",
-                              fontSize: "11px",
-                              height: "28px",
-                            }}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => applyCustomPercent(i)}
-                            style={{
-                              padding: "4px 8px",
-                              borderRadius: "6px",
-                              border: "1px solid rgba(99,102,241,0.25)",
-                              background: "rgba(99,102,241,0.2)",
-                              color: "#818cf8",
-                              fontSize: "11px",
-                              fontWeight: "600",
-                              cursor: "pointer",
-                              fontFamily: "inherit",
-                              height: "28px",
-                            }}
-                          >
-                            Apply
-                          </button>
-                        </div>
+                        <input
+                          type="number"
+                          min="0.1"
+                          max="100"
+                          step="0.1"
+                          value={customPercent}
+                          onChange={(e) => setCustomPercent(e.target.value)}
+                          placeholder="Custom %"
+                          style={{ ...S.input, width: "80px", padding: "4px 8px", fontSize: "11px", height: "28px" }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => applyCustomPercent(i)}
+                          style={{ padding: "4px 8px", borderRadius: "6px", border: "1px solid rgba(99,102,241,0.25)", background: "rgba(99,102,241,0.2)", color: "#818cf8", fontSize: "11px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit", height: "28px" }}
+                        >
+                          Apply
+                        </button>
                       </div>
-
                       <div style={{ fontSize: "10px", color: "#64748b", marginTop: "4px" }}>
                         Current wallet: {fmt(walletBalance || 0)}
                       </div>
@@ -1222,9 +1188,10 @@ function FiltersBar({ bets, filters, onChange }) {
   );
 }
 
-function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet }) {
+function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet, walletBalance }) {
   const [showAddBet, setShowAddBet] = useState(false);
   const [newBet, setNewBet] = useState({ type: "Back", selection: "", odds: "", stake: "" });
+  const [customPercent, setCustomPercent] = useState("");
   const [editLearning, setEditLearning] = useState(false);
   const [learningRemark, setLearningRemark] = useState(bets[0]?.learningRemark || "");
   const [editingBetId, setEditingBetId] = useState(null);
@@ -1575,7 +1542,7 @@ function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet }) {
       {showAddBet && (
         <div style={{ ...S.card, padding: "12px", background: "rgba(99,102,241,0.08)", display: "flex", flexDirection: "column", gap: "8px" }}>
           <p style={{ fontSize: "11px", fontWeight: "600", color: "#818cf8", margin: 0 }}>Add Another Bet</p>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "8px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "8px" }}>
             <div>
               <label style={{ ...S.label, fontSize: "10px" }}>TYPE</label>
               <select value={newBet.type} onChange={(e) => setNewBet({ ...newBet, type: e.target.value })} style={{ ...S.input, padding: "6px 8px", fontSize: "11px" }}>
@@ -1598,9 +1565,51 @@ function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet }) {
               <label style={{ ...S.label, fontSize: "10px" }}>ODDS</label>
               <input type="number" step="0.01" min="1" value={newBet.odds} onChange={(e) => setNewBet({ ...newBet, odds: e.target.value })} placeholder="1.85" style={{ ...S.input, padding: "6px 8px", fontSize: "11px" }} />
             </div>
-            <div>
+            <div style={{ gridColumn: "1 / -1" }}>
               <label style={{ ...S.label, fontSize: "10px" }}>STAKE (₹)</label>
               <input type="number" min="1" value={newBet.stake} onChange={(e) => setNewBet({ ...newBet, stake: e.target.value })} placeholder="500" style={{ ...S.input, padding: "6px 8px", fontSize: "11px" }} />
+              <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "6px", alignItems: "center" }}>
+                {[1, 2, 5, 10].map((percent) => (
+                  <button
+                    key={percent}
+                    type="button"
+                    onClick={() => {
+                      const currentWallet = Number(walletBalance || 0);
+                      const stake = Math.max(1, Math.floor((currentWallet * percent) / 100));
+                      setNewBet({ ...newBet, stake: String(stake) });
+                    }}
+                    style={{ padding: "4px 8px", borderRadius: "6px", border: "1px solid rgba(99,102,241,0.25)", background: "rgba(99,102,241,0.12)", color: "#818cf8", fontSize: "11px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" }}
+                  >
+                    {percent}%
+                  </button>
+                ))}
+                <input
+                  type="number"
+                  min="0.1"
+                  max="100"
+                  step="0.1"
+                  value={customPercent}
+                  onChange={(e) => setCustomPercent(e.target.value)}
+                  placeholder="Custom %"
+                  style={{ ...S.input, width: "80px", padding: "4px 8px", fontSize: "11px", height: "28px" }}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const p = parseFloat(customPercent);
+                    if (!p || p <= 0) return;
+                    const currentWallet = Number(walletBalance || 0);
+                    const stake = Math.max(1, Math.floor((currentWallet * p) / 100));
+                    setNewBet({ ...newBet, stake: String(stake) });
+                  }}
+                  style={{ padding: "4px 8px", borderRadius: "6px", border: "1px solid rgba(99,102,241,0.25)", background: "rgba(99,102,241,0.2)", color: "#818cf8", fontSize: "11px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit", height: "28px" }}
+                >
+                  Apply
+                </button>
+              </div>
+              <div style={{ fontSize: "10px", color: "#64748b", marginTop: "4px" }}>
+                Current wallet: {fmt(walletBalance || 0)}
+              </div>
             </div>
           </div>
 
@@ -1813,7 +1822,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
           ) : view === "grid" ? (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(320px,1fr))", gap: "16px" }}>
               {filteredMatchSummaries.map((summary) => (
-                <MatchCard key={summary.key} bets={summary.bets} onUpdateBet={updateBet} onAddBet={addBet} onDeleteBet={deleteBet} />
+                <MatchCard key={summary.key} bets={summary.bets} onUpdateBet={updateBet} onAddBet={addBet} onDeleteBet={deleteBet} walletBalance={user.walletBalance} />
               ))}
             </div>
           ) : (
