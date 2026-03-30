@@ -162,12 +162,20 @@ const buildMatchSummaries = (bets = []) => {
 };
 
 const DEFAULT_FILTERS = {
-  status: "ALL",
   search: "",
-  fromDate: "",
-  toDate: ""
+  sport: "all",
+  tournament: "all",
+  result: "all",
+  dateFrom: "",
+  dateTo: "",
+  oddsMin: "",
+  oddsMax: "",
+  stakeMin: "",
+  stakeMax: "",
+  betType: "all",
+  sortBy: "date",
+  sortDir: "desc",
 };
-
 function AuthPage({ onLogin }) {
   const [mode, setMode] = useState("login");
   const [f, setF] = useState({ username: "", email: "", password: "", confirm: "" });
