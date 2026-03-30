@@ -10,12 +10,22 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 4000;
 
+// ✅ FIXED CORS
 app.use(cors({
-  origin: "*",
-  credentials: false
+  origin: [
+    "https://69c940ded24c920008fadda3--bet-tracking-website.netlify.app",
+    "http://localhost:5173"
+  ],
+  methods: ["GET", "POST", "PUT", "DELETE"],
+  allowedHeaders: ["Content-Type", "Authorization"]
 }));
+
+// ✅ VERY IMPORTANT (preflight fix)
+app.options("*", cors());
+
 app.use(express.json());
 
+// Routes
 app.post("/api/auth/login", login);
 app.post("/api/auth/signup", signup);
 
