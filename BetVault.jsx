@@ -767,7 +767,7 @@ function FiltersBar({ bets, filters, onChange }) {
 // ΓöÇΓöÇΓöÇ Match Card ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 function MatchCard({ matchKey, bets, onUpdateBet, onAddBet, onDeleteBet }) {
   const [showAddBet, setShowAddBet] = useState(false);
-  const [newBet, setNewBet] = useState({ type:"Back", selection:"", odds:"", stake:"" });
+  const [newBet, setNewBet] = useState({ type: "Back", selection: "", odds: "", stake: "" });
   const [editLearning, setEditLearning] = useState(false);
   const [learningRemark, setLearningRemark] = useState(bets[0]?.learningRemark || "");
   const [editingBetId, setEditingBetId] = useState(null);
@@ -788,8 +788,11 @@ function MatchCard({ matchKey, bets, onUpdateBet, onAddBet, onDeleteBet }) {
 
   const handleWinnerClick = (winner) => {
     if (isSettled) return;
-    bets.forEach(bet => {
-      let result, profitLoss;
+
+    bets.forEach((bet) => {
+      let result;
+      let profitLoss;
+
       if (bet.selection === winner) {
         result = "Win";
         profitLoss = (bet.odds - 1) * bet.stake;
@@ -797,18 +800,26 @@ function MatchCard({ matchKey, bets, onUpdateBet, onAddBet, onDeleteBet }) {
         result = "Loss";
         profitLoss = -bet.stake;
       }
+
       onUpdateBet(bet.id, { result, profitLoss });
     });
   };
 
   const handleDeleteMatch = () => {
     if (!window.confirm(`Delete entire match "${bet0.matchName}" and all ${bets.length} bet(s)?`)) return;
-    bets.forEach(bet => onDeleteBet(bet.id));
+    bets.forEach((bet) => onDeleteBet(bet.id));
   };
 
   const startEditBet = (bet) => {
     setEditingBetId(bet.id);
-    setEditBetData({ odds: bet.odds, stake: bet.stake, result: bet.result, selection: bet.selection, betType: bet.betType, remark: bet.remark || "" });
+    setEditBetData({
+      odds: bet.odds,
+      stake: bet.stake,
+      result: bet.result,
+      selection: bet.selection,
+      betType: bet.betType || bet.type || "Back",
+      remark: bet.remark || "",
+    });
   };
 
   const saveEditBet = (betId) => {
@@ -820,78 +831,191 @@ function MatchCard({ matchKey, bets, onUpdateBet, onAddBet, onDeleteBet }) {
       betType: editBetData.betType,
       remark: editBetData.remark,
     };
+
     onUpdateBet(betId, updates);
     setEditingBetId(null);
   };
 
   const addAnotherBet = () => {
-    if (!newBet.selection || !newBet.odds || !newBet.stake) { alert("Fill selection, odds and stake"); return; }
+    if (!newBet.selection || !newBet.odds || !newBet.stake) {
+      alert("Fill selection, odds and stake");
+      return;
+    }
+
     onAddBet({
-      sport: bet0.sport, tournament: bet0.tournament, matchName: bet0.matchName,
-      matchNo: bet0.matchNo, type: newBet.type, selection: newBet.selection,
-      odds: parseFloat(newBet.odds), stake: parseFloat(newBet.stake),
-      result: "Pending", profitLoss: 0, date: new Date().toISOString().split('T')[0],
+      sport: bet0.sport,
+      tournament: bet0.tournament,
+      matchName: bet0.matchName,
+      matchNo: bet0.matchNo,
+      type: newBet.type,
+      selection: newBet.selection,
+      odds: parseFloat(newBet.odds),
+      stake: parseFloat(newBet.stake),
+      result: "Pending",
+      profitLoss: 0,
+      date: new Date().toISOString().split("T")[0],
     });
-    setNewBet({ type:"Back", selection:"", odds:"", stake:"" });
+
+    setNewBet({ type: "Back", selection: "", odds: "", stake: "" });
     setShowAddBet(false);
   };
 
   return (
-    <div className="match-card" style={{ ...S.card, borderLeft:`4px solid ${rc.lbdr}`, padding:"18px", boxShadow:"0 2px 12px rgba(0,0,0,0.3)" }}>
+    <div
+      className="match-card"
+      style={{
+        ...S.card,
+        borderLeft: `4px solid ${rc.lbdr}`,
+        padding: "18px",
+        boxShadow: "0 2px 12px rgba(0,0,0,0.3)",
+      }}
+    >
       {/* Header */}
-      <div style={{ display:"flex", alignItems:"flex-start", justifyContent:"space-between", marginBottom:"14px" }}>
-        <div style={{ display:"flex", alignItems:"center", gap:"10px" }}>
-          <span style={{ fontSize:"22px" }}>{SPORT_ICONS[bet0.sport]||"≡ƒÄ»"}</span>
+      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "14px", gap: "12px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <span style={{ fontSize: "22px" }}>{SPORT_ICONS[bet0.sport] || "🎯"}</span>
           <div>
-            <p style={{ fontSize:"14px", fontWeight:"700", color:"#f1f5f9" }}>{bet0.sport}</p>
-            <p style={{ fontSize:"12px", color:"#475569", marginTop:"2px" }}>{bet0.tournament}</p>
+            <p style={{ fontSize: "14px", fontWeight: "700", color: "#f1f5f9" }}>{bet0.sport}</p>
+            <p style={{ fontSize: "12px", color: "#475569", marginTop: "2px" }}>{bet0.tournament}</p>
           </div>
         </div>
-        <div style={{ display:"flex", alignItems:"center", gap:"8px" }}>
-          <span style={{ padding:"4px 11px", borderRadius:"6px", background:rc.badge, color:rc.cls, fontSize:"11px", fontWeight:"700", border:`1px solid ${rc.border}` }}>
+
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end" }}>
+          <span
+            style={{
+              padding: "4px 11px",
+              borderRadius: "6px",
+              background: rc.badge,
+              color: rc.cls,
+              fontSize: "11px",
+              fontWeight: "700",
+              border: `1px solid ${rc.border}`,
+            }}
+          >
             {matchResult}
           </span>
-          <button onClick={handleDeleteMatch}
-            style={{ padding:"4px 8px", borderRadius:"6px", background:"rgba(239,68,68,0.15)", border:"1px solid rgba(239,68,68,0.3)", color:"#ef4444", cursor:"pointer", fontSize:"11px", fontWeight:"600" }}>
-            ≡ƒùæ Delete
+
+          <button
+            onClick={() => alert("Match edit is not added yet")}
+            style={{
+              padding: "5px 9px",
+              borderRadius: "6px",
+              background: "rgba(99,102,241,0.15)",
+              border: "1px solid rgba(99,102,241,0.3)",
+              color: "#818cf8",
+              cursor: "pointer",
+              fontSize: "11px",
+              fontWeight: "600",
+            }}
+          >
+            Edit Match
+          </button>
+
+          <button
+            onClick={handleDeleteMatch}
+            style={{
+              padding: "5px 9px",
+              borderRadius: "6px",
+              background: "rgba(239,68,68,0.15)",
+              border: "1px solid rgba(239,68,68,0.3)",
+              color: "#ef4444",
+              cursor: "pointer",
+              fontSize: "11px",
+              fontWeight: "600",
+            }}
+          >
+            Delete Match
           </button>
         </div>
       </div>
 
       {/* Match Name */}
-      <p style={{ fontSize:"14px", fontWeight:"600", color:"#e2e8f0", marginBottom:"10px" }}>{bet0.matchName}</p>
+      <p style={{ fontSize: "14px", fontWeight: "600", color: "#e2e8f0", marginBottom: "10px" }}>{bet0.matchName}</p>
 
       {bet0.matchRemark && (
-        <div style={{ fontSize:"12px", color:"#818cf8", marginBottom:"12px", padding:"8px 12px", background:"rgba(129,140,248,0.1)", borderRadius:"6px", borderLeft:"2px solid rgba(129,140,248,0.5)" }}>
-          ≡ƒô¥ <strong>Match Note:</strong> {bet0.matchRemark}
+        <div
+          style={{
+            fontSize: "12px",
+            color: "#818cf8",
+            marginBottom: "12px",
+            padding: "8px 12px",
+            background: "rgba(129,140,248,0.1)",
+            borderRadius: "6px",
+            borderLeft: "2px solid rgba(129,140,248,0.5)",
+          }}
+        >
+          📝 <strong>Match Note:</strong> {bet0.matchRemark}
         </div>
       )}
 
       {/* Bets Table */}
-      <div style={{ background:"rgba(255,255,255,0.02)", borderRadius:"8px", padding:"10px 0", marginBottom:"12px", overflow:"auto" }}>
+      <div
+        style={{
+          background: "rgba(255,255,255,0.02)",
+          borderRadius: "8px",
+          padding: "10px 0",
+          marginBottom: "12px",
+          overflow: "auto",
+        }}
+      >
         {bets.map((bet, i) => (
           <div key={bet.id}>
             {editingBetId === bet.id ? (
-              <div style={{ padding:"12px", borderBottom: i < bets.length-1 ? "1px solid rgba(255,255,255,0.05)" : "none", background:"rgba(99,102,241,0.08)" }}>
-                <p style={{ fontSize:"11px", fontWeight:"700", color:"#818cf8", marginBottom:"8px" }}>Edit Bet #{i+1}</p>
-                <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr 1fr", gap:"8px", marginBottom:"8px" }}>
+              <div
+                style={{
+                  padding: "12px",
+                  borderBottom: i < bets.length - 1 ? "1px solid rgba(255,255,255,0.05)" : "none",
+                  background: "rgba(99,102,241,0.08)",
+                }}
+              >
+                <p style={{ fontSize: "11px", fontWeight: "700", color: "#818cf8", marginBottom: "8px" }}>
+                  Edit Bet #{i + 1}
+                </p>
+
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "8px", marginBottom: "8px" }}>
                   <div>
-                    <label style={{ ...S.label, fontSize:"10px" }}>SELECTION</label>
-                    <select value={editBetData.selection} onChange={e=>setEditBetData({...editBetData,selection:e.target.value})} style={{ ...S.input, padding:"6px 8px", fontSize:"11px" }}>
-                      {teams.map(t=><option key={t} value={t}>{t}</option>)}
+                    <label style={{ ...S.label, fontSize: "10px" }}>SELECTION</label>
+                    <select
+                      value={editBetData.selection}
+                      onChange={(e) => setEditBetData({ ...editBetData, selection: e.target.value })}
+                      style={{ ...S.input, padding: "6px 8px", fontSize: "11px" }}
+                    >
+                      {teams.map((t) => (
+                        <option key={t} value={t}>
+                          {t}
+                        </option>
+                      ))}
                     </select>
                   </div>
+
                   <div>
-                    <label style={{ ...S.label, fontSize:"10px" }}>ODDS</label>
-                    <input type="number" step="0.01" value={editBetData.odds} onChange={e=>setEditBetData({...editBetData,odds:e.target.value})} style={{ ...S.input, padding:"6px 8px", fontSize:"11px" }}/>
+                    <label style={{ ...S.label, fontSize: "10px" }}>ODDS</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={editBetData.odds}
+                      onChange={(e) => setEditBetData({ ...editBetData, odds: e.target.value })}
+                      style={{ ...S.input, padding: "6px 8px", fontSize: "11px" }}
+                    />
                   </div>
+
                   <div>
-                    <label style={{ ...S.label, fontSize:"10px" }}>STAKE</label>
-                    <input type="number" value={editBetData.stake} onChange={e=>setEditBetData({...editBetData,stake:e.target.value})} style={{ ...S.input, padding:"6px 8px", fontSize:"11px" }}/>
+                    <label style={{ ...S.label, fontSize: "10px" }}>STAKE</label>
+                    <input
+                      type="number"
+                      value={editBetData.stake}
+                      onChange={(e) => setEditBetData({ ...editBetData, stake: e.target.value })}
+                      style={{ ...S.input, padding: "6px 8px", fontSize: "11px" }}
+                    />
                   </div>
+
                   <div>
-                    <label style={{ ...S.label, fontSize:"10px" }}>RESULT</label>
-                    <select value={editBetData.result} onChange={e=>setEditBetData({...editBetData,result:e.target.value})} style={{ ...S.input, padding:"6px 8px", fontSize:"11px" }}>
+                    <label style={{ ...S.label, fontSize: "10px" }}>RESULT</label>
+                    <select
+                      value={editBetData.result}
+                      onChange={(e) => setEditBetData({ ...editBetData, result: e.target.value })}
+                      style={{ ...S.input, padding: "6px 8px", fontSize: "11px" }}
+                    >
                       <option value="Pending">Pending</option>
                       <option value="Win">Win</option>
                       <option value="Loss">Loss</option>
@@ -899,40 +1023,133 @@ function MatchCard({ matchKey, bets, onUpdateBet, onAddBet, onDeleteBet }) {
                     </select>
                   </div>
                 </div>
-                <div style={{ marginBottom:"8px" }}>
-                  <label style={{ ...S.label, fontSize:"10px" }}>REMARK</label>
-                  <input value={editBetData.remark} onChange={e=>setEditBetData({...editBetData,remark:e.target.value})} placeholder="Optional remark" style={{ ...S.input, padding:"6px 8px", fontSize:"11px" }}/>
+
+                <div style={{ marginBottom: "8px" }}>
+                  <label style={{ ...S.label, fontSize: "10px" }}>REMARK</label>
+                  <input
+                    value={editBetData.remark}
+                    onChange={(e) => setEditBetData({ ...editBetData, remark: e.target.value })}
+                    placeholder="Optional remark"
+                    style={{ ...S.input, padding: "6px 8px", fontSize: "11px" }}
+                  />
                 </div>
-                <div style={{ display:"flex", gap:"6px" }}>
-                  <button onClick={()=>saveEditBet(bet.id)} style={{ flex:1, padding:"7px", borderRadius:"6px", border:"none", background:"rgba(16,185,129,0.2)", color:"#10b981", fontSize:"11px", fontWeight:"600", cursor:"pointer" }}>Γ£ô Save</button>
-                  <button onClick={()=>setEditingBetId(null)} style={{ flex:1, padding:"7px", borderRadius:"6px", border:"1px solid rgba(255,255,255,0.1)", background:"transparent", color:"#64748b", fontSize:"11px", fontWeight:"600", cursor:"pointer" }}>Cancel</button>
+
+                <div style={{ display: "flex", gap: "6px" }}>
+                  <button
+                    onClick={() => saveEditBet(bet.id)}
+                    style={{
+                      flex: 1,
+                      padding: "7px",
+                      borderRadius: "6px",
+                      border: "none",
+                      background: "rgba(16,185,129,0.2)",
+                      color: "#10b981",
+                      fontSize: "11px",
+                      fontWeight: "600",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Save
+                  </button>
+
+                  <button
+                    onClick={() => setEditingBetId(null)}
+                    style={{
+                      flex: 1,
+                      padding: "7px",
+                      borderRadius: "6px",
+                      border: "1px solid rgba(255,255,255,0.1)",
+                      background: "transparent",
+                      color: "#64748b",
+                      fontSize: "11px",
+                      fontWeight: "600",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Cancel
+                  </button>
                 </div>
               </div>
             ) : (
-              <div style={{ display:"flex", alignItems:"center", padding:"10px 12px", borderBottom: i < bets.length-1 ? "1px solid rgba(255,255,255,0.05)" : "none", gap:"12px", fontSize:"12px" }}>
-                <div style={{ flex:1 }}>
-                  <span style={{ color:"#94a3b8" }}>
-                    {bet.betType || "Back"} on <strong style={{ color:"#e2e8f0" }}>{bet.selection || "N/A"}</strong>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  padding: "10px 12px",
+                  borderBottom: i < bets.length - 1 ? "1px solid rgba(255,255,255,0.05)" : "none",
+                  gap: "12px",
+                  fontSize: "12px",
+                }}
+              >
+                <div style={{ flex: 1 }}>
+                  <span style={{ color: "#94a3b8" }}>
+                    {bet.betType || bet.type || "Back"} on{" "}
+                    <strong style={{ color: "#e2e8f0" }}>{bet.selection || "N/A"}</strong>
                   </span>
-                  {bet.remark && <p style={{ fontSize:"11px", color:"#818cf8", marginTop:"2px", fontStyle:"italic" }}>≡ƒô¥ {bet.remark}</p>}
+                  {bet.remark && (
+                    <p style={{ fontSize: "11px", color: "#818cf8", marginTop: "2px", fontStyle: "italic" }}>
+                      📝 {bet.remark}
+                    </p>
+                  )}
                 </div>
-                <div style={{ color:"#94a3b8", textAlign:"right", minWidth:"80px" }}>
-                  <div>Odds: <strong style={{ color:"#f1f5f9", fontFamily:"DM Mono" }}>{bet.odds.toFixed(2)}</strong></div>
-                  <div>Stake: <strong style={{ color:"#f1f5f9", fontFamily:"DM Mono" }}>{fmt(bet.stake)}</strong></div>
+
+                <div style={{ color: "#94a3b8", textAlign: "right", minWidth: "80px" }}>
+                  <div>
+                    Odds: <strong style={{ color: "#f1f5f9", fontFamily: "DM Mono" }}>{Number(bet.odds).toFixed(2)}</strong>
+                  </div>
+                  <div>
+                    Stake: <strong style={{ color: "#f1f5f9", fontFamily: "DM Mono" }}>{fmt(bet.stake)}</strong>
+                  </div>
                 </div>
-                <div style={{ textAlign:"right", minWidth:"60px" }}>
-                  <p style={{ color:bet.profitLoss>0?"#10b981":bet.profitLoss<0?"#ef4444":"#6b7280", fontSize:"13px", fontWeight:"700", fontFamily:"DM Mono" }}>
-                    {pl(bet.profitLoss)}
+
+                <div style={{ textAlign: "right", minWidth: "60px" }}>
+                  <p
+                    style={{
+                      color: bet.profitLoss > 0 ? "#10b981" : bet.profitLoss < 0 ? "#ef4444" : "#6b7280",
+                      fontSize: "13px",
+                      fontWeight: "700",
+                      fontFamily: "DM Mono",
+                    }}
+                  >
+                    {pl(bet.profitLoss || 0)}
                   </p>
                 </div>
-                <div style={{ display:"flex", gap:"4px" }}>
-                  <button onClick={()=>startEditBet(bet)}
-                    style={{ padding:"4px 7px", borderRadius:"5px", background:"rgba(99,102,241,0.15)", border:"1px solid rgba(99,102,241,0.3)", color:"#818cf8", cursor:"pointer", fontSize:"10px", fontWeight:"600" }}>
-                    Γ£Å∩╕Å
+
+                <div style={{ display: "flex", gap: "6px", minWidth: "145px", justifyContent: "flex-end" }}>
+                  <button
+                    onClick={() => startEditBet(bet)}
+                    style={{
+                      padding: "6px 10px",
+                      borderRadius: "6px",
+                      background: "rgba(99,102,241,0.15)",
+                      border: "1px solid rgba(99,102,241,0.35)",
+                      color: "#818cf8",
+                      cursor: "pointer",
+                      fontSize: "11px",
+                      fontWeight: "700",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    Edit Bet
                   </button>
-                  <button onClick={()=>{ if(window.confirm("Delete this bet?")) onDeleteBet(bet.id); }}
-                    style={{ padding:"4px 7px", borderRadius:"5px", background:"rgba(239,68,68,0.15)", border:"1px solid rgba(239,68,68,0.3)", color:"#ef4444", cursor:"pointer", fontSize:"10px", fontWeight:"600" }}>
-                    ≡ƒùæ
+
+                  <button
+                    onClick={() => {
+                      if (window.confirm("Delete this bet?")) onDeleteBet(bet.id);
+                    }}
+                    style={{
+                      padding: "6px 10px",
+                      borderRadius: "6px",
+                      background: "rgba(239,68,68,0.15)",
+                      border: "1px solid rgba(239,68,68,0.35)",
+                      color: "#ef4444",
+                      cursor: "pointer",
+                      fontSize: "11px",
+                      fontWeight: "700",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    Delete Bet
                   </button>
                 </div>
               </div>
@@ -942,24 +1159,61 @@ function MatchCard({ matchKey, bets, onUpdateBet, onAddBet, onDeleteBet }) {
       </div>
 
       {/* Match Stats */}
-      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:"12px", marginBottom:"12px", padding:"10px 12px", background:"rgba(99,102,241,0.08)", borderRadius:"8px" }}>
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "1fr 1fr",
+          gap: "12px",
+          marginBottom: "12px",
+          padding: "10px 12px",
+          background: "rgba(99,102,241,0.08)",
+          borderRadius: "8px",
+        }}
+      >
         <div>
-          <p style={{ fontSize:"10px", color:"#475569", marginBottom:"2px" }}>Total Stake</p>
-          <p style={{ fontSize:"13px", fontWeight:"700", color:"#94a3b8", fontFamily:"DM Mono" }}>{fmt(totalStake)}</p>
+          <p style={{ fontSize: "10px", color: "#475569", marginBottom: "2px" }}>Total Stake</p>
+          <p style={{ fontSize: "13px", fontWeight: "700", color: "#94a3b8", fontFamily: "DM Mono" }}>
+            {fmt(totalStake)}
+          </p>
         </div>
+
         <div>
-          <p style={{ fontSize:"10px", color:"#475569", marginBottom:"2px" }}>Match P/L</p>
-          <p style={{ fontSize:"13px", fontWeight:"700", color:netPL>0?"#10b981":netPL<0?"#ef4444":"#6b7280", fontFamily:"DM Mono" }}>
+          <p style={{ fontSize: "10px", color: "#475569", marginBottom: "2px" }}>Match P/L</p>
+          <p
+            style={{
+              fontSize: "13px",
+              fontWeight: "700",
+              color: netPL > 0 ? "#10b981" : netPL < 0 ? "#ef4444" : "#6b7280",
+              fontFamily: "DM Mono",
+            }}
+          >
             {pl(netPL)}
           </p>
         </div>
       </div>
 
       {/* Winner Buttons */}
-      <div style={{ display:"flex", gap:"8px", marginBottom:"12px", flexWrap:"wrap" }}>
-        {teams.map(team => (
-          <button key={team} onClick={() => handleWinnerClick(team)} disabled={isSettled}
-            style={{ flex:1, minWidth:"120px", padding:"10px 12px", borderRadius:"8px", border:`2px solid ${isSettled?"rgba(255,255,255,0.1)":"rgba(99,102,241,0.3)"}`, background:isSettled?"rgba(255,255,255,0.03)":"rgba(99,102,241,0.15)", color:isSettled?"#64748b":"#818cf8", fontSize:"12px", fontWeight:"600", cursor:isSettled?"not-allowed":"pointer", opacity:isSettled?0.5:1, transition:"all 0.2s" }}>
+      <div style={{ display: "flex", gap: "8px", marginBottom: "12px", flexWrap: "wrap" }}>
+        {teams.map((team) => (
+          <button
+            key={team}
+            onClick={() => handleWinnerClick(team)}
+            disabled={isSettled}
+            style={{
+              flex: 1,
+              minWidth: "120px",
+              padding: "10px 12px",
+              borderRadius: "8px",
+              border: `2px solid ${isSettled ? "rgba(255,255,255,0.1)" : "rgba(99,102,241,0.3)"}`,
+              background: isSettled ? "rgba(255,255,255,0.03)" : "rgba(99,102,241,0.15)",
+              color: isSettled ? "#64748b" : "#818cf8",
+              fontSize: "12px",
+              fontWeight: "600",
+              cursor: isSettled ? "not-allowed" : "pointer",
+              opacity: isSettled ? 0.5 : 1,
+              transition: "all 0.2s",
+            }}
+          >
             {team} Won
           </button>
         ))}
@@ -967,20 +1221,52 @@ function MatchCard({ matchKey, bets, onUpdateBet, onAddBet, onDeleteBet }) {
 
       {/* Learning Remark */}
       {isSettled && (
-        <div style={{ marginBottom:"12px", padding:"12px", background:"rgba(34,197,94,0.08)", border:"1px solid rgba(34,197,94,0.3)", borderRadius:"8px" }}>
-          <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:"8px" }}>
-            <span style={{ fontSize:"12px", fontWeight:"700", color:"#10b981" }}>≡ƒÆí Learning Remark</span>
-            <button onClick={() => setEditLearning(!editLearning)} style={{ background:"none", border:"none", color:"#10b981", cursor:"pointer", fontSize:"12px", fontWeight:"600" }}>
+        <div
+          style={{
+            marginBottom: "12px",
+            padding: "12px",
+            background: "rgba(34,197,94,0.08)",
+            border: "1px solid rgba(34,197,94,0.3)",
+            borderRadius: "8px",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px" }}>
+            <span style={{ fontSize: "12px", fontWeight: "700", color: "#10b981" }}>💡 Learning Remark</span>
+
+            <button
+              onClick={() => setEditLearning(!editLearning)}
+              style={{
+                background: "none",
+                border: "none",
+                color: "#10b981",
+                cursor: "pointer",
+                fontSize: "12px",
+                fontWeight: "600",
+              }}
+            >
               {editLearning ? "Done" : "Edit"}
             </button>
           </div>
+
           {editLearning ? (
-            <textarea value={learningRemark} onChange={e => setLearningRemark(e.target.value)}
-              onBlur={() => { bets.forEach(bet => onUpdateBet(bet.id, { learningRemark })); setEditLearning(false); }}
+            <textarea
+              value={learningRemark}
+              onChange={(e) => setLearningRemark(e.target.value)}
+              onBlur={() => {
+                bets.forEach((bet) => onUpdateBet(bet.id, { learningRemark }));
+                setEditLearning(false);
+              }}
               placeholder="What did you learn from this match?"
-              style={{ ...S.input, resize:"vertical", minHeight:"60px", fontFamily:"'DM Sans', system-ui", width:"100%" }}/>
+              style={{
+                ...S.input,
+                resize: "vertical",
+                minHeight: "60px",
+                fontFamily: "'DM Sans', system-ui",
+                width: "100%",
+              }}
+            />
           ) : (
-            <p style={{ fontSize:"12px", color:learningRemark?"#10b981":"#475569", margin:0, fontStyle:"italic" }}>
+            <p style={{ fontSize: "12px", color: learningRemark ? "#10b981" : "#475569", margin: 0, fontStyle: "italic" }}>
               {learningRemark || "No learning notes added yet"}
             </p>
           )}
@@ -989,42 +1275,127 @@ function MatchCard({ matchKey, bets, onUpdateBet, onAddBet, onDeleteBet }) {
 
       {/* Add Another Bet */}
       {!isSettled && (
-        <button onClick={() => setShowAddBet(!showAddBet)}
-          style={{ width:"100%", padding:"10px 12px", borderRadius:"8px", border:"1px solid rgba(99,102,241,0.3)", background:"rgba(99,102,241,0.1)", color:"#818cf8", fontSize:"12px", fontWeight:"600", cursor:"pointer", marginBottom:showAddBet?"10px":"0" }}>
+        <button
+          onClick={() => setShowAddBet(!showAddBet)}
+          style={{
+            width: "100%",
+            padding: "10px 12px",
+            borderRadius: "8px",
+            border: "1px solid rgba(99,102,241,0.3)",
+            background: "rgba(99,102,241,0.1)",
+            color: "#818cf8",
+            fontSize: "12px",
+            fontWeight: "600",
+            cursor: "pointer",
+            marginBottom: showAddBet ? "10px" : "0",
+          }}
+        >
           + Add Another Bet to This Match
         </button>
       )}
 
       {showAddBet && (
-        <div style={{ ...S.card, padding:"12px", background:"rgba(99,102,241,0.08)", display:"flex", flexDirection:"column", gap:"8px" }}>
-          <p style={{ fontSize:"11px", fontWeight:"600", color:"#818cf8", margin:0 }}>Add Another Bet</p>
-          <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr 1fr 1fr", gap:"8px" }}>
+        <div
+          style={{
+            ...S.card,
+            padding: "12px",
+            background: "rgba(99,102,241,0.08)",
+            display: "flex",
+            flexDirection: "column",
+            gap: "8px",
+          }}
+        >
+          <p style={{ fontSize: "11px", fontWeight: "600", color: "#818cf8", margin: 0 }}>Add Another Bet</p>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "8px" }}>
             <div>
-              <label style={{ ...S.label, fontSize:"10px" }}>TYPE</label>
-              <select value={newBet.type} onChange={e=>setNewBet({...newBet,type:e.target.value})} style={{ ...S.input, padding:"6px 8px", fontSize:"11px" }}>
+              <label style={{ ...S.label, fontSize: "10px" }}>TYPE</label>
+              <select
+                value={newBet.type}
+                onChange={(e) => setNewBet({ ...newBet, type: e.target.value })}
+                style={{ ...S.input, padding: "6px 8px", fontSize: "11px" }}
+              >
                 <option value="Back">Back</option>
                 <option value="Lay">Lay</option>
               </select>
             </div>
+
             <div>
-              <label style={{ ...S.label, fontSize:"10px" }}>SELECTION</label>
-              <select value={newBet.selection} onChange={e=>setNewBet({...newBet,selection:e.target.value})} style={{ ...S.input, padding:"6px 8px", fontSize:"11px" }}>
+              <label style={{ ...S.label, fontSize: "10px" }}>SELECTION</label>
+              <select
+                value={newBet.selection}
+                onChange={(e) => setNewBet({ ...newBet, selection: e.target.value })}
+                style={{ ...S.input, padding: "6px 8px", fontSize: "11px" }}
+              >
                 <option value="">Pick team</option>
-                {teams.map(t=><option key={t} value={t}>{t}</option>)}
+                {teams.map((t) => (
+                  <option key={t} value={t}>
+                    {t}
+                  </option>
+                ))}
               </select>
             </div>
+
             <div>
-              <label style={{ ...S.label, fontSize:"10px" }}>ODDS</label>
-              <input type="number" step="0.01" min="1" value={newBet.odds} onChange={e=>setNewBet({...newBet,odds:e.target.value})} placeholder="1.85" style={{ ...S.input, padding:"6px 8px", fontSize:"11px" }}/>
+              <label style={{ ...S.label, fontSize: "10px" }}>ODDS</label>
+              <input
+                type="number"
+                step="0.01"
+                min="1"
+                value={newBet.odds}
+                onChange={(e) => setNewBet({ ...newBet, odds: e.target.value })}
+                placeholder="1.85"
+                style={{ ...S.input, padding: "6px 8px", fontSize: "11px" }}
+              />
             </div>
+
             <div>
-              <label style={{ ...S.label, fontSize:"10px" }}>STAKE (Γé╣)</label>
-              <input type="number" min="1" value={newBet.stake} onChange={e=>setNewBet({...newBet,stake:e.target.value})} placeholder="500" style={{ ...S.input, padding:"6px 8px", fontSize:"11px" }}/>
+              <label style={{ ...S.label, fontSize: "10px" }}>STAKE (₹)</label>
+              <input
+                type="number"
+                min="1"
+                value={newBet.stake}
+                onChange={(e) => setNewBet({ ...newBet, stake: e.target.value })}
+                placeholder="500"
+                style={{ ...S.input, padding: "6px 8px", fontSize: "11px" }}
+              />
             </div>
           </div>
-          <div style={{ display:"flex", gap:"6px" }}>
-            <button onClick={addAnotherBet} style={{ flex:1, padding:"8px", borderRadius:"6px", border:"none", background:"rgba(99,102,241,0.3)", color:"#818cf8", fontSize:"11px", fontWeight:"600", cursor:"pointer" }}>Γ£ô Place Bet</button>
-            <button onClick={()=>setShowAddBet(false)} style={{ flex:1, padding:"8px", borderRadius:"6px", border:"1px solid rgba(255,255,255,0.1)", background:"transparent", color:"#64748b", fontSize:"11px", fontWeight:"600", cursor:"pointer" }}>Cancel</button>
+
+          <div style={{ display: "flex", gap: "6px" }}>
+            <button
+              onClick={addAnotherBet}
+              style={{
+                flex: 1,
+                padding: "8px",
+                borderRadius: "6px",
+                border: "none",
+                background: "rgba(99,102,241,0.3)",
+                color: "#818cf8",
+                fontSize: "11px",
+                fontWeight: "600",
+                cursor: "pointer",
+              }}
+            >
+              Place Bet
+            </button>
+
+            <button
+              onClick={() => setShowAddBet(false)}
+              style={{
+                flex: 1,
+                padding: "8px",
+                borderRadius: "6px",
+                border: "1px solid rgba(255,255,255,0.1)",
+                background: "transparent",
+                color: "#64748b",
+                fontSize: "11px",
+                fontWeight: "600",
+                cursor: "pointer",
+              }}
+            >
+              Cancel
+            </button>
           </div>
         </div>
       )}
