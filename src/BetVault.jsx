@@ -507,7 +507,7 @@ function AuthPage({ onLogin }) {
   );
 }
 
-function AddBetModal({ onAdd, onClose, tournaments, customSports, onAddSport }) {
+function AddBetModal({ onAdd, onClose, tournaments, customSports, onAddSport, availableBalance, lockedAmount, totalWalletBalance }) {
   const [match, setMatch] = useState({ sport: "", tournament: "", teamA: "", teamB: "", matchNo: "", remark: "" });
   const [bets, setBets] = useState([{ type: "Back", selection: "", odds: "", stake: "", remark: "", learningRemark: "" }]);
   const [showAddTournament, setShowAddTournament] = useState(false);
@@ -525,6 +525,16 @@ function AddBetModal({ onAdd, onClose, tournaments, customSports, onAddSport }) 
   const removeBet = (i) => setBets((p) => p.filter((_, j) => j !== i));
 
   const teams = [match.teamA, match.teamB].filter(Boolean);
+
+  const applyWalletPercentage = (i, percent) => {
+    const currentWallet = Number(availableBalance || 0);
+    const stake = Math.max(1, Math.floor((currentWallet * percent) / 100));
+    updateBet(i, "stake", String(stake));
+  };
+
+  const handleStakeInput = (i, value) => {
+    updateBet(i, "stake", value);
+  };
 
   const handleAddTournament = () => {
     if (newTournament && !tournaments.includes(newTournament)) {
@@ -751,7 +761,48 @@ function AddBetModal({ onAdd, onClose, tournaments, customSports, onAddSport }) 
 
                     <div>
                       <label style={{ ...S.label, fontSize: "10px" }}>STAKE (₹)</label>
-                      <input type="number" min="1" value={bet.stake} onChange={(e) => updateBet(i, "stake", e.target.value)} placeholder="1000" style={inputStyle} />
+                      <input
+                        type="number"
+                        min="1"
+                        max={Math.floor(Number(availableBalance || 0))}
+                        value={bet.stake}
+                        onChange={(e) => handleStakeInput(i, e.target.value)}
+                        placeholder="1000"
+                        style={inputStyle}
+                      />
+
+                      <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "6px" }}>
+                        {[1, 2, 5, 10].map((percent) => (
+                          <button
+                            key={percent}
+                            type="button"
+                            onClick={() => applyWalletPercentage(i, percent)}
+                            style={{
+                              padding: "4px 8px",
+                              borderRadius: "6px",
+                              border: "1px solid rgba(99,102,241,0.25)",
+                              background: "rgba(99,102,241,0.12)",
+                              color: "#818cf8",
+                              fontSize: "11px",
+                              fontWeight: "600",
+                              cursor: "pointer",
+                              fontFamily: "inherit",
+                            }}
+                          >
+                            {percent}%
+                          </button>
+                        ))}
+                      </div>
+
+                      <div style={{ fontSize: "10px", color: "#64748b", marginTop: "4px" }}>
+                        Total wallet: {fmt(totalWalletBalance || 0)}
+                      </div>
+                      <div style={{ fontSize: "10px", color: "#f59e0b", marginTop: "2px" }}>
+                        Locked amount: {fmt(lockedAmount || 0)}
+                      </div>
+                      <div style={{ fontSize: "10px", color: "#10b981", marginTop: "2px" }}>
+                        Available balance: {fmt(availableBalance || 0)}
+                      </div>
                     </div>
                   </div>
 
@@ -1659,8 +1710,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
       });
       onUpdateUser({ walletBalance: res.walletBalance });
     } catch (e) {
-      // fallback if endpoint not yet on backend
-      onUpdateUser({ walletBalance: user.walletBalance + amount });
+      alert(`Deposit failed: ${e.message}`);
     }
   };
 
@@ -1672,13 +1722,32 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
       });
       onUpdateUser({ walletBalance: res.walletBalance });
     } catch (e) {
-      // fallback if endpoint not yet on backend
-      onUpdateUser({ walletBalance: user.walletBalance - amount });
+      alert(`Withdrawal failed: ${e.message}`);
     }
   };
 
   const matchSummaries = useMemo(() => buildMatchSummaries(bets), [bets]);
   const matchSummaryMap = useMemo(() => Object.fromEntries(matchSummaries.map((m) => [m.key, m])), [matchSummaries]);
+
+  const lockedAmount = useMemo(() => {
+    return bets
+      .filter((b) => b.result === "Pending")
+      .reduce((sum, b) => {
+        const type = b.betType || b.type || "Back";
+        const stake = Number(b.stake || 0);
+        const odds = Number(b.odds || 0);
+
+        if (type === "Lay") {
+          return sum + Math.max(0, (odds - 1) * stake);
+        }
+
+        return sum + stake;
+      }, 0);
+  }, [bets]);
+
+  const availableBalance = useMemo(() => {
+    return Math.max(0, Number(user.walletBalance || 0) - lockedAmount);
+  }, [user.walletBalance, lockedAmount]);
 
   const filteredMatchSummaries = useMemo(() => {
     const list = matchSummaries.filter((m) => {
@@ -1735,7 +1804,10 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
           <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
             <button onClick={() => setShowWallet(true)} className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "6px", padding: "8px 14px", borderRadius: "9px", border: "1px solid rgba(255,255,255,0.07)", background: "rgba(255,255,255,0.03)", color: "#94a3b8", cursor: "pointer", fontSize: "13px", fontWeight: "600", fontFamily: "inherit" }}>
               <Wallet size={13} />
-              {fmt(user.walletBalance)}
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.1 }}>
+                <span style={{ fontSize: "11px", color: "#64748b" }}>Available</span>
+                <span>{fmt(availableBalance)}</span>
+              </div>
             </button>
 
             <button onClick={() => setShowAdd(true)} className="action-btn" style={{ ...S.btn, display: "flex", alignItems: "center", gap: "7px", background: "linear-gradient(135deg,#6366f1,#818cf8)", color: "#fff", boxShadow: "0 3px 14px rgba(99,102,241,0.35)", padding: "9px 16px" }}>
@@ -1811,7 +1883,18 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
         </div>
       </main>
 
-      {showAdd && <AddBetModal onAdd={addBet} onClose={() => setShowAdd(false)} tournaments={uniqueTournaments} customSports={customSports} onAddSport={setCustomSports} />}
+      {showAdd && (
+        <AddBetModal
+          onAdd={addBet}
+          onClose={() => setShowAdd(false)}
+          tournaments={uniqueTournaments}
+          customSports={customSports}
+          onAddSport={setCustomSports}
+          availableBalance={availableBalance}
+          lockedAmount={lockedAmount}
+          totalWalletBalance={user.walletBalance}
+        />
+      )}
       {showWallet && <WalletModal balance={user.walletBalance} onDeposit={handleDeposit} onWithdraw={handleWithdraw} onClose={() => setShowWallet(false)} />}
       {loading && <div style={{ position: "fixed", right: 20, bottom: 20, background: "rgba(0,0,0,0.7)", color: "#fff", padding: "8px 12px", borderRadius: 8 }}>Saving...</div>}
     </div>

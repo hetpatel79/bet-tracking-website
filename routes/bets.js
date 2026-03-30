@@ -67,6 +67,44 @@ export const addBet = async (req, res) => {
   };
 
   try {
+    // ── Locked-balance check ─────────────────────────────────────────────────
+    const user = await db.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) return res.status(404).json({ message: "User not found" });
+
+    const existingPendingBets = await db.prisma.bet.findMany({
+      where: { userId, result: "Pending" },
+    });
+
+    const currentLockedAmount = existingPendingBets.reduce((sum, b) => {
+      const type = b.betType || b.type || "Back";
+      const _stake = Number(b.stake || 0);
+      const _odds = Number(b.odds || 0);
+      return type === "Lay"
+        ? sum + Math.max(0, (_odds - 1) * _stake)
+        : sum + _stake;
+    }, 0);
+
+    const incomingBets = bets && Array.isArray(bets) ? bets : [req.body];
+    const newLockedAmount = incomingBets.reduce((sum, b) => {
+      const type = b.betType || b.type || "Back";
+      const _stake = Number(b.stake || 0);
+      const _odds = Number(b.odds || 0);
+      const betResult = b.result || "Pending";
+      if (betResult !== "Pending") return sum; // non-pending bets don't lock funds
+      return type === "Lay"
+        ? sum + Math.max(0, (_odds - 1) * _stake)
+        : sum + _stake;
+    }, 0);
+
+    const availableBalance = Number(user.walletBalance || 0) - currentLockedAmount;
+
+    if (newLockedAmount > availableBalance) {
+      return res.status(400).json({
+        message: `Insufficient available balance. Available: ₹${availableBalance.toFixed(0)}, required: ₹${newLockedAmount.toFixed(0)}`,
+      });
+    }
+    // ────────────────────────────────────────────────────────────────────────
+
     let createdBets = [];
     if (bets && Array.isArray(bets)) {
       createdBets = await Promise.all(bets.map(createBetRecord));
@@ -81,9 +119,9 @@ export const addBet = async (req, res) => {
       await db.prisma.user.update({ where: { id: userId }, data: { walletBalance: { increment: totalWinLoss } } });
     }
 
-    const user = await db.prisma.user.findUnique({ where: { id: userId }, include: { bets: true } });
+    const updatedUser = await db.prisma.user.findUnique({ where: { id: userId } });
 
-    res.status(201).json({ bets: createdBets, walletBalance: user.walletBalance });
+    res.status(201).json({ bets: createdBets, walletBalance: updatedUser.walletBalance });
   } catch (error) {
     if (error.message === "Invalid numeric fields" || error.message === "Invalid result value") {
       return res.status(400).json({ message: error.message });
