@@ -13,15 +13,18 @@ const PORT = process.env.PORT || 4000;
 // ✅ FIXED CORS
 app.use(cors({
   origin: [
+    "https://bet-tracking-website.netlify.app",
     "https://69c940ded24c920008fadda3--bet-tracking-website.netlify.app",
     "http://localhost:5173"
   ],
-  methods: ["GET", "POST", "PUT", "DELETE"],
+  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"]
 }));
 
-// ✅ VERY IMPORTANT (preflight fix)
 app.options("*", cors());
+
+// ✅ VERY IMPORTANT (preflight fix)
+
 
 app.use(express.json());
 
