@@ -137,8 +137,8 @@ const buildMatchSummaries = (bets = []) => {
     const bet0 = matchBets[0] || {};
     const totalStake = matchBets.reduce((sum, b) => sum + Number(b.stake || 0), 0);
     const netPL = matchBets.reduce((sum, b) => sum + Number(b.profitLoss || 0), 0);
-    const allPending = matchBets.every((b) => b.result === "Pending");
-    const result = allPending ? "Pending" : netPL > 0 ? "Win" : netPL < 0 ? "Loss" : "Void";
+    const anyPending = matchBets.some((b) => b.result === "Pending");
+    const result = anyPending ? "Pending" : netPL > 0 ? "Win" : netPL < 0 ? "Loss" : "Void";
     const latestDate = matchBets
       .map((b) => b.date || "")
       .sort()
@@ -507,7 +507,7 @@ function AuthPage({ onLogin }) {
   );
 }
 
-function AddBetModal({ onAdd, onClose, tournaments, customSports, onAddSport, walletBalance, pendingStake }) {
+function AddBetModal({ onAdd, onClose, tournaments, customSports, onAddSport }) {
   const [match, setMatch] = useState({ sport: "", tournament: "", teamA: "", teamB: "", matchNo: "", remark: "" });
   const [bets, setBets] = useState([{ type: "Back", selection: "", odds: "", stake: "", remark: "", learningRemark: "" }]);
   const [showAddTournament, setShowAddTournament] = useState(false);
@@ -717,7 +717,7 @@ function AddBetModal({ onAdd, onClose, tournaments, customSports, onAddSport, wa
                     )}
                   </div>
 
-                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "10px" }}>
                     <div>
                       <label style={{ ...S.label, fontSize: "10px" }}>TYPE</label>
                       <div style={{ position: "relative" }}>
@@ -749,31 +749,9 @@ function AddBetModal({ onAdd, onClose, tournaments, customSports, onAddSport, wa
                       <input type="number" step="0.01" min="1" value={bet.odds} onChange={(e) => updateBet(i, "odds", e.target.value)} placeholder="1.85" style={inputStyle} />
                     </div>
 
-                    <div style={{ gridColumn: "1 / -1" }}>
+                    <div>
                       <label style={{ ...S.label, fontSize: "10px" }}>STAKE (₹)</label>
                       <input type="number" min="1" value={bet.stake} onChange={(e) => updateBet(i, "stake", e.target.value)} placeholder="1000" style={inputStyle} />
-                      <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "6px", alignItems: "center" }}>
-                        {[1, 2, 5, 10].map((pct) => (
-                          <button key={pct} type="button"
-                            onClick={() => updateBet(i, "stake", String(Math.max(1, Math.floor((Number(walletBalance || 0) * pct) / 100))))}
-                            style={{ padding: "4px 8px", borderRadius: "6px", border: "1px solid rgba(99,102,241,0.25)", background: "rgba(99,102,241,0.12)", color: "#818cf8", fontSize: "11px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" }}>
-                            {pct}%
-                          </button>
-                        ))}
-                        <input type="number" min="0.1" max="100" step="0.1"
-                          placeholder="Custom %"
-                          id={`cust-${i}`}
-                          style={{ ...S.input, width: "80px", padding: "4px 8px", fontSize: "11px", height: "28px" }} />
-                        <button type="button"
-                          onClick={() => { const p = parseFloat(document.getElementById(`cust-${i}`)?.value); if (p > 0) updateBet(i, "stake", String(Math.max(1, Math.floor((Number(walletBalance || 0) * p) / 100)))); }}
-                          style={{ padding: "4px 8px", borderRadius: "6px", border: "1px solid rgba(99,102,241,0.25)", background: "rgba(99,102,241,0.2)", color: "#818cf8", fontSize: "11px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit", height: "28px" }}>
-                          Apply
-                        </button>
-                      </div>
-                      <div style={{ fontSize: "10px", marginTop: "5px", display: "flex", gap: "10px" }}>
-                        <span style={{ color: "#64748b" }}>Available: <span style={{ color: "#94a3b8", fontWeight: "600" }}>{fmt(walletBalance || 0)}</span></span>
-                        {pendingStake > 0 && <span style={{ color: "#f59e0b" }}>🔒 {fmt(pendingStake)} in pending bets</span>}
-                      </div>
                     </div>
                   </div>
 
@@ -942,7 +920,8 @@ function StatsCards({ bets, statsFilters, onStatsFilterChange }) {
   const netPL = filtered.reduce((sum, m) => sum + Number(m.netPL || 0), 0);
   const totalStake = filtered.reduce((sum, m) => sum + Number(m.totalStake || 0), 0);
   const winRate = total - pending > 0 ? Math.round((win / (total - pending)) * 100) : 0;
-  const roi = totalStake > 0 ? ((netPL / totalStake) * 100).toFixed(1) : "0";
+  const settledStake = filtered.filter((m) => m.result !== "Pending").reduce((sum, m) => sum + Number(m.totalStake || 0), 0);
+  const roi = settledStake > 0 ? ((netPL / settledStake) * 100).toFixed(1) : "0";
 
   const tournaments = [...new Set(matchSummaries.map((m) => m.tournament))];
   const hasActiveFilter = Object.values(statsFilters).some((v) => v && v !== "all");
@@ -1150,10 +1129,9 @@ function FiltersBar({ bets, filters, onChange }) {
   );
 }
 
-function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet, walletBalance, pendingStake }) {
+function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet }) {
   const [showAddBet, setShowAddBet] = useState(false);
   const [newBet, setNewBet] = useState({ type: "Back", selection: "", odds: "", stake: "" });
-  const [customPct, setCustomPct] = useState("");
   const [editLearning, setEditLearning] = useState(false);
   const [learningRemark, setLearningRemark] = useState(bets[0]?.learningRemark || "");
   const [editingBetId, setEditingBetId] = useState(null);
@@ -1167,10 +1145,10 @@ function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet, walletBalance, pe
   const teams = bet0.matchName.split(" vs ").map((t) => t.trim()).filter(Boolean);
   const netPL = bets.reduce((sum, b) => sum + Number(b.profitLoss || 0), 0);
   const totalStake = bets.reduce((sum, b) => sum + Number(b.stake || 0), 0);
-  const allPending = bets.every((b) => b.result === "Pending");
+  const anyPending = bets.some((b) => b.result === "Pending");
   const anySettled = bets.some((b) => b.result !== "Pending");
-  const matchResult = allPending ? "Pending" : netPL > 0 ? "Win" : netPL < 0 ? "Loss" : "Void";
-  const isSettled = anySettled;
+  const matchResult = anyPending ? "Pending" : netPL > 0 ? "Win" : netPL < 0 ? "Loss" : "Void";
+  const isSettled = !anyPending;
   const rc = RC[matchResult] || RC.Pending;
 
   const actionIconBtn = (tone) => ({
@@ -1188,11 +1166,34 @@ function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet, walletBalance, pe
   const handleWinnerClick = (winner) => {
     if (isSettled) return;
     bets.forEach((bet) => {
-      const updates =
-        bet.selection === winner
-          ? { result: "Win", profitLoss: (Number(bet.odds) - 1) * Number(bet.stake) }
-          : { result: "Loss", profitLoss: -Number(bet.stake) };
-      onUpdateBet(bet.id, updates);
+      if (bet.result !== "Pending") return; // skip already settled bets
+      const betType = bet.betType || bet.type || "Back";
+      const isLay = betType === "Lay";
+      const selectionWon = bet.selection === winner;
+      const odds = Number(bet.odds);
+      const stake = Number(bet.stake);
+      let result, profitLoss;
+      if (isLay) {
+        // Lay: you WIN when your selection LOSES, you LOSE when your selection WINS
+        // Lay win = stake (backer pays you), Lay loss = (odds - 1) * stake (liability)
+        if (selectionWon) {
+          result = "Loss";
+          profitLoss = -((odds - 1) * stake);
+        } else {
+          result = "Win";
+          profitLoss = stake;
+        }
+      } else {
+        // Back: standard
+        if (selectionWon) {
+          result = "Win";
+          profitLoss = (odds - 1) * stake;
+        } else {
+          result = "Loss";
+          profitLoss = -stake;
+        }
+      }
+      onUpdateBet(bet.id, { result, profitLoss });
     });
   };
 
@@ -1214,13 +1215,28 @@ function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet, walletBalance, pe
   };
 
   const saveEditBet = (betId) => {
+    const odds = parseFloat(editBetData.odds);
+    const stake = parseFloat(editBetData.stake);
+    const result = editBetData.result;
+    const betType = editBetData.betType || "Back";
+    const isLay = betType === "Lay";
+    let profitLoss = 0;
+    if (result === "Win") {
+      profitLoss = isLay ? stake : (odds - 1) * stake;
+    } else if (result === "Loss") {
+      profitLoss = isLay ? -((odds - 1) * stake) : -stake;
+    } else if (result === "Void") {
+      profitLoss = 0; // stake returned
+    }
+    // Pending stays 0
     onUpdateBet(betId, {
-      odds: parseFloat(editBetData.odds),
-      stake: parseFloat(editBetData.stake),
-      result: editBetData.result,
+      odds,
+      stake,
+      result,
       selection: editBetData.selection,
-      betType: editBetData.betType,
+      betType,
       remark: editBetData.remark,
+      profitLoss,
     });
     setEditingBetId(null);
   };
@@ -1266,6 +1282,7 @@ function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet, walletBalance, pe
       matchNo: bet0.matchNo,
       bets: [
         {
+          betType: newBet.type,
           type: newBet.type,
           selection: newBet.selection,
           odds: parseFloat(newBet.odds),
@@ -1422,7 +1439,7 @@ function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet, walletBalance, pe
                 </div>
 
                 <div style={{ display: "flex", gap: "6px", justifyContent: "flex-end" }}>
-  {!isSettled && (
+  {bet.result === "Pending" && (
     <>
       <button
         title="Edit bet"
@@ -1504,7 +1521,7 @@ function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet, walletBalance, pe
       {showAddBet && (
         <div style={{ ...S.card, padding: "12px", background: "rgba(99,102,241,0.08)", display: "flex", flexDirection: "column", gap: "8px" }}>
           <p style={{ fontSize: "11px", fontWeight: "600", color: "#818cf8", margin: 0 }}>Add Another Bet</p>
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "8px" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "8px" }}>
             <div>
               <label style={{ ...S.label, fontSize: "10px" }}>TYPE</label>
               <select value={newBet.type} onChange={(e) => setNewBet({ ...newBet, type: e.target.value })} style={{ ...S.input, padding: "6px 8px", fontSize: "11px" }}>
@@ -1527,31 +1544,9 @@ function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet, walletBalance, pe
               <label style={{ ...S.label, fontSize: "10px" }}>ODDS</label>
               <input type="number" step="0.01" min="1" value={newBet.odds} onChange={(e) => setNewBet({ ...newBet, odds: e.target.value })} placeholder="1.85" style={{ ...S.input, padding: "6px 8px", fontSize: "11px" }} />
             </div>
-            <div style={{ gridColumn: "1 / -1" }}>
+            <div>
               <label style={{ ...S.label, fontSize: "10px" }}>STAKE (₹)</label>
               <input type="number" min="1" value={newBet.stake} onChange={(e) => setNewBet({ ...newBet, stake: e.target.value })} placeholder="500" style={{ ...S.input, padding: "6px 8px", fontSize: "11px" }} />
-              <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "6px", alignItems: "center" }}>
-                {[1, 2, 5, 10].map((pct) => (
-                  <button key={pct} type="button"
-                    onClick={() => setNewBet((p) => ({ ...p, stake: String(Math.max(1, Math.floor((Number(walletBalance || 0) * pct) / 100))) }))}
-                    style={{ padding: "4px 8px", borderRadius: "6px", border: "1px solid rgba(99,102,241,0.25)", background: "rgba(99,102,241,0.12)", color: "#818cf8", fontSize: "11px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" }}>
-                    {pct}%
-                  </button>
-                ))}
-                <input type="number" min="0.1" max="100" step="0.1"
-                  value={customPct} onChange={(e) => setCustomPct(e.target.value)}
-                  placeholder="Custom %"
-                  style={{ ...S.input, width: "80px", padding: "4px 8px", fontSize: "11px", height: "28px" }} />
-                <button type="button"
-                  onClick={() => { const p = parseFloat(customPct); if (p > 0) setNewBet((prev) => ({ ...prev, stake: String(Math.max(1, Math.floor((Number(walletBalance || 0) * p) / 100))) })); }}
-                  style={{ padding: "4px 8px", borderRadius: "6px", border: "1px solid rgba(99,102,241,0.25)", background: "rgba(99,102,241,0.2)", color: "#818cf8", fontSize: "11px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit", height: "28px" }}>
-                  Apply
-                </button>
-              </div>
-              <div style={{ fontSize: "10px", marginTop: "5px", display: "flex", gap: "10px" }}>
-                <span style={{ color: "#64748b" }}>Available: <span style={{ color: "#94a3b8", fontWeight: "600" }}>{fmt(walletBalance || 0)}</span></span>
-                {pendingStake > 0 && <span style={{ color: "#f59e0b" }}>🔒 {fmt(pendingStake)} in pending bets</span>}
-              </div>
             </div>
           </div>
 
@@ -1656,11 +1651,34 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
     }
   };
 
+  const handleDeposit = async (amount) => {
+    try {
+      const res = await apiCall("/users/wallet", {
+        method: "PUT",
+        body: JSON.stringify({ action: "deposit", amount }),
+      });
+      onUpdateUser({ walletBalance: res.walletBalance });
+    } catch (e) {
+      // fallback if endpoint not yet on backend
+      onUpdateUser({ walletBalance: user.walletBalance + amount });
+    }
+  };
+
+  const handleWithdraw = async (amount) => {
+    try {
+      const res = await apiCall("/users/wallet", {
+        method: "PUT",
+        body: JSON.stringify({ action: "withdraw", amount }),
+      });
+      onUpdateUser({ walletBalance: res.walletBalance });
+    } catch (e) {
+      // fallback if endpoint not yet on backend
+      onUpdateUser({ walletBalance: user.walletBalance - amount });
+    }
+  };
+
   const matchSummaries = useMemo(() => buildMatchSummaries(bets), [bets]);
   const matchSummaryMap = useMemo(() => Object.fromEntries(matchSummaries.map((m) => [m.key, m])), [matchSummaries]);
-  // pendingStake is INFORMATIONAL only — backend already deducted stake on bet placement
-  const pendingStake = useMemo(() => bets.filter((b) => b.result === "Pending").reduce((sum, b) => sum + Number(b.stake || 0), 0), [bets]);
-  const availableBalance = user.walletBalance || 0; // backend is source of truth
 
   const filteredMatchSummaries = useMemo(() => {
     const list = matchSummaries.filter((m) => {
@@ -1715,16 +1733,9 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-            <button onClick={() => setShowWallet(true)} className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "6px", padding: "8px 14px", borderRadius: "9px", border: "1px solid rgba(255,255,255,0.07)", background: "rgba(255,255,255,0.03)", color: "#94a3b8", cursor: "pointer", fontSize: "13px", fontWeight: "600", fontFamily: "inherit", flexDirection: "column", lineHeight: "1.3" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                <Wallet size={13} />
-                {fmt(availableBalance)}
-              </div>
-              {pendingStake > 0 && (
-                <div style={{ fontSize: "10px", color: "#f59e0b", fontWeight: "600" }}>
-                  🔒 {fmt(pendingStake)} locked
-                </div>
-              )}
+            <button onClick={() => setShowWallet(true)} className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "6px", padding: "8px 14px", borderRadius: "9px", border: "1px solid rgba(255,255,255,0.07)", background: "rgba(255,255,255,0.03)", color: "#94a3b8", cursor: "pointer", fontSize: "13px", fontWeight: "600", fontFamily: "inherit" }}>
+              <Wallet size={13} />
+              {fmt(user.walletBalance)}
             </button>
 
             <button onClick={() => setShowAdd(true)} className="action-btn" style={{ ...S.btn, display: "flex", alignItems: "center", gap: "7px", background: "linear-gradient(135deg,#6366f1,#818cf8)", color: "#fff", boxShadow: "0 3px 14px rgba(99,102,241,0.35)", padding: "9px 16px" }}>
@@ -1774,7 +1785,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
           ) : view === "grid" ? (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(320px,1fr))", gap: "16px" }}>
               {filteredMatchSummaries.map((summary) => (
-                <MatchCard key={summary.key} bets={summary.bets} onUpdateBet={updateBet} onAddBet={addBet} onDeleteBet={deleteBet} walletBalance={availableBalance} pendingStake={pendingStake} />
+                <MatchCard key={summary.key} bets={summary.bets} onUpdateBet={updateBet} onAddBet={addBet} onDeleteBet={deleteBet} />
               ))}
             </div>
           ) : (
@@ -1800,18 +1811,8 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
         </div>
       </main>
 
-      {showAdd && (
-        <AddBetModal
-          onAdd={addBet}
-          onClose={() => setShowAdd(false)}
-          tournaments={uniqueTournaments}
-          customSports={customSports}
-          onAddSport={setCustomSports}
-          walletBalance={availableBalance}
-          pendingStake={pendingStake}
-        />
-      )}
-      {showWallet && <WalletModal balance={user.walletBalance} onDeposit={(a) => onUpdateUser({ walletBalance: user.walletBalance + a })} onWithdraw={(a) => onUpdateUser({ walletBalance: user.walletBalance - a })} onClose={() => setShowWallet(false)} />}
+      {showAdd && <AddBetModal onAdd={addBet} onClose={() => setShowAdd(false)} tournaments={uniqueTournaments} customSports={customSports} onAddSport={setCustomSports} />}
+      {showWallet && <WalletModal balance={user.walletBalance} onDeposit={handleDeposit} onWithdraw={handleWithdraw} onClose={() => setShowWallet(false)} />}
       {loading && <div style={{ position: "fixed", right: 20, bottom: 20, background: "rgba(0,0,0,0.7)", color: "#fff", padding: "8px 12px", borderRadius: 8 }}>Saving...</div>}
     </div>
   );

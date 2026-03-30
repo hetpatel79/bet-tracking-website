@@ -4,7 +4,7 @@ import dotenv from "dotenv";
 import authMiddleware from "./middleware/auth.js";
 import { login, signup } from "./routes/auth.js";
 import { getBets, addBet, updateBet, deleteBet, getStats } from "./routes/bets.js";
-import { getMe } from "./routes/users.js";
+import { getMe, updateWallet } from "./routes/users.js";
 
 dotenv.config();
 const app = express();
@@ -33,6 +33,7 @@ app.post("/api/auth/login", login);
 app.post("/api/auth/signup", signup);
 
 app.get("/api/users/me", authMiddleware, getMe);
+app.put("/api/users/wallet", authMiddleware, updateWallet);
 
 app.get("/api/bets", authMiddleware, getBets);
 app.post("/api/bets", authMiddleware, addBet);
