@@ -507,7 +507,7 @@ function AuthPage({ onLogin }) {
   );
 }
 
-function AddBetModal({ onAdd, onClose, tournaments, customSports, onAddSport, availableBalance, lockedAmount, totalWalletBalance }) {
+function AddBetModal({ onAdd, onClose, tournaments, onAddTournament, customSports, onAddSport, availableBalance, lockedAmount, totalWalletBalance }) {
   const [match, setMatch] = useState({ sport: "", tournament: "", teamA: "", teamB: "", matchNo: "", remark: "" });
   const [bets, setBets] = useState([{ type: "Back", selection: "", odds: "", stake: "", remark: "", learningRemark: "" }]);
   const [showAddTournament, setShowAddTournament] = useState(false);
@@ -538,7 +538,10 @@ function AddBetModal({ onAdd, onClose, tournaments, customSports, onAddSport, av
 
   const handleAddTournament = () => {
     if (newTournament && !tournaments.includes(newTournament)) {
-      tournaments.push(newTournament);
+      // Don't mutate the prop array — save to localStorage and notify parent
+      const updated = [...tournaments, newTournament];
+      localStorage.setItem("customTournaments", JSON.stringify(updated));
+      onAddTournament(updated);
       fieldMatch("tournament", newTournament);
       setNewTournament("");
       setShowAddTournament(false);
@@ -866,10 +869,11 @@ function AddBetModal({ onAdd, onClose, tournaments, customSports, onAddSport, av
   );
 }
 
-function WalletModal({ balance, onDeposit, onWithdraw, onClose }) {
+function WalletModal({ balance, lockedAmount, onDeposit, onWithdraw, onClose }) {
   const [tab, setTab] = useState("deposit");
   const [amt, setAmt] = useState("");
   const [err, setErr] = useState("");
+  const available = Math.max(0, Number(balance || 0) - Number(lockedAmount || 0));
 
   const handle = () => {
     const a = parseFloat(amt);
@@ -877,8 +881,8 @@ function WalletModal({ balance, onDeposit, onWithdraw, onClose }) {
       setErr("Enter a valid amount");
       return;
     }
-    if (tab === "withdraw" && a > balance) {
-      setErr("Insufficient balance");
+    if (tab === "withdraw" && a > available) {
+      setErr(`Max withdrawable: ${fmt(available)} (${fmt(lockedAmount)} locked in pending bets)`);
       return;
     }
     tab === "deposit" ? onDeposit(a) : onWithdraw(a);
@@ -896,8 +900,14 @@ function WalletModal({ balance, onDeposit, onWithdraw, onClose }) {
         </div>
 
         <div style={{ textAlign: "center", padding: "16px 0 20px", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
-          <p style={{ fontSize: "11px", color: "#475569", marginBottom: "4px", fontWeight: "700", letterSpacing: "1px" }}>CURRENT BALANCE</p>
+          <p style={{ fontSize: "11px", color: "#475569", marginBottom: "4px", fontWeight: "700", letterSpacing: "1px" }}>TOTAL BALANCE</p>
           <p style={{ fontSize: "30px", fontWeight: "800", color: "#f1f5f9", fontFamily: "DM Mono,monospace", letterSpacing: "-1px" }}>{fmt(balance)}</p>
+          {Number(lockedAmount) > 0 && (
+            <div style={{ marginTop: "8px", display: "flex", gap: "12px", justifyContent: "center", flexWrap: "wrap" }}>
+              <span style={{ fontSize: "11px", color: "#f59e0b" }}>🔒 Locked: {fmt(lockedAmount)}</span>
+              <span style={{ fontSize: "11px", color: "#10b981" }}>✅ Available: {fmt(available)}</span>
+            </div>
+          )}
         </div>
 
         <div style={{ display: "flex", gap: "8px", margin: "20px 0 18px" }}>
@@ -1180,7 +1190,7 @@ function FiltersBar({ bets, filters, onChange }) {
   );
 }
 
-function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet }) {
+function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet, availableBalance, lockedAmount, totalWalletBalance }) {
   const [showAddBet, setShowAddBet] = useState(false);
   const [newBet, setNewBet] = useState({ type: "Back", selection: "", odds: "", stake: "" });
   const [editLearning, setEditLearning] = useState(false);
@@ -1268,26 +1278,17 @@ function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet }) {
   const saveEditBet = (betId) => {
     const odds = parseFloat(editBetData.odds);
     const stake = parseFloat(editBetData.stake);
-    const result = editBetData.result;
-    const betType = editBetData.betType || "Back";
-    const isLay = betType === "Lay";
-    let profitLoss = 0;
-    if (result === "Win") {
-      profitLoss = isLay ? stake : (odds - 1) * stake;
-    } else if (result === "Loss") {
-      profitLoss = isLay ? -((odds - 1) * stake) : -stake;
-    } else if (result === "Void") {
-      profitLoss = 0; // stake returned
+    if (isNaN(odds) || isNaN(stake) || odds < 1 || stake < 1) {
+      alert("Enter valid odds (≥1) and stake (≥1)");
+      return;
     }
-    // Pending stays 0
     onUpdateBet(betId, {
       odds,
       stake,
-      result,
+      result: editBetData.result,
       selection: editBetData.selection,
-      betType,
+      betType: editBetData.betType || "Back",
       remark: editBetData.remark,
-      profitLoss,
     });
     setEditingBetId(null);
   };
@@ -1598,6 +1599,24 @@ function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet }) {
             <div>
               <label style={{ ...S.label, fontSize: "10px" }}>STAKE (₹)</label>
               <input type="number" min="1" value={newBet.stake} onChange={(e) => setNewBet({ ...newBet, stake: e.target.value })} placeholder="500" style={{ ...S.input, padding: "6px 8px", fontSize: "11px" }} />
+              <div style={{ display: "flex", gap: "4px", flexWrap: "wrap", marginTop: "5px" }}>
+                {[1, 2, 5, 10].map((percent) => (
+                  <button
+                    key={percent}
+                    type="button"
+                    onClick={() => {
+                      const stake = Math.max(1, Math.floor((Number(availableBalance || 0) * percent) / 100));
+                      setNewBet((p) => ({ ...p, stake: String(stake) }));
+                    }}
+                    style={{ padding: "3px 7px", borderRadius: "5px", border: "1px solid rgba(99,102,241,0.25)", background: "rgba(99,102,241,0.12)", color: "#818cf8", fontSize: "10px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" }}
+                  >
+                    {percent}%
+                  </button>
+                ))}
+              </div>
+              <div style={{ fontSize: "10px", color: "#64748b", marginTop: "3px" }}>Wallet: {fmt(totalWalletBalance || 0)}</div>
+              {Number(lockedAmount) > 0 && <div style={{ fontSize: "10px", color: "#f59e0b", marginTop: "1px" }}>🔒 Locked: {fmt(lockedAmount)}</div>}
+              <div style={{ fontSize: "10px", color: "#10b981", marginTop: "1px" }}>Available: {fmt(availableBalance || 0)}</div>
             </div>
           </div>
 
@@ -1652,6 +1671,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
   const [showWallet, setShowWallet] = useState(false);
   const [loading, setLoading] = useState(false);
   const [customSports, setCustomSports] = useState(JSON.parse(localStorage.getItem("customSports") || "{}"));
+  const [customTournaments, setCustomTournaments] = useState(JSON.parse(localStorage.getItem("customTournaments") || "[]"));
   const [statsFilters, setStatsFilters] = useState({ tournament: "all", dateFrom: "", dateTo: "" });
 
   useEffect(() => {
@@ -1857,7 +1877,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
           ) : view === "grid" ? (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(320px,1fr))", gap: "16px" }}>
               {filteredMatchSummaries.map((summary) => (
-                <MatchCard key={summary.key} bets={summary.bets} onUpdateBet={updateBet} onAddBet={addBet} onDeleteBet={deleteBet} />
+                <MatchCard key={summary.key} bets={summary.bets} onUpdateBet={updateBet} onAddBet={addBet} onDeleteBet={deleteBet} availableBalance={availableBalance} lockedAmount={lockedAmount} totalWalletBalance={user.walletBalance} />
               ))}
             </div>
           ) : (
@@ -1887,7 +1907,8 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
         <AddBetModal
           onAdd={addBet}
           onClose={() => setShowAdd(false)}
-          tournaments={uniqueTournaments}
+          tournaments={[...new Set([...uniqueTournaments, ...customTournaments])]}
+          onAddTournament={(updated) => { setCustomTournaments(updated); localStorage.setItem("customTournaments", JSON.stringify(updated)); }}
           customSports={customSports}
           onAddSport={setCustomSports}
           availableBalance={availableBalance}
@@ -1895,7 +1916,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
           totalWalletBalance={user.walletBalance}
         />
       )}
-      {showWallet && <WalletModal balance={user.walletBalance} onDeposit={handleDeposit} onWithdraw={handleWithdraw} onClose={() => setShowWallet(false)} />}
+      {showWallet && <WalletModal balance={user.walletBalance} lockedAmount={lockedAmount} onDeposit={handleDeposit} onWithdraw={handleWithdraw} onClose={() => setShowWallet(false)} />}
       {loading && <div style={{ position: "fixed", right: 20, bottom: 20, background: "rgba(0,0,0,0.7)", color: "#fff", padding: "8px 12px", borderRadius: 8 }}>Saving...</div>}
     </div>
   );

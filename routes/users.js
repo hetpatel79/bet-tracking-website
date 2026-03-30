@@ -48,8 +48,19 @@ export const updateWallet = async (req, res) => {
     if (action === "deposit") {
       newBalance += numericAmount;
     } else if (action === "withdraw") {
-      if (newBalance < numericAmount) {
-        return res.status(400).json({ message: "Insufficient balance" });
+      // Block withdrawing locked funds (funds tied up in pending bets)
+      const pendingBets = await prisma.bet.findMany({ where: { userId: req.user.id, result: "Pending" } });
+      const lockedAmount = pendingBets.reduce((sum, b) => {
+        const type = b.betType || "Back";
+        const s = Number(b.stake || 0);
+        const o = Number(b.odds || 0);
+        return type === "Lay" ? sum + Math.max(0, (o - 1) * s) : sum + s;
+      }, 0);
+      const available = newBalance - lockedAmount;
+      if (numericAmount > available) {
+        return res.status(400).json({
+          message: `Insufficient available balance. Available: ₹${Math.max(0, available).toFixed(0)}, locked in pending bets: ₹${lockedAmount.toFixed(0)}`,
+        });
       }
       newBalance -= numericAmount;
     } else {

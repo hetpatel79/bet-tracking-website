@@ -41,6 +41,8 @@ export const addBet = async (req, res) => {
     const betResult = bInfo.result || "Pending";
 
     if (isNaN(_odds) || isNaN(_stake)) throw new Error("Invalid numeric fields");
+    if (_odds < 1) throw new Error("Odds must be at least 1");
+    if (_stake <= 0) throw new Error("Stake must be greater than 0");
     if (!isValidResult(betResult)) throw new Error("Invalid result value");
 
     const profitLoss = calcProfitLoss(betResult, _odds, _stake);
@@ -123,7 +125,8 @@ export const addBet = async (req, res) => {
 
     res.status(201).json({ bets: createdBets, walletBalance: updatedUser.walletBalance });
   } catch (error) {
-    if (error.message === "Invalid numeric fields" || error.message === "Invalid result value") {
+    const clientErrors = ["Invalid numeric fields", "Invalid result value", "Odds must be at least 1", "Stake must be greater than 0"];
+    if (clientErrors.includes(error.message)) {
       return res.status(400).json({ message: error.message });
     }
     res.status(500).json({ message: "Failed to add bet", error: error.message });
@@ -140,9 +143,42 @@ export const updateBet = async (req, res) => {
   const updatedOdds = Number(updates.odds ?? existingBet.odds);
   const updatedStake = Number(updates.stake ?? existingBet.stake);
   const updatedResult = updates.result ?? existingBet.result;
+  const updatedBetType = updates.betType ?? updates.type ?? existingBet.betType ?? "Back";
 
   if (isNaN(updatedOdds) || isNaN(updatedStake)) return res.status(400).json({ message: "Invalid numeric fields" });
+  if (updatedOdds < 1) return res.status(400).json({ message: "Odds must be at least 1" });
+  if (updatedStake <= 0) return res.status(400).json({ message: "Stake must be greater than 0" });
   if (!isValidResult(updatedResult)) return res.status(400).json({ message: "Invalid result value" });
+
+  // ── Locked-balance check when keeping/changing a Pending bet ────────────
+  // Only applies if the updated result is still Pending
+  if (updatedResult === "Pending") {
+    const user = await db.prisma.user.findUnique({ where: { id: userId } });
+    const allPendingBets = await db.prisma.bet.findMany({ where: { userId, result: "Pending" } });
+
+    // Current locked amount excluding THIS bet (we'll replace it with new values)
+    const lockedExcludingThis = allPendingBets
+      .filter((b) => b.id !== betId)
+      .reduce((sum, b) => {
+        const type = b.betType || "Back";
+        const s = Number(b.stake || 0);
+        const o = Number(b.odds || 0);
+        return type === "Lay" ? sum + Math.max(0, (o - 1) * s) : sum + s;
+      }, 0);
+
+    const newLockForThisBet =
+      updatedBetType === "Lay"
+        ? Math.max(0, (updatedOdds - 1) * updatedStake)
+        : updatedStake;
+
+    const availableBalance = Number(user.walletBalance || 0) - lockedExcludingThis;
+    if (newLockForThisBet > availableBalance) {
+      return res.status(400).json({
+        message: `Insufficient available balance. Available: ₹${availableBalance.toFixed(0)}, required: ₹${newLockForThisBet.toFixed(0)}`,
+      });
+    }
+  }
+  // ────────────────────────────────────────────────────────────────────────
 
   const newProfitLoss = calcProfitLoss(updatedResult, updatedOdds, updatedStake);
   const walletDelta = newProfitLoss - Number(existingBet.profitLoss || 0);
@@ -155,7 +191,7 @@ export const updateBet = async (req, res) => {
       matchName: updates.matchName ?? existingBet.matchName,
       matchNo: updates.matchNo ?? existingBet.matchNo,
       matchRemark: updates.matchRemark ?? existingBet.matchRemark,
-      betType: updates.betType ?? updates.type ?? existingBet.betType,
+      betType: updatedBetType,
       selection: updates.selection ?? existingBet.selection,
       remark: updates.remark ?? existingBet.remark,
       learningRemark: updates.learningRemark ?? existingBet.learningRemark,
@@ -171,7 +207,7 @@ export const updateBet = async (req, res) => {
     await db.prisma.user.update({ where: { id: userId }, data: { walletBalance: { increment: walletDelta } } });
   }
 
-  const user = await db.prisma.user.findUnique({ where: { id: userId }, include: { bets: true } });
+  const user = await db.prisma.user.findUnique({ where: { id: userId } });
   res.json({ bet: updatedBet, walletBalance: user.walletBalance });
 };
 
@@ -183,11 +219,17 @@ export const deleteBet = async (req, res) => {
 
   await db.prisma.bet.delete({ where: { id: betId } });
 
-  if (existingBet.profitLoss !== 0) {
-    await db.prisma.user.update({ where: { id: userId }, data: { walletBalance: { decrement: Number(existingBet.profitLoss || 0) } } });
+  // Reverse the wallet impact: if profitLoss was +500 (Win), subtract 500.
+  // If profitLoss was -500 (Loss), add 500 back. Pending bets have profitLoss=0, no-op.
+  const profitLossNum = Number(existingBet.profitLoss || 0);
+  if (profitLossNum !== 0) {
+    await db.prisma.user.update({
+      where: { id: userId },
+      data: { walletBalance: { increment: -profitLossNum } },
+    });
   }
 
-  const user = await db.prisma.user.findUnique({ where: { id: userId }, include: { bets: true } });
+  const user = await db.prisma.user.findUnique({ where: { id: userId } });
   res.json({ message: "Bet removed", walletBalance: user.walletBalance });
 };
 
