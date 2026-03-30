@@ -1,8 +1,21 @@
 import db from "../db.js";
 
-const calcProfitLoss = (result, odds, stake) => {
-  if (result === "Win") return Math.round(odds * stake - stake);
-  if (result === "Loss") return -stake;
+const calcProfitLoss = (result, odds, stake, betType = "Back") => {
+  const numericOdds = Number(odds);
+  const numericStake = Number(stake);
+  const type = betType || "Back";
+
+  if (result === "Pending" || result === "Void") return 0;
+
+  if (type === "Lay") {
+    if (result === "Win") return numericStake;
+    if (result === "Loss") return -Math.round((numericOdds - 1) * numericStake);
+    return 0;
+  }
+
+  // Back
+  if (result === "Win") return Math.round((numericOdds - 1) * numericStake);
+  if (result === "Loss") return -numericStake;
   return 0;
 };
 
@@ -45,7 +58,7 @@ export const addBet = async (req, res) => {
     if (_stake <= 0) throw new Error("Stake must be greater than 0");
     if (!isValidResult(betResult)) throw new Error("Invalid result value");
 
-    const profitLoss = calcProfitLoss(betResult, _odds, _stake);
+    const profitLoss = calcProfitLoss(betResult, _odds, _stake, betType);
 
     return db.prisma.bet.create({
       data: {
@@ -180,7 +193,7 @@ export const updateBet = async (req, res) => {
   }
   // ────────────────────────────────────────────────────────────────────────
 
-  const newProfitLoss = calcProfitLoss(updatedResult, updatedOdds, updatedStake);
+  const newProfitLoss = calcProfitLoss(updatedResult, updatedOdds, updatedStake, updatedBetType);
   const walletDelta = newProfitLoss - Number(existingBet.profitLoss || 0);
 
   const updatedBet = await db.prisma.bet.update({
