@@ -9,6 +9,7 @@ import { getMe } from "./routes/users.js";
 dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 4000;
+
 app.use(cors({
   origin: "*",
   credentials: false
@@ -22,9 +23,9 @@ app.get("/api/users/me", authMiddleware, getMe);
 
 app.get("/api/bets", authMiddleware, getBets);
 app.post("/api/bets", authMiddleware, addBet);
+app.get("/api/bets/stats", authMiddleware, getStats);
 app.put("/api/bets/:betId", authMiddleware, updateBet);
 app.delete("/api/bets/:betId", authMiddleware, deleteBet);
-app.get("/api/bets/stats", authMiddleware, getStats);
 
 app.get("/", (req,res)=>res.send("BetVault backend is running"));
 
