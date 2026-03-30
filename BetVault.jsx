@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+﻿import { useState, useMemo, useEffect } from "react";
 import {
   TrendingUp, TrendingDown, Plus, LogOut, Eye, EyeOff,
   Trophy, Calendar, Search, Target, X, ArrowUpCircle,
@@ -7,8 +7,8 @@ import {
   AtSign, AlertCircle, ChevronDown, RotateCcw, Minus,
   UserCircle2, Flame
 } from "lucide-react";
-// ─── Constants ────────────────────────────────────────────────────────────────
-const SPORT_ICONS = { Cricket:"🏏" };
+// ΓöÇΓöÇΓöÇ Constants ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
+const SPORT_ICONS = { Cricket:"≡ƒÅÅ" };
 const SPORTS = Object.keys(SPORT_ICONS);
 
 const fmt  = (n) => new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(n);
@@ -22,7 +22,7 @@ const RC = {
   Pending:{ cls:"#f59e0b", bg:"rgba(245,158,11,0.08)", border:"rgba(245,158,11,0.25)", badge:"rgba(245,158,11,0.15)", lbdr:"#f59e0b" },
 };
 
-// ─── Initial Users ─────────────────────────────────────────────────────────
+// ΓöÇΓöÇΓöÇ Initial Users ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 const INIT_USERS = {
   het: {
     id:"u1", username:"het", email:"het@gmail.com", password:"het123",
@@ -36,7 +36,7 @@ const INIT_USERS = {
   },
 };
 
-// ─── Shared Styles ─────────────────────────────────────────────────────────
+// ΓöÇΓöÇΓöÇ Shared Styles ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 const S = {
   card: { background:"linear-gradient(120deg, #0a0f16, #101622)", border:"1px solid rgba(58, 184, 129, 0.3)", borderRadius:"14px", boxShadow:"0 20px 40px rgba(0, 0, 0, 0.55)" },
   input: { width:"100%", padding:"10px 14px", background:"rgba(16, 23, 34, 0.95)", border:"1px solid rgba(95, 108, 189, 0.42)", borderRadius:"9px", color:"#d8def5", fontSize:"14px", outline:"none", boxSizing:"border-box", fontFamily:"inherit", transition:"border-color 0.2s ease, box-shadow 0.2s ease" },
@@ -44,7 +44,7 @@ const S = {
   btn: { padding:"10px 18px", borderRadius:"8px", border:"1px solid rgba(72, 86, 145, 0.50)", cursor:"pointer", fontSize:"14px", fontWeight:"700", transition:"all 0.2s ease", fontFamily:"inherit", background:"rgba(32, 45, 76, 0.85)", color:"#d8def5" },
 };
 
-// ─── Auth Page ─────────────────────────────────────────────────────────────
+// ΓöÇΓöÇΓöÇ Auth Page ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 function AuthPage({ onLogin }) {
   const [mode, setMode] = useState("login");
   const [f, setF] = useState({ username:"", email:"", password:"", confirm:"" });
@@ -121,7 +121,7 @@ function AuthPage({ onLogin }) {
         <div style={{ textAlign:"center", marginBottom:"28px" }}>
           <div style={{ display:"inline-flex", alignItems:"center", gap:"12px", marginBottom:"6px" }}>
             <div style={{ width:"46px", height:"46px", borderRadius:"13px", background:"linear-gradient(135deg,#6366f1,#818cf8)", display:"flex", alignItems:"center", justifyContent:"center", boxShadow:"0 0 28px rgba(99,102,241,0.45)" }}>
-              <span style={{ fontSize:"22px" }}>📊</span>
+              <span style={{ fontSize:"22px" }}>≡ƒôè</span>
             </div>
             <div style={{ textAlign:"left" }}>
               <div style={{ fontSize:"22px", fontWeight:"800", color:"#f8fafc", letterSpacing:"-0.5px" }}>BetVault</div>
@@ -171,7 +171,7 @@ function AuthPage({ onLogin }) {
               <label style={S.label}>PASSWORD</label>
               <div style={{ position:"relative" }}>
                 <Lock size={14} color="#6366f1" style={{ position:"absolute", left:"11px", top:"50%", transform:"translateY(-50%)" }} />
-                <input type={showPw?"text":"password"} value={f.password} onChange={e=>field("password",e.target.value)} placeholder="••••••••"
+                <input type={showPw?"text":"password"} value={f.password} onChange={e=>field("password",e.target.value)} placeholder="ΓÇóΓÇóΓÇóΓÇóΓÇóΓÇóΓÇóΓÇó"
                   style={{ ...S.input, paddingLeft:"34px", paddingRight:"38px" }} onKeyDown={onKey} />
                 <button onClick={()=>setShowPw(!showPw)} style={{ position:"absolute", right:"11px", top:"50%", transform:"translateY(-50%)", background:"none", border:"none", cursor:"pointer", color:"#64748b", padding:0 }}>
                   {showPw ? <EyeOff size={14}/> : <Eye size={14}/>}
@@ -184,7 +184,7 @@ function AuthPage({ onLogin }) {
                 <label style={S.label}>CONFIRM PASSWORD</label>
                 <div style={{ position:"relative" }}>
                   <Lock size={14} color="#6366f1" style={{ position:"absolute", left:"11px", top:"50%", transform:"translateY(-50%)" }} />
-                  <input type={showPw?"text":"password"} value={f.confirm} onChange={e=>field("confirm",e.target.value)} placeholder="••••••••"
+                  <input type={showPw?"text":"password"} value={f.confirm} onChange={e=>field("confirm",e.target.value)} placeholder="ΓÇóΓÇóΓÇóΓÇóΓÇóΓÇóΓÇóΓÇó"
                     style={{ ...S.input, paddingLeft:"34px" }} onKeyDown={onKey} />
                 </div>
               </div>
@@ -199,14 +199,14 @@ function AuthPage({ onLogin }) {
 
             <button onClick={mode==="login"?handleLogin:handleSignup} className="action-btn" disabled={loading}
               style={{ ...S.btn, padding:"12px", background:"linear-gradient(135deg,#6366f1,#818cf8)", color:"#fff", boxShadow:"0 4px 20px rgba(99,102,241,0.4)", fontSize:"15px", width:"100%", marginTop:"4px", opacity: loading ? 0.7 : 1, cursor: loading ? "not-allowed" : "pointer" }}>
-              {loading ? "..." : (mode==="login" ? "Sign In →" : "Create Account →")}
+              {loading ? "..." : (mode==="login" ? "Sign In ΓåÆ" : "Create Account ΓåÆ")}
             </button>
 
             {mode==="login" && (
               <div style={{ textAlign:"center", fontSize:"12px", color:"#475569", paddingTop:"4px" }}>
                 Try demo accounts:{" "}
                 <span style={{ color:"#818cf8", cursor:"pointer" }} onClick={()=>setF({username:"het",email:"",password:"het123",confirm:""})}>het</span>
-                {" · "}
+                {" ┬╖ "}
                 <span style={{ color:"#818cf8", cursor:"pointer" }} onClick={()=>setF({username:"demo",email:"",password:"demo123",confirm:""})}>demo</span>
               </div>
             )}
@@ -217,7 +217,7 @@ function AuthPage({ onLogin }) {
   );
 }
 
-// ─── Add Bet Modal ─────────────────────────────────────────────────────────
+// ΓöÇΓöÇΓöÇ Add Bet Modal ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 function AddBetModal({ onAdd, onClose, tournaments, customSports, onAddSport }) {
   const [match, setMatch] = useState({ sport:"", tournament:"", teamA:"", teamB:"", matchNo:"", remark:"" });
   const [bets, setBets] = useState([{ type:"Back", selection:"", odds:"", stake:"", remark:"", learningRemark:"" }]);
@@ -377,7 +377,7 @@ function AddBetModal({ onAdd, onClose, tournaments, customSports, onAddSport }) 
               {/* Match No */}
               <div>
                 <label style={S.label}>MATCH NO.</label>
-                <input value={match.matchNo} onChange={e=>fieldMatch("matchNo",e.target.value)} placeholder="M1, GW22…" style={inputStyle}/>
+                <input value={match.matchNo} onChange={e=>fieldMatch("matchNo",e.target.value)} placeholder="M1, GW22ΓÇª" style={inputStyle}/>
               </div>
               {/* Match Remark */}
               <div style={{ gridColumn:"1/-1" }}>
@@ -436,7 +436,7 @@ function AddBetModal({ onAdd, onClose, tournaments, customSports, onAddSport }) 
                     </div>
                     {/* Stake */}
                     <div>
-                      <label style={{ ...S.label, fontSize:"10px" }}>STAKE (₹)</label>
+                      <label style={{ ...S.label, fontSize:"10px" }}>STAKE (Γé╣)</label>
                       <input type="number" min="1" value={bet.stake} onChange={e=>updateBet(i,"stake",e.target.value)} placeholder="1000" style={inputStyle}/>
                     </div>
                   </div>
@@ -468,7 +468,7 @@ function AddBetModal({ onAdd, onClose, tournaments, customSports, onAddSport }) 
               </div>
               <div style={{ marginBottom:"16px" }}>
                 <label style={S.label}>EMOJI</label>
-                <input value={newSport.emoji} onChange={e=>setNewSport(p=>({...p,emoji:e.target.value}))} placeholder="e.g. 🏸" style={inputStyle}/>
+                <input value={newSport.emoji} onChange={e=>setNewSport(p=>({...p,emoji:e.target.value}))} placeholder="e.g. ≡ƒÅ╕" style={inputStyle}/>
               </div>
               <div style={{ display:"flex", gap:"8px" }}>
                 <button onClick={handleAddSport} style={{ ...S.btn, flex:1, background:"linear-gradient(135deg,#6366f1,#818cf8)", color:"#fff" }}>Add</button>
@@ -495,7 +495,7 @@ function AddBetModal({ onAdd, onClose, tournaments, customSports, onAddSport }) 
   );
 }
 
-// ─── Wallet Modal ──────────────────────────────────────────────────────────
+// ΓöÇΓöÇΓöÇ Wallet Modal ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 function WalletModal({ balance, onDeposit, onWithdraw, onClose }) {
   const [tab, setTab] = useState("deposit");
   const [amt, setAmt] = useState("");
@@ -531,14 +531,14 @@ function WalletModal({ balance, onDeposit, onWithdraw, onClose }) {
                 borderColor: tab===t ? (t==="deposit"?"rgba(16,185,129,0.3)":"rgba(239,68,68,0.3)") : "rgba(255,255,255,0.06)",
                 border:"1px solid",
               }}>
-              {t==="deposit" ? "↑ Deposit" : "↓ Withdraw"}
+              {t==="deposit" ? "Γåæ Deposit" : "Γåô Withdraw"}
             </button>
           ))}
         </div>
 
         <div style={{ display:"flex", flexDirection:"column", gap:"12px" }}>
           <div>
-            <label style={S.label}>AMOUNT (₹)</label>
+            <label style={S.label}>AMOUNT (Γé╣)</label>
             <input type="number" min="1" value={amt} onChange={e=>{setAmt(e.target.value);setErr("");}} placeholder="Enter amount" style={S.input} onKeyDown={e=>e.key==="Enter"&&handle()}/>
           </div>
 
@@ -564,7 +564,7 @@ function WalletModal({ balance, onDeposit, onWithdraw, onClose }) {
   );
 }
 
-// ─── Stats Cards ───────────────────────────────────────────────────────────
+// ΓöÇΓöÇΓöÇ Stats Cards ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 function StatsCards({ stats, walletBalance, bets, statsFilters, onStatsFilterChange }) {
   const { total, win, loss, void: voidCount, pending, netPL, totalStake, winRate } = stats;
   const roi = totalStake > 0 ? ((netPL / totalStake) * 100).toFixed(1) : "0";
@@ -574,7 +574,7 @@ function StatsCards({ stats, walletBalance, bets, statsFilters, onStatsFilterCha
 
   const cards = [
     { icon:<Activity size={16}/>, label:"Total P/L", val:pl(netPL), sub:`${total} total bets`, col: netPL>=0?"#10b981":"#ef4444" },
-    { icon:<Flame size={16}/>, label:"Win Rate",        val:`${winRate}%`,  sub:`${win}W · ${loss}L · ${pending} Pending`, col:"#f59e0b" },
+    { icon:<Flame size={16}/>, label:"Win Rate",        val:`${winRate}%`,  sub:`${win}W ┬╖ ${loss}L ┬╖ ${pending} Pending`, col:"#f59e0b" },
     { icon:<BarChart2 size={16}/>, label:"ROI",         val:`${roi}%`, sub:`Total stake: ${fmt(totalStake)}`, col: Number(roi)>=0?"#10b981":"#ef4444" },
   ];
 
@@ -599,7 +599,7 @@ function StatsCards({ stats, walletBalance, bets, statsFilters, onStatsFilterCha
         {hasActiveFilter && (
           <button onClick={() => onStatsFilterChange({tournament: "all", dateFrom: "", dateTo: ""})}
             style={{ padding:"6px 12px", background:"rgba(239,68,68,0.2)", border:"1px solid rgba(239,68,68,0.3)", borderRadius:"6px", color:"#ef4444", fontSize:"12px", fontWeight:"500", cursor:"pointer" }}>
-            ✕ Reset
+            Γ£ò Reset
           </button>
         )}
       </div>
@@ -621,7 +621,7 @@ function StatsCards({ stats, walletBalance, bets, statsFilters, onStatsFilterCha
   );
 }
 
-// ─── Filters Bar ───────────────────────────────────────────────────────────
+// ΓöÇΓöÇΓöÇ Filters Bar ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 const DEFAULT_FILTERS = { search:"", sport:"all", tournament:"all", result:"all", dateFrom:"", dateTo:"", oddsMin:"", oddsMax:"", stakeMin:"", stakeMax:"", betType:"all", sortBy:"date", sortDir:"desc" };
 
 function FiltersBar({ bets, filters, onChange }) {
@@ -640,7 +640,7 @@ function FiltersBar({ bets, filters, onChange }) {
       <div style={{ display:"flex", alignItems:"center", gap:"10px", flexWrap:"wrap" }}>
         <div style={{ position:"relative", flex:"1", minWidth:"180px" }}>
           <Search size={13} color="#475569" style={{ position:"absolute", left:"10px", top:"50%", transform:"translateY(-50%)" }}/>
-          <input value={filters.search} onChange={e=>onChange({...filters,search:e.target.value})} placeholder="Search match, tournament…"
+          <input value={filters.search} onChange={e=>onChange({...filters,search:e.target.value})} placeholder="Search match, tournamentΓÇª"
             style={{ ...inpS, paddingLeft:"30px", width:"100%" }}/>
         </div>
 
@@ -656,7 +656,7 @@ function FiltersBar({ bets, filters, onChange }) {
         <button onClick={()=>setOpen(!open)} className="nav-btn"
           style={{ display:"flex", alignItems:"center", gap:"6px", padding:"7px 12px", borderRadius:"8px", border:"1px solid rgba(255,255,255,0.07)", background:"rgba(255,255,255,0.03)", color: open||hasActive?"#818cf8":"#64748b", cursor:"pointer", fontSize:"12px", fontWeight:"600", fontFamily:"inherit" }}>
           <SlidersHorizontal size={13}/>
-          Filters {hasActive && <span style={{ background:"#6366f1", color:"#fff", borderRadius:"10px", padding:"1px 6px", fontSize:"10px" }}>●</span>}
+          Filters {hasActive && <span style={{ background:"#6366f1", color:"#fff", borderRadius:"10px", padding:"1px 6px", fontSize:"10px" }}>ΓùÅ</span>}
         </button>
 
         {hasActive && (
@@ -674,7 +674,7 @@ function FiltersBar({ bets, filters, onChange }) {
             <div style={{ position:"relative" }}>
               <select value={filters.sport} onChange={e=>onChange({...filters,sport:e.target.value,tournament:"all"})} style={selS}>
                 <option value="all">All Sports</option>
-                {sports.map(s=><option key={s} value={s}>{SPORT_ICONS[s]||"🎯"} {s}</option>)}
+                {sports.map(s=><option key={s} value={s}>{SPORT_ICONS[s]||"≡ƒÄ»"} {s}</option>)}
               </select>
               <ChevronDown size={12} color="#64748b" style={{ position:"absolute", right:"9px", top:"50%", transform:"translateY(-50%)", pointerEvents:"none" }}/>
             </div>
@@ -724,13 +724,13 @@ function FiltersBar({ bets, filters, onChange }) {
           </div>
 
           <div>
-            <label style={S.label}>MIN STAKE (₹)</label>
+            <label style={S.label}>MIN STAKE (Γé╣)</label>
             <input type="number" min="0" value={filters.stakeMin} onChange={e=>onChange({...filters,stakeMin:e.target.value})} placeholder="0" style={inpS}/>
           </div>
 
           <div>
-            <label style={S.label}>MAX STAKE (₹)</label>
-            <input type="number" min="0" value={filters.stakeMax} onChange={e=>onChange({...filters,stakeMax:e.target.value})} placeholder="∞" style={inpS}/>
+            <label style={S.label}>MAX STAKE (Γé╣)</label>
+            <input type="number" min="0" value={filters.stakeMax} onChange={e=>onChange({...filters,stakeMax:e.target.value})} placeholder="Γê₧" style={inpS}/>
           </div>
 
           <div>
@@ -750,7 +750,7 @@ function FiltersBar({ bets, filters, onChange }) {
           <div>
             <label style={S.label}>ORDER</label>
             <div style={{ display:"flex", gap:"6px" }}>
-              {[["asc","↑ Asc"],["desc","↓ Desc"]].map(([v,l])=>(
+              {[["asc","Γåæ Asc"],["desc","Γåô Desc"]].map(([v,l])=>(
                 <button key={v} onClick={()=>onChange({...filters,sortDir:v})}
                   style={{ flex:1, padding:"8px 6px", borderRadius:"8px", border:`1px solid ${filters.sortDir===v?"rgba(99,102,241,0.35)":"rgba(255,255,255,0.07)"}`, background:filters.sortDir===v?"rgba(99,102,241,0.12)":"rgba(255,255,255,0.03)", color:filters.sortDir===v?"#818cf8":"#64748b", fontSize:"12px", fontWeight:"600", cursor:"pointer", fontFamily:"inherit" }}>
                   {l}
@@ -764,7 +764,7 @@ function FiltersBar({ bets, filters, onChange }) {
   );
 }
 
-// ─── Match Card ─────────────────────────────────────────────────────────
+// ΓöÇΓöÇΓöÇ Match Card ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 function MatchCard({ matchKey, bets, onUpdateBet, onAddBet, onDeleteBet }) {
   const [showAddBet, setShowAddBet] = useState(false);
   const [newBet, setNewBet] = useState({ type:"Back", selection:"", odds:"", stake:"" });
@@ -841,7 +841,7 @@ function MatchCard({ matchKey, bets, onUpdateBet, onAddBet, onDeleteBet }) {
       {/* Header */}
       <div style={{ display:"flex", alignItems:"flex-start", justifyContent:"space-between", marginBottom:"14px" }}>
         <div style={{ display:"flex", alignItems:"center", gap:"10px" }}>
-          <span style={{ fontSize:"22px" }}>{SPORT_ICONS[bet0.sport]||"🎯"}</span>
+          <span style={{ fontSize:"22px" }}>{SPORT_ICONS[bet0.sport]||"≡ƒÄ»"}</span>
           <div>
             <p style={{ fontSize:"14px", fontWeight:"700", color:"#f1f5f9" }}>{bet0.sport}</p>
             <p style={{ fontSize:"12px", color:"#475569", marginTop:"2px" }}>{bet0.tournament}</p>
@@ -853,7 +853,7 @@ function MatchCard({ matchKey, bets, onUpdateBet, onAddBet, onDeleteBet }) {
           </span>
           <button onClick={handleDeleteMatch}
             style={{ padding:"4px 8px", borderRadius:"6px", background:"rgba(239,68,68,0.15)", border:"1px solid rgba(239,68,68,0.3)", color:"#ef4444", cursor:"pointer", fontSize:"11px", fontWeight:"600" }}>
-            🗑 Delete
+            ≡ƒùæ Delete
           </button>
         </div>
       </div>
@@ -863,7 +863,7 @@ function MatchCard({ matchKey, bets, onUpdateBet, onAddBet, onDeleteBet }) {
 
       {bet0.matchRemark && (
         <div style={{ fontSize:"12px", color:"#818cf8", marginBottom:"12px", padding:"8px 12px", background:"rgba(129,140,248,0.1)", borderRadius:"6px", borderLeft:"2px solid rgba(129,140,248,0.5)" }}>
-          📝 <strong>Match Note:</strong> {bet0.matchRemark}
+          ≡ƒô¥ <strong>Match Note:</strong> {bet0.matchRemark}
         </div>
       )}
 
@@ -904,7 +904,7 @@ function MatchCard({ matchKey, bets, onUpdateBet, onAddBet, onDeleteBet }) {
                   <input value={editBetData.remark} onChange={e=>setEditBetData({...editBetData,remark:e.target.value})} placeholder="Optional remark" style={{ ...S.input, padding:"6px 8px", fontSize:"11px" }}/>
                 </div>
                 <div style={{ display:"flex", gap:"6px" }}>
-                  <button onClick={()=>saveEditBet(bet.id)} style={{ flex:1, padding:"7px", borderRadius:"6px", border:"none", background:"rgba(16,185,129,0.2)", color:"#10b981", fontSize:"11px", fontWeight:"600", cursor:"pointer" }}>✓ Save</button>
+                  <button onClick={()=>saveEditBet(bet.id)} style={{ flex:1, padding:"7px", borderRadius:"6px", border:"none", background:"rgba(16,185,129,0.2)", color:"#10b981", fontSize:"11px", fontWeight:"600", cursor:"pointer" }}>Γ£ô Save</button>
                   <button onClick={()=>setEditingBetId(null)} style={{ flex:1, padding:"7px", borderRadius:"6px", border:"1px solid rgba(255,255,255,0.1)", background:"transparent", color:"#64748b", fontSize:"11px", fontWeight:"600", cursor:"pointer" }}>Cancel</button>
                 </div>
               </div>
@@ -914,7 +914,7 @@ function MatchCard({ matchKey, bets, onUpdateBet, onAddBet, onDeleteBet }) {
                   <span style={{ color:"#94a3b8" }}>
                     {bet.betType || "Back"} on <strong style={{ color:"#e2e8f0" }}>{bet.selection || "N/A"}</strong>
                   </span>
-                  {bet.remark && <p style={{ fontSize:"11px", color:"#818cf8", marginTop:"2px", fontStyle:"italic" }}>📝 {bet.remark}</p>}
+                  {bet.remark && <p style={{ fontSize:"11px", color:"#818cf8", marginTop:"2px", fontStyle:"italic" }}>≡ƒô¥ {bet.remark}</p>}
                 </div>
                 <div style={{ color:"#94a3b8", textAlign:"right", minWidth:"80px" }}>
                   <div>Odds: <strong style={{ color:"#f1f5f9", fontFamily:"DM Mono" }}>{bet.odds.toFixed(2)}</strong></div>
@@ -928,11 +928,11 @@ function MatchCard({ matchKey, bets, onUpdateBet, onAddBet, onDeleteBet }) {
                 <div style={{ display:"flex", gap:"4px" }}>
                   <button onClick={()=>startEditBet(bet)}
                     style={{ padding:"4px 7px", borderRadius:"5px", background:"rgba(99,102,241,0.15)", border:"1px solid rgba(99,102,241,0.3)", color:"#818cf8", cursor:"pointer", fontSize:"10px", fontWeight:"600" }}>
-                    ✏️
+                    Γ£Å∩╕Å
                   </button>
                   <button onClick={()=>{ if(window.confirm("Delete this bet?")) onDeleteBet(bet.id); }}
                     style={{ padding:"4px 7px", borderRadius:"5px", background:"rgba(239,68,68,0.15)", border:"1px solid rgba(239,68,68,0.3)", color:"#ef4444", cursor:"pointer", fontSize:"10px", fontWeight:"600" }}>
-                    🗑
+                    ≡ƒùæ
                   </button>
                 </div>
               </div>
@@ -969,7 +969,7 @@ function MatchCard({ matchKey, bets, onUpdateBet, onAddBet, onDeleteBet }) {
       {isSettled && (
         <div style={{ marginBottom:"12px", padding:"12px", background:"rgba(34,197,94,0.08)", border:"1px solid rgba(34,197,94,0.3)", borderRadius:"8px" }}>
           <div style={{ display:"flex", alignItems:"center", justifyContent:"space-between", marginBottom:"8px" }}>
-            <span style={{ fontSize:"12px", fontWeight:"700", color:"#10b981" }}>💡 Learning Remark</span>
+            <span style={{ fontSize:"12px", fontWeight:"700", color:"#10b981" }}>≡ƒÆí Learning Remark</span>
             <button onClick={() => setEditLearning(!editLearning)} style={{ background:"none", border:"none", color:"#10b981", cursor:"pointer", fontSize:"12px", fontWeight:"600" }}>
               {editLearning ? "Done" : "Edit"}
             </button>
@@ -1018,12 +1018,12 @@ function MatchCard({ matchKey, bets, onUpdateBet, onAddBet, onDeleteBet }) {
               <input type="number" step="0.01" min="1" value={newBet.odds} onChange={e=>setNewBet({...newBet,odds:e.target.value})} placeholder="1.85" style={{ ...S.input, padding:"6px 8px", fontSize:"11px" }}/>
             </div>
             <div>
-              <label style={{ ...S.label, fontSize:"10px" }}>STAKE (₹)</label>
+              <label style={{ ...S.label, fontSize:"10px" }}>STAKE (Γé╣)</label>
               <input type="number" min="1" value={newBet.stake} onChange={e=>setNewBet({...newBet,stake:e.target.value})} placeholder="500" style={{ ...S.input, padding:"6px 8px", fontSize:"11px" }}/>
             </div>
           </div>
           <div style={{ display:"flex", gap:"6px" }}>
-            <button onClick={addAnotherBet} style={{ flex:1, padding:"8px", borderRadius:"6px", border:"none", background:"rgba(99,102,241,0.3)", color:"#818cf8", fontSize:"11px", fontWeight:"600", cursor:"pointer" }}>✓ Place Bet</button>
+            <button onClick={addAnotherBet} style={{ flex:1, padding:"8px", borderRadius:"6px", border:"none", background:"rgba(99,102,241,0.3)", color:"#818cf8", fontSize:"11px", fontWeight:"600", cursor:"pointer" }}>Γ£ô Place Bet</button>
             <button onClick={()=>setShowAddBet(false)} style={{ flex:1, padding:"8px", borderRadius:"6px", border:"1px solid rgba(255,255,255,0.1)", background:"transparent", color:"#64748b", fontSize:"11px", fontWeight:"600", cursor:"pointer" }}>Cancel</button>
           </div>
         </div>
@@ -1032,7 +1032,7 @@ function MatchCard({ matchKey, bets, onUpdateBet, onAddBet, onDeleteBet }) {
   );
 }
 
-// ─── Old BetCard - kept for table view ────────────────────────────────────
+// ΓöÇΓöÇΓöÇ Old BetCard - kept for table view ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 function BetCard({ bet, onUpdate }) {
   const rc = RC[bet.result] || RC.Void;
   const [showRemark, setShowRemark] = useState(false);
@@ -1047,12 +1047,12 @@ function BetCard({ bet, onUpdate }) {
     <div style={{ padding:"12px", borderBottom:"1px solid rgba(255,255,255,0.05)", display:"flex", gap:"12px", alignItems:"center" }}>
       <div style={{ flex:1 }}>
         <p style={{ fontSize:"12px", fontWeight:"600", color:"#e2e8f0", margin:"0 0 6px 0" }}>{bet.selection} ({bet.betType || "Back"})</p>
-        {bet.remark && <p style={{ fontSize:"11px", color:"#818cf8", margin:0, fontStyle:"italic" }}>📝 {bet.remark}</p>}
+        {bet.remark && <p style={{ fontSize:"11px", color:"#818cf8", margin:0, fontStyle:"italic" }}>≡ƒô¥ {bet.remark}</p>}
       </div>
       <div style={{ display:"flex", gap:"8px", alignItems:"center" }}>
         <div style={{ textAlign:"right", minWidth:"120px" }}>
-          <p style={{ fontSize:"10px", color:"#475569", margin:"0 0 2px 0" }}>Odds × Stake</p>
-          <p style={{ fontSize:"12px", fontWeight:"700", color:"#94a3b8", fontFamily:"DM Mono", margin:0 }}>{bet.odds.toFixed(2)} × {fmt(bet.stake)}</p>
+          <p style={{ fontSize:"10px", color:"#475569", margin:"0 0 2px 0" }}>Odds ├ù Stake</p>
+          <p style={{ fontSize:"12px", fontWeight:"700", color:"#94a3b8", fontFamily:"DM Mono", margin:0 }}>{bet.odds.toFixed(2)} ├ù {fmt(bet.stake)}</p>
         </div>
         <div style={{ textAlign:"right", minWidth:"70px" }}>
           <p style={{ fontSize:"10px", color:"#475569", margin:"0 0 2px 0" }}>P/L</p>
@@ -1060,26 +1060,26 @@ function BetCard({ bet, onUpdate }) {
             {pl(bet.profitLoss)}
           </p>
         </div>
-        <button onClick={() => setShowRemark(!showRemark)} style={{ padding:"6px 8px", borderRadius:"6px", border:"1px solid rgba(255,255,255,0.1)", background:"rgba(255,255,255,0.03)", color:"#94a3b8", fontSize:"11px", cursor:"pointer" }}>📝</button>
+        <button onClick={() => setShowRemark(!showRemark)} style={{ padding:"6px 8px", borderRadius:"6px", border:"1px solid rgba(255,255,255,0.1)", background:"rgba(255,255,255,0.03)", color:"#94a3b8", fontSize:"11px", cursor:"pointer" }}>≡ƒô¥</button>
       </div>
       {showRemark && (
         <div style={{ position:"absolute", background:"#0d1117", padding:"8px", borderRadius:"6px", border:"1px solid rgba(255,255,255,0.1)", marginTop:"4px", display:"flex", gap:"4px", zIndex:10 }}>
-          <input type="text" value={remark} onChange={e => setRemark(e.target.value)} placeholder="Add remark…" style={{ ...S.input, flex:1, padding:"6px 8px", fontSize:"11px" }}/>
-          <button onClick={saveRemark} style={{ padding:"6px 8px", borderRadius:"6px", border:"none", background:"rgba(16,185,129,0.2)", color:"#10b981", fontSize:"11px", cursor:"pointer" }}>✓</button>
+          <input type="text" value={remark} onChange={e => setRemark(e.target.value)} placeholder="Add remarkΓÇª" style={{ ...S.input, flex:1, padding:"6px 8px", fontSize:"11px" }}/>
+          <button onClick={saveRemark} style={{ padding:"6px 8px", borderRadius:"6px", border:"none", background:"rgba(16,185,129,0.2)", color:"#10b981", fontSize:"11px", cursor:"pointer" }}>Γ£ô</button>
         </div>
       )}
     </div>
   );
 }
 
-// ─── Bet Table Row ──────────────────────────────────────────────────────────
+// ΓöÇΓöÇΓöÇ Bet Table Row ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 function BetRow({ bet, i }) {
   const rc = RC[bet.result]||RC.Void;
   return (
     <tr style={{ borderBottom:"1px solid rgba(255,255,255,0.04)", background: i%2===0?"transparent":"rgba(255,255,255,0.01)" }}>
       <td style={{ padding:"11px 14px", fontSize:"13px", color:"#94a3b8" }}>{fmtD(bet.date)}</td>
       <td style={{ padding:"11px 14px" }}>
-        <span style={{ fontSize:"14px", marginRight:"6px" }}>{SPORT_ICONS[bet.sport]||"🎯"}</span>
+        <span style={{ fontSize:"14px", marginRight:"6px" }}>{SPORT_ICONS[bet.sport]||"≡ƒÄ»"}</span>
         <span style={{ fontSize:"13px", color:"#e2e8f0" }}>{bet.sport}</span>
       </td>
       <td style={{ padding:"11px 14px", fontSize:"13px", color:"#94a3b8", maxWidth:"160px", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }}>{bet.matchName}</td>
@@ -1092,13 +1092,13 @@ function BetRow({ bet, i }) {
         <span style={{ padding:"3px 9px", borderRadius:"6px", background:rc.badge, color:rc.cls, fontSize:"11px", fontWeight:"700", border:`1px solid ${rc.border}` }}>{bet.result}</span>
       </td>
       <td style={{ padding:"11px 14px", fontFamily:"DM Mono,monospace", fontSize:"13px", fontWeight:"700", color:bet.profitLoss>0?"#10b981":bet.profitLoss<0?"#ef4444":"#6b7280" }}>{pl(bet.profitLoss)}</td>
-      <td style={{ padding:"11px 14px", fontSize:"13px", color:"#818cf8", maxWidth:"200px", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }} title={bet.remark}>{bet.remark ? `📝 ${bet.remark}` : "—"}</td>
-      <td style={{ padding:"11px 14px", fontSize:"13px", color:"#10b981", maxWidth:"200px", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }} title={bet.learningRemark}>{bet.learningRemark ? `💡 ${bet.learningRemark}` : "—"}</td>
+      <td style={{ padding:"11px 14px", fontSize:"13px", color:"#818cf8", maxWidth:"200px", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }} title={bet.remark}>{bet.remark ? `≡ƒô¥ ${bet.remark}` : "ΓÇö"}</td>
+      <td style={{ padding:"11px 14px", fontSize:"13px", color:"#10b981", maxWidth:"200px", overflow:"hidden", textOverflow:"ellipsis", whiteSpace:"nowrap" }} title={bet.learningRemark}>{bet.learningRemark ? `≡ƒÆí ${bet.learningRemark}` : "ΓÇö"}</td>
     </tr>
   );
 }
 
-// ─── Dashboard ────────────────────────────────────────────────────────────
+// ΓöÇΓöÇΓöÇ Dashboard ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 function Dashboard({ user, onUpdateUser, onLogout }) {
   const [bets, setBets] = useState((user && user.bets) ? user.bets : []);
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
@@ -1163,7 +1163,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
     }
   };
 
-  // ✅ FIXED: No double confirm — MatchCard handles the confirmation dialog
+  // Γ£à FIXED: No double confirm ΓÇö MatchCard handles the confirmation dialog
   const deleteBet = async (betId) => {
     try {
       const res = await apiCall(`/bets/${betId}`, { method: "DELETE" });
@@ -1229,7 +1229,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
         <div style={{ maxWidth:"1400px", margin:"0 auto", padding:"14px 20px", display:"flex", alignItems:"center", justifyContent:"space-between", gap:"12px", flexWrap:"wrap" }}>
           <div style={{ display:"flex", alignItems:"center", gap:"11px" }}>
             <div style={{ width:"38px", height:"38px", borderRadius:"10px", background:"linear-gradient(135deg,#6366f1,#818cf8)", display:"flex", alignItems:"center", justifyContent:"center", boxShadow:"0 0 20px rgba(99,102,241,0.35)", flexShrink:0 }}>
-              <span style={{ fontSize:"18px" }}>📊</span>
+              <span style={{ fontSize:"18px" }}>≡ƒôè</span>
             </div>
             <div>
               <div style={{ fontSize:"17px", fontWeight:"800", color:"#f8fafc", letterSpacing:"-0.3px" }}>BetVault</div>
@@ -1284,7 +1284,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
           {filteredSorted.length === 0 ? (
             <div style={{ ...S.card, padding:"48px 20px", textAlign:"center" }}>
               <Target size={36} color="#334155" style={{ margin:"0 auto 12px" }}/>
-              <p style={{ fontSize:"15px", fontWeight:"600", color:"#64748b" }}>{bets.length === 0 ? "No bets yet — add your first!" : "No bets match your filters"}</p>
+              <p style={{ fontSize:"15px", fontWeight:"600", color:"#64748b" }}>{bets.length === 0 ? "No bets yet ΓÇö add your first!" : "No bets match your filters"}</p>
               {isFiltered && <button onClick={()=>setFilters(DEFAULT_FILTERS)} style={{ marginTop:"12px", padding:"8px 18px", borderRadius:"8px", border:"1px solid rgba(99,102,241,0.3)", background:"rgba(99,102,241,0.1)", color:"#818cf8", cursor:"pointer", fontSize:"13px", fontWeight:"600", fontFamily:"inherit" }}>Clear filters</button>}
             </div>
           ) : view === "grid" ? (
@@ -1334,7 +1334,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
   );
 }
 
-// ─── API Helpers ─────────────────────────────────────────────────────────────
+// ΓöÇΓöÇΓöÇ API Helpers ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 const API_BASE = "https://bet-tracking-website.onrender.com/api";
 const apiCall = async (endpoint, options = {}) => {
   const token = localStorage.getItem("betvault_token");
@@ -1353,7 +1353,7 @@ const apiCall = async (endpoint, options = {}) => {
   return res.json();
 };
 
-// ─── App Root ──────────────────────────────────────────────────────────────
+// ΓöÇΓöÇΓöÇ App Root ΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇΓöÇ
 export default function App() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -1384,5 +1384,6 @@ export default function App() {
   if (loading) return <div style={{ minHeight:"100vh", background:"#080b14", display:"flex", alignItems:"center", justifyContent:"center", color:"#f1f5f9" }}>Loading...</div>;
   if (!user) return <AuthPage onLogin={handleLogin}/>;
   return <Dashboard user={user} onUpdateUser={updateUser} onLogout={handleLogout}/>;
-}   
+}  
+ 
  
