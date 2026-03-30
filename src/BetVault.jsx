@@ -161,6 +161,13 @@ const buildMatchSummaries = (bets = []) => {
   });
 };
 
+const DEFAULT_FILTERS = {
+  status: "ALL",
+  search: "",
+  fromDate: "",
+  toDate: ""
+};
+
 function AuthPage({ onLogin }) {
   const [mode, setMode] = useState("login");
   const [f, setF] = useState({ username: "", email: "", password: "", confirm: "" });
