@@ -1399,10 +1399,29 @@ function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet }) {
                   </p>
                 </div>
 
-                <div style={{ display: "flex", gap: "6px", minWidth: isSettled ? "52px" : "98px", justifyContent: "flex-end" }}>
-                  <button title="Edit bet" onClick={() => startEditBet(bet)} style={actionIconBtn("primary")}>✏️</button>
-                  {!isSettled && <button title="Delete bet" onClick={() => window.confirm("Delete this bet?") && onDeleteBet(bet.id)} style={actionIconBtn("danger")}>🗑️</button>}
-                </div>
+                <div style={{ display: "flex", gap: "6px", justifyContent: "flex-end" }}>
+  {!isSettled && (
+    <>
+      <button
+        title="Edit bet"
+        onClick={() => startEditBet(bet)}
+        style={actionIconBtn("primary")}
+      >
+        ✏️
+      </button>
+
+      <button
+        title="Delete bet"
+        onClick={() =>
+          window.confirm("Delete this bet?") && onDeleteBet(bet.id)
+        }
+        style={actionIconBtn("danger")}
+      >
+        🗑️
+      </button>
+    </>
+  )}
+</div>
               </div>
             )}
           </div>
