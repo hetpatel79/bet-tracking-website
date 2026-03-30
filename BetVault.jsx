@@ -1384,6 +1384,4 @@ export default function App() {
   if (loading) return <div style={{ minHeight:"100vh", background:"#080b14", display:"flex", alignItems:"center", justifyContent:"center", color:"#f1f5f9" }}>Loading...</div>;
   if (!user) return <AuthPage onLogin={handleLogin}/>;
   return <Dashboard user={user} onUpdateUser={updateUser} onLogout={handleLogout}/>;
-}  
- 
- 
+}
