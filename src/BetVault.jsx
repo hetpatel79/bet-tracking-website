@@ -123,6 +123,44 @@ const S = {
   },
 };
 
+const getMatchKey = (bet) => [bet?.sport || "", bet?.tournament || "", bet?.matchNo || "", bet?.matchName || ""].join("||");
+
+const buildMatchSummaries = (bets = []) => {
+  const groups = {};
+
+  bets.forEach((bet) => {
+    const key = getMatchKey(bet);
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(bet);
+  });
+
+  return Object.entries(groups).map(([key, matchBets]) => {
+    const bet0 = matchBets[0] || {};
+    const totalStake = matchBets.reduce((sum, b) => sum + Number(b.stake || 0), 0);
+    const netPL = matchBets.reduce((sum, b) => sum + Number(b.profitLoss || 0), 0);
+    const allPending = matchBets.every((b) => b.result === "Pending");
+    const result = allPending ? "Pending" : netPL > 0 ? "Win" : netPL < 0 ? "Loss" : "Void";
+    const latestDate = matchBets
+      .map((b) => b.date || "")
+      .sort()
+      .slice(-1)[0] || "";
+
+    return {
+      key,
+      bets: matchBets,
+      sport: bet0.sport || "",
+      tournament: bet0.tournament || "",
+      matchNo: bet0.matchNo || "",
+      matchName: bet0.matchName || "",
+      date: latestDate,
+      result,
+      totalStake,
+      netPL,
+      betCount: matchBets.length,
+    };
+  });
+};
+
 function AuthPage({ onLogin }) {
   const [mode, setMode] = useState("login");
   const [f, setF] = useState({ username: "", email: "", password: "", confirm: "" });
@@ -852,27 +890,29 @@ function WalletModal({ balance, onDeposit, onWithdraw, onClose }) {
 }
 
 function StatsCards({ bets, statsFilters, onStatsFilterChange }) {
-  const filtered = bets.filter((b) => {
-    if (statsFilters.tournament !== "all" && b.tournament !== statsFilters.tournament) return false;
-    if (statsFilters.dateFrom && b.date < statsFilters.dateFrom) return false;
-    if (statsFilters.dateTo && b.date > statsFilters.dateTo) return false;
+  const matchSummaries = useMemo(() => buildMatchSummaries(bets), [bets]);
+
+  const filtered = matchSummaries.filter((m) => {
+    if (statsFilters.tournament !== "all" && m.tournament !== statsFilters.tournament) return false;
+    if (statsFilters.dateFrom && m.date < statsFilters.dateFrom) return false;
+    if (statsFilters.dateTo && m.date > statsFilters.dateTo) return false;
     return true;
   });
 
   const total = filtered.length;
-  const win = filtered.filter((b) => b.result === "Win").length;
-  const loss = filtered.filter((b) => b.result === "Loss").length;
-  const pending = filtered.filter((b) => b.result === "Pending").length;
-  const netPL = filtered.reduce((sum, b) => sum + Number(b.profitLoss || 0), 0);
-  const totalStake = filtered.reduce((sum, b) => sum + Number(b.stake || 0), 0);
+  const win = filtered.filter((m) => m.result === "Win").length;
+  const loss = filtered.filter((m) => m.result === "Loss").length;
+  const pending = filtered.filter((m) => m.result === "Pending").length;
+  const netPL = filtered.reduce((sum, m) => sum + Number(m.netPL || 0), 0);
+  const totalStake = filtered.reduce((sum, m) => sum + Number(m.totalStake || 0), 0);
   const winRate = total - pending > 0 ? Math.round((win / (total - pending)) * 100) : 0;
   const roi = totalStake > 0 ? ((netPL / totalStake) * 100).toFixed(1) : "0";
 
-  const tournaments = [...new Set(bets.map((b) => b.tournament))];
+  const tournaments = [...new Set(matchSummaries.map((m) => m.tournament))];
   const hasActiveFilter = Object.values(statsFilters).some((v) => v && v !== "all");
 
   const cards = [
-    { icon: <Activity size={16} />, label: "Total P/L", val: pl(netPL), sub: `${total} total bets`, col: netPL >= 0 ? "#10b981" : "#ef4444" },
+    { icon: <Activity size={16} />, label: "Total P/L", val: pl(netPL), sub: `${total} total matches`, col: netPL >= 0 ? "#10b981" : "#ef4444" },
     { icon: <Flame size={16} />, label: "Win Rate", val: `${winRate}%`, sub: `${win}W • ${loss}L • ${pending} Pending`, col: "#f59e0b" },
     { icon: <BarChart2 size={16} />, label: "ROI", val: `${roi}%`, sub: `Total stake: ${fmt(totalStake)}`, col: Number(roi) >= 0 ? "#10b981" : "#ef4444" },
   ];
@@ -917,26 +957,11 @@ function StatsCards({ bets, statsFilters, onStatsFilterChange }) {
   );
 }
 
-const DEFAULT_FILTERS = {
-  search: "",
-  sport: "all",
-  tournament: "all",
-  result: "all",
-  dateFrom: "",
-  dateTo: "",
-  oddsMin: "",
-  oddsMax: "",
-  stakeMin: "",
-  stakeMax: "",
-  betType: "all",
-  sortBy: "date",
-  sortDir: "desc",
-};
-
 function FiltersBar({ bets, filters, onChange }) {
   const [open, setOpen] = useState(false);
-  const sports = [...new Set(bets.map((b) => b.sport))];
-  const tournaments = [...new Set(bets.filter((b) => filters.sport === "all" || b.sport === filters.sport).map((b) => b.tournament))];
+  const matchSummaries = useMemo(() => buildMatchSummaries(bets), [bets]);
+  const sports = [...new Set(matchSummaries.map((m) => m.sport))];
+  const tournaments = [...new Set(matchSummaries.filter((m) => filters.sport === "all" || m.sport === filters.sport).map((m) => m.tournament))];
   const selS = { ...S.input, padding: "8px 10px", paddingRight: "28px", fontSize: "13px", appearance: "none", cursor: "pointer" };
   const inpS = { ...S.input, padding: "8px 10px", fontSize: "13px" };
   const hasActive = Object.entries(filters).some(([k, v]) => k !== "sortBy" && k !== "sortDir" && v && v !== "all");
@@ -958,7 +983,7 @@ function FiltersBar({ bets, filters, onChange }) {
               style={{
                 padding: "6px 12px",
                 borderRadius: "7px",
-                border: `1px solid ${filters.result === r ? RC[r].border : "rgba(255,255,255,0.07)"}`,
+                border: `1px solid ${filters.result === r ? RC[r].border : "rgba(255,255,255,0.07)"}` ,
                 background: filters.result === r ? RC[r].badge : "rgba(255,255,255,0.03)",
                 color: filters.result === r ? RC[r].cls : "#64748b",
                 fontSize: "12px",
@@ -1056,7 +1081,32 @@ function FiltersBar({ bets, filters, onChange }) {
 
           <div>
             <label style={S.label}>MAX STAKE (₹)</label>
-            <input type="number" min="0" value={filters.stakeMax} onChange={(e) => onChange({ ...filters, stakeMax: e.target.value })} placeholder="∞" style={inpS} />
+            <input type="number" min="0" value={filters.stakeMax} onChange={(e) => onChange({ ...filters, stakeMax: e.target.value })} placeholder="50000" style={inpS} />
+          </div>
+
+          <div>
+            <label style={S.label}>SORT BY</label>
+            <div style={{ position: "relative" }}>
+              <select value={filters.sortBy} onChange={(e) => onChange({ ...filters, sortBy: e.target.value })} style={selS}>
+                <option value="date">Date</option>
+                <option value="odds">Odds</option>
+                <option value="stake">Stake</option>
+                <option value="profitLoss">P/L</option>
+                <option value="sport">Sport</option>
+              </select>
+              <ChevronDown size={12} color="#64748b" style={{ position: "absolute", right: "9px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+            </div>
+          </div>
+
+          <div>
+            <label style={S.label}>ORDER</label>
+            <div style={{ display: "flex", gap: "6px" }}>
+              {[ ["asc", "Asc"], ["desc", "Desc"] ].map(([v, l]) => (
+                <button key={v} onClick={() => onChange({ ...filters, sortDir: v })} style={{ flex: 1, padding: "8px 6px", borderRadius: "8px", border: `1px solid ${filters.sortDir === v ? "rgba(99,102,241,0.35)" : "rgba(255,255,255,0.07)"}`, background: filters.sortDir === v ? "rgba(99,102,241,0.12)" : "rgba(255,255,255,0.03)", color: filters.sortDir === v ? "#818cf8" : "#64748b", fontSize: "12px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" }}>
+                  {l}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       )}
@@ -1085,6 +1135,18 @@ function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet }) {
   const matchResult = allPending ? "Pending" : netPL > 0 ? "Win" : netPL < 0 ? "Loss" : "Void";
   const isSettled = anySettled;
   const rc = RC[matchResult] || RC.Pending;
+
+  const actionIconBtn = (tone) => ({
+    padding: "6px 10px",
+    borderRadius: "6px",
+    background: tone === "danger" ? "rgba(239,68,68,0.15)" : "rgba(99,102,241,0.15)",
+    border: tone === "danger" ? "1px solid rgba(239,68,68,0.35)" : "1px solid rgba(99,102,241,0.35)",
+    color: tone === "danger" ? "#ef4444" : "#818cf8",
+    cursor: "pointer",
+    fontSize: "13px",
+    fontWeight: "700",
+    lineHeight: 1,
+  });
 
   const handleWinnerClick = (winner) => {
     if (isSettled) return;
@@ -1197,13 +1259,8 @@ function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet }) {
             {matchResult}
           </span>
 
-          <button onClick={startEditMatch} style={{ padding: "5px 9px", borderRadius: "6px", background: "rgba(99,102,241,0.15)", border: "1px solid rgba(99,102,241,0.3)", color: "#818cf8", cursor: "pointer", fontSize: "11px", fontWeight: "600" }}>
-            Edit Match
-          </button>
-
-          <button onClick={handleDeleteMatch} style={{ padding: "5px 9px", borderRadius: "6px", background: "rgba(239,68,68,0.15)", border: "1px solid rgba(239,68,68,0.3)", color: "#ef4444", cursor: "pointer", fontSize: "11px", fontWeight: "600" }}>
-            Delete Match
-          </button>
+          <button title="Edit match" onClick={startEditMatch} style={actionIconBtn("primary")}>✏️</button>
+          <button title="Delete match" onClick={handleDeleteMatch} style={actionIconBtn("danger")}>🗑️</button>
         </div>
       </div>
 
@@ -1297,6 +1354,7 @@ function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet }) {
                   <button onClick={() => saveEditBet(bet.id)} style={{ flex: 1, padding: "7px", borderRadius: "6px", border: "none", background: "rgba(16,185,129,0.2)", color: "#10b981", fontSize: "11px", fontWeight: "600", cursor: "pointer" }}>
                     Save
                   </button>
+
                   <button onClick={() => setEditingBetId(null)} style={{ flex: 1, padding: "7px", borderRadius: "6px", border: "1px solid rgba(255,255,255,0.1)", background: "transparent", color: "#64748b", fontSize: "11px", fontWeight: "600", cursor: "pointer" }}>
                     Cancel
                   </button>
@@ -1326,13 +1384,9 @@ function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet }) {
                   </p>
                 </div>
 
-                <div style={{ display: "flex", gap: "6px", minWidth: "145px", justifyContent: "flex-end" }}>
-                  <button onClick={() => startEditBet(bet)} style={{ padding: "6px 10px", borderRadius: "6px", background: "rgba(99,102,241,0.15)", border: "1px solid rgba(99,102,241,0.35)", color: "#818cf8", cursor: "pointer", fontSize: "11px", fontWeight: "700", whiteSpace: "nowrap" }}>
-                    Edit Bet
-                  </button>
-                  <button onClick={() => window.confirm("Delete this bet?") && onDeleteBet(bet.id)} style={{ padding: "6px 10px", borderRadius: "6px", background: "rgba(239,68,68,0.15)", border: "1px solid rgba(239,68,68,0.35)", color: "#ef4444", cursor: "pointer", fontSize: "11px", fontWeight: "700", whiteSpace: "nowrap" }}>
-                    Delete Bet
-                  </button>
+                <div style={{ display: "flex", gap: "6px", minWidth: isSettled ? "52px" : "98px", justifyContent: "flex-end" }}>
+                  <button title="Edit bet" onClick={() => startEditBet(bet)} style={actionIconBtn("primary")}>✏️</button>
+                  {!isSettled && <button title="Delete bet" onClick={() => window.confirm("Delete this bet?") && onDeleteBet(bet.id)} style={actionIconBtn("danger")}>🗑️</button>}
                 </div>
               </div>
             )}
@@ -1437,8 +1491,8 @@ function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet }) {
   );
 }
 
-function BetRow({ bet, i }) {
-  const rc = RC[bet.result] || RC.Void;
+function BetRow({ bet, i, matchResult }) {
+  const rc = RC[matchResult || bet.result] || RC.Void;
   return (
     <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.04)", background: i % 2 === 0 ? "transparent" : "rgba(255,255,255,0.01)" }}>
       <td style={{ padding: "11px 14px", fontSize: "13px", color: "#94a3b8" }}>{fmtD(bet.date)}</td>
@@ -1453,7 +1507,7 @@ function BetRow({ bet, i }) {
       <td style={{ padding: "11px 14px", fontFamily: "DM Mono,monospace", fontSize: "13px", color: "#f1f5f9" }}>{Number(bet.odds).toFixed(2)}</td>
       <td style={{ padding: "11px 14px", fontFamily: "DM Mono,monospace", fontSize: "13px", color: "#94a3b8" }}>{fmt(bet.stake)}</td>
       <td style={{ padding: "11px 14px" }}>
-        <span style={{ padding: "3px 9px", borderRadius: "6px", background: rc.badge, color: rc.cls, fontSize: "11px", fontWeight: "700", border: `1px solid ${rc.border}` }}>{bet.result}</span>
+        <span style={{ padding: "3px 9px", borderRadius: "6px", background: rc.badge, color: rc.cls, fontSize: "11px", fontWeight: "700", border: `1px solid ${rc.border}` }}>{matchResult || bet.result}</span>
       </td>
       <td style={{ padding: "11px 14px", fontFamily: "DM Mono,monospace", fontSize: "13px", fontWeight: "700", color: Number(bet.profitLoss) > 0 ? "#10b981" : Number(bet.profitLoss) < 0 ? "#ef4444" : "#6b7280" }}>{pl(bet.profitLoss)}</td>
       <td style={{ padding: "11px 14px", fontSize: "13px", color: "#818cf8", maxWidth: "200px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={bet.remark}>
@@ -1524,27 +1578,33 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
     }
   };
 
-  const filteredSorted = useMemo(() => {
-    const list = bets.filter((b) => {
-      const searchText = `${b.matchName || ""} ${b.tournament || ""}`.toLowerCase();
+  const matchSummaries = useMemo(() => buildMatchSummaries(bets), [bets]);
+  const matchSummaryMap = useMemo(() => Object.fromEntries(matchSummaries.map((m) => [m.key, m])), [matchSummaries]);
+
+  const filteredMatchSummaries = useMemo(() => {
+    const list = matchSummaries.filter((m) => {
+      const searchText = `${m.matchName || ""} ${m.tournament || ""}`.toLowerCase();
       if (filters.search && !searchText.includes(filters.search.toLowerCase())) return false;
-      if (filters.sport !== "all" && b.sport !== filters.sport) return false;
-      if (filters.tournament !== "all" && b.tournament !== filters.tournament) return false;
-      if (filters.result !== "all" && b.result !== filters.result) return false;
-      if (filters.betType !== "all" && (b.betType || b.type || "Back") !== filters.betType) return false;
-      if (filters.dateFrom && b.date < filters.dateFrom) return false;
-      if (filters.dateTo && b.date > filters.dateTo) return false;
-      if (filters.oddsMin && Number(b.odds) < parseFloat(filters.oddsMin)) return false;
-      if (filters.oddsMax && Number(b.odds) > parseFloat(filters.oddsMax)) return false;
-      if (filters.stakeMin && Number(b.stake) < parseFloat(filters.stakeMin)) return false;
-      if (filters.stakeMax && Number(b.stake) > parseFloat(filters.stakeMax)) return false;
+      if (filters.sport !== "all" && m.sport !== filters.sport) return false;
+      if (filters.tournament !== "all" && m.tournament !== filters.tournament) return false;
+      if (filters.result !== "all" && m.result !== filters.result) return false;
+      if (filters.betType !== "all" && !m.bets.some((b) => (b.betType || b.type || "Back") === filters.betType)) return false;
+      if (filters.dateFrom && m.date < filters.dateFrom) return false;
+      if (filters.dateTo && m.date > filters.dateTo) return false;
+      if (filters.oddsMin && !m.bets.some((b) => Number(b.odds) >= parseFloat(filters.oddsMin))) return false;
+      if (filters.oddsMax && !m.bets.some((b) => Number(b.odds) <= parseFloat(filters.oddsMax))) return false;
+      if (filters.stakeMin && m.totalStake < parseFloat(filters.stakeMin)) return false;
+      if (filters.stakeMax && m.totalStake > parseFloat(filters.stakeMax)) return false;
       return true;
     });
 
     list.sort((a, b) => {
       const getVal = (item) => {
-        if (filters.sortBy === "stake" || filters.sortBy === "odds" || filters.sortBy === "profitLoss") return Number(item[filters.sortBy] || 0);
-        return item[filters.sortBy] || "";
+        if (filters.sortBy === "stake") return Number(item.totalStake || 0);
+        if (filters.sortBy === "profitLoss") return Number(item.netPL || 0);
+        if (filters.sortBy === "odds") return Math.max(...item.bets.map((bet) => Number(bet.odds || 0)), 0);
+        if (filters.sortBy === "sport") return item.sport || "";
+        return item.date || "";
       };
       const va = getVal(a);
       const vb = getVal(b);
@@ -1553,8 +1613,9 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
     });
 
     return list;
-  }, [bets, filters]);
+  }, [matchSummaries, filters]);
 
+  const filteredSorted = useMemo(() => filteredMatchSummaries.flatMap((m) => m.bets), [filteredMatchSummaries]);
   const uniqueTournaments = useMemo(() => [...new Set(bets.map((b) => b.tournament))], [bets]);
   const isFiltered = Object.entries(filters).some(([k, v]) => k !== "sortBy" && k !== "sortDir" && v && v !== "all");
 
@@ -1604,11 +1665,11 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
               <h2 style={{ fontSize: "15px", fontWeight: "700", color: "#94a3b8" }}>
-                {isFiltered ? `${filteredSorted.length} of ${bets.length}` : filteredSorted.length} BETS
+                {isFiltered ? `${filteredMatchSummaries.length} of ${matchSummaries.length}` : filteredMatchSummaries.length} MATCHES
               </h2>
             </div>
             <div style={{ display: "flex", background: "rgba(255,255,255,0.03)", borderRadius: "8px", padding: "3px", border: "1px solid rgba(255,255,255,0.06)" }}>
-              {[["grid", <LayoutGrid size={13} />], ["table", <AlignJustify size={13} />]].map(([v, icon]) => (
+              {[ ["grid", <LayoutGrid size={13} />], ["table", <AlignJustify size={13} />] ].map(([v, icon]) => (
                 <button key={v} onClick={() => setView(v)} style={{ padding: "6px 10px", borderRadius: "6px", border: "none", cursor: "pointer", background: view === v ? "rgba(99,102,241,0.2)" : "transparent", color: view === v ? "#818cf8" : "#64748b", display: "flex", fontFamily: "inherit" }}>
                   {icon}
                 </button>
@@ -1616,28 +1677,18 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
             </div>
           </div>
 
-          {filteredSorted.length === 0 ? (
+          {filteredMatchSummaries.length === 0 ? (
             <div style={{ ...S.card, padding: "48px 20px", textAlign: "center" }}>
               <Target size={36} color="#334155" style={{ margin: "0 auto 12px" }} />
-              <p style={{ fontSize: "15px", fontWeight: "600", color: "#64748b" }}>{bets.length === 0 ? "No bets yet — add your first one." : "No bets match your filters"}</p>
+              <p style={{ fontSize: "15px", fontWeight: "600", color: "#64748b" }}>{matchSummaries.length === 0 ? "No bets yet — add your first one." : "No matches match your filters"}</p>
               {isFiltered && <button onClick={() => setFilters(DEFAULT_FILTERS)} style={{ marginTop: "12px", padding: "8px 18px", borderRadius: "8px", border: "1px solid rgba(99,102,241,0.3)", background: "rgba(99,102,241,0.1)", color: "#818cf8", cursor: "pointer", fontSize: "13px", fontWeight: "600", fontFamily: "inherit" }}>Clear filters</button>}
             </div>
           ) : view === "grid" ? (
-            (() => {
-              const matchGroups = {};
-              filteredSorted.forEach((b) => {
-                if (!matchGroups[b.matchName]) matchGroups[b.matchName] = [];
-                matchGroups[b.matchName].push(b);
-              });
-
-              return (
-                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(320px,1fr))", gap: "16px" }}>
-                  {Object.entries(matchGroups).map(([matchKey, matchBets]) => (
-                    <MatchCard key={matchKey} bets={matchBets} onUpdateBet={updateBet} onAddBet={addBet} onDeleteBet={deleteBet} />
-                  ))}
-                </div>
-              );
-            })()
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(320px,1fr))", gap: "16px" }}>
+              {filteredMatchSummaries.map((summary) => (
+                <MatchCard key={summary.key} bets={summary.bets} onUpdateBet={updateBet} onAddBet={addBet} onDeleteBet={deleteBet} />
+              ))}
+            </div>
           ) : (
             <div style={{ ...S.card, overflow: "auto" }}>
               <table style={{ width: "100%", borderCollapse: "collapse" }}>
@@ -1652,7 +1703,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
                 </thead>
                 <tbody>
                   {filteredSorted.map((b, i) => (
-                    <BetRow key={b.id} bet={b} i={i} />
+                    <BetRow key={b.id} bet={b} i={i} matchResult={matchSummaryMap[getMatchKey(b)]?.result} />
                   ))}
                 </tbody>
               </table>
