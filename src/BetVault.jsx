@@ -1,4 +1,3 @@
-
 import { useState, useMemo, useEffect } from "react";
 import {
   Plus,
@@ -773,7 +772,7 @@ function AddBetModal({ onAdd, onClose, tournaments, customSports, onAddSport, wa
                       </div>
                       <div style={{ fontSize: "10px", marginTop: "5px", display: "flex", gap: "10px" }}>
                         <span style={{ color: "#64748b" }}>Available: <span style={{ color: "#94a3b8", fontWeight: "600" }}>{fmt(walletBalance || 0)}</span></span>
-                        {pendingStake > 0 && <span style={{ color: "#f59e0b" }}>🔒 {fmt(pendingStake)} locked</span>}
+                        {pendingStake > 0 && <span style={{ color: "#f59e0b" }}>🔒 {fmt(pendingStake)} in pending bets</span>}
                       </div>
                     </div>
                   </div>
@@ -1534,7 +1533,7 @@ function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet, walletBalance, pe
               <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "6px", alignItems: "center" }}>
                 {[1, 2, 5, 10].map((pct) => (
                   <button key={pct} type="button"
-                    onClick={() => setNewBet({ ...newBet, stake: String(Math.max(1, Math.floor((Number(walletBalance || 0) * pct) / 100))) })}
+                    onClick={() => setNewBet((p) => ({ ...p, stake: String(Math.max(1, Math.floor((Number(walletBalance || 0) * pct) / 100))) }))}
                     style={{ padding: "4px 8px", borderRadius: "6px", border: "1px solid rgba(99,102,241,0.25)", background: "rgba(99,102,241,0.12)", color: "#818cf8", fontSize: "11px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" }}>
                     {pct}%
                   </button>
@@ -1544,14 +1543,14 @@ function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet, walletBalance, pe
                   placeholder="Custom %"
                   style={{ ...S.input, width: "80px", padding: "4px 8px", fontSize: "11px", height: "28px" }} />
                 <button type="button"
-                  onClick={() => { const p = parseFloat(customPct); if (p > 0) { setNewBet({ ...newBet, stake: String(Math.max(1, Math.floor((Number(walletBalance || 0) * p) / 100))) }); } }}
+                  onClick={() => { const p = parseFloat(customPct); if (p > 0) setNewBet((prev) => ({ ...prev, stake: String(Math.max(1, Math.floor((Number(walletBalance || 0) * p) / 100))) })); }}
                   style={{ padding: "4px 8px", borderRadius: "6px", border: "1px solid rgba(99,102,241,0.25)", background: "rgba(99,102,241,0.2)", color: "#818cf8", fontSize: "11px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit", height: "28px" }}>
                   Apply
                 </button>
               </div>
               <div style={{ fontSize: "10px", marginTop: "5px", display: "flex", gap: "10px" }}>
                 <span style={{ color: "#64748b" }}>Available: <span style={{ color: "#94a3b8", fontWeight: "600" }}>{fmt(walletBalance || 0)}</span></span>
-                {pendingStake > 0 && <span style={{ color: "#f59e0b" }}>🔒 {fmt(pendingStake)} locked</span>}
+                {pendingStake > 0 && <span style={{ color: "#f59e0b" }}>🔒 {fmt(pendingStake)} in pending bets</span>}
               </div>
             </div>
           </div>
@@ -1659,8 +1658,9 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
 
   const matchSummaries = useMemo(() => buildMatchSummaries(bets), [bets]);
   const matchSummaryMap = useMemo(() => Object.fromEntries(matchSummaries.map((m) => [m.key, m])), [matchSummaries]);
+  // pendingStake is INFORMATIONAL only — backend already deducted stake on bet placement
   const pendingStake = useMemo(() => bets.filter((b) => b.result === "Pending").reduce((sum, b) => sum + Number(b.stake || 0), 0), [bets]);
-  const availableBalance = Math.max(0, (user.walletBalance || 0) - pendingStake);
+  const availableBalance = user.walletBalance || 0; // backend is source of truth
 
   const filteredMatchSummaries = useMemo(() => {
     const list = matchSummaries.filter((m) => {
@@ -1715,7 +1715,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-            <button onClick={() => setShowWallet(true)} className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "6px", padding: "8px 14px", borderRadius: "9px", border: "1px solid rgba(255,255,255,0.07)", background: "rgba(255,255,255,0.03)", color: "#94a3b8", cursor: "pointer", fontSize: "13px", fontWeight: "600", fontFamily: "inherit", flexDirection: "column", lineHeight: "1.2" }}>
+            <button onClick={() => setShowWallet(true)} className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "6px", padding: "8px 14px", borderRadius: "9px", border: "1px solid rgba(255,255,255,0.07)", background: "rgba(255,255,255,0.03)", color: "#94a3b8", cursor: "pointer", fontSize: "13px", fontWeight: "600", fontFamily: "inherit", flexDirection: "column", lineHeight: "1.3" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                 <Wallet size={13} />
                 {fmt(availableBalance)}
