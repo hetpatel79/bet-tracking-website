@@ -508,7 +508,7 @@ function AuthPage({ onLogin }) {
   );
 }
 
-function AddBetModal({ onAdd, onClose, tournaments, customSports, onAddSport, walletBalance }) {
+function AddBetModal({ onAdd, onClose, tournaments, customSports, onAddSport, walletBalance, pendingStake }) {
   const [match, setMatch] = useState({ sport: "", tournament: "", teamA: "", teamB: "", matchNo: "", remark: "" });
   const [bets, setBets] = useState([{ type: "Back", selection: "", odds: "", stake: "", remark: "", learningRemark: "" }]);
   const [showAddTournament, setShowAddTournament] = useState(false);
@@ -526,26 +526,6 @@ function AddBetModal({ onAdd, onClose, tournaments, customSports, onAddSport, wa
   const removeBet = (i) => setBets((p) => p.filter((_, j) => j !== i));
 
   const teams = [match.teamA, match.teamB].filter(Boolean);
-
-  const [customPercent, setCustomPercent] = useState("");
-
-  const applyWalletPercentage = (i, percent) => {
-    const currentWallet = Number(walletBalance || 0);
-    const stake = Math.max(1, Math.floor((currentWallet * percent) / 100));
-    updateBet(i, "stake", String(stake));
-  };
-
-  const applyCustomPercent = (i) => {
-    const p = parseFloat(customPercent);
-    if (!p || p <= 0) return;
-    const currentWallet = Number(walletBalance || 0);
-    const stake = Math.max(1, Math.floor((currentWallet * p) / 100));
-    updateBet(i, "stake", String(stake));
-  };
-
-  const handleStakeInput = (i, value) => {
-    updateBet(i, "stake", value);
-  };
 
   const handleAddTournament = () => {
     if (newTournament && !tournaments.includes(newTournament)) {
@@ -772,45 +752,28 @@ function AddBetModal({ onAdd, onClose, tournaments, customSports, onAddSport, wa
 
                     <div style={{ gridColumn: "1 / -1" }}>
                       <label style={{ ...S.label, fontSize: "10px" }}>STAKE (₹)</label>
-                      <input
-                        type="number"
-                        min="1"
-                        value={bet.stake}
-                        onChange={(e) => handleStakeInput(i, e.target.value)}
-                        placeholder="1000"
-                        style={inputStyle}
-                      />
+                      <input type="number" min="1" value={bet.stake} onChange={(e) => updateBet(i, "stake", e.target.value)} placeholder="1000" style={inputStyle} />
                       <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "6px", alignItems: "center" }}>
-                        {[1, 2, 5, 10].map((percent) => (
-                          <button
-                            key={percent}
-                            type="button"
-                            onClick={() => applyWalletPercentage(i, percent)}
-                            style={{ padding: "4px 8px", borderRadius: "6px", border: "1px solid rgba(99,102,241,0.25)", background: "rgba(99,102,241,0.12)", color: "#818cf8", fontSize: "11px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" }}
-                          >
-                            {percent}%
+                        {[1, 2, 5, 10].map((pct) => (
+                          <button key={pct} type="button"
+                            onClick={() => updateBet(i, "stake", String(Math.max(1, Math.floor((Number(walletBalance || 0) * pct) / 100))))}
+                            style={{ padding: "4px 8px", borderRadius: "6px", border: "1px solid rgba(99,102,241,0.25)", background: "rgba(99,102,241,0.12)", color: "#818cf8", fontSize: "11px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" }}>
+                            {pct}%
                           </button>
                         ))}
-                        <input
-                          type="number"
-                          min="0.1"
-                          max="100"
-                          step="0.1"
-                          value={customPercent}
-                          onChange={(e) => setCustomPercent(e.target.value)}
+                        <input type="number" min="0.1" max="100" step="0.1"
                           placeholder="Custom %"
-                          style={{ ...S.input, width: "80px", padding: "4px 8px", fontSize: "11px", height: "28px" }}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => applyCustomPercent(i)}
-                          style={{ padding: "4px 8px", borderRadius: "6px", border: "1px solid rgba(99,102,241,0.25)", background: "rgba(99,102,241,0.2)", color: "#818cf8", fontSize: "11px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit", height: "28px" }}
-                        >
+                          id={`cust-${i}`}
+                          style={{ ...S.input, width: "80px", padding: "4px 8px", fontSize: "11px", height: "28px" }} />
+                        <button type="button"
+                          onClick={() => { const p = parseFloat(document.getElementById(`cust-${i}`)?.value); if (p > 0) updateBet(i, "stake", String(Math.max(1, Math.floor((Number(walletBalance || 0) * p) / 100)))); }}
+                          style={{ padding: "4px 8px", borderRadius: "6px", border: "1px solid rgba(99,102,241,0.25)", background: "rgba(99,102,241,0.2)", color: "#818cf8", fontSize: "11px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit", height: "28px" }}>
                           Apply
                         </button>
                       </div>
-                      <div style={{ fontSize: "10px", color: "#64748b", marginTop: "4px" }}>
-                        Current wallet: {fmt(walletBalance || 0)}
+                      <div style={{ fontSize: "10px", marginTop: "5px", display: "flex", gap: "10px" }}>
+                        <span style={{ color: "#64748b" }}>Available: <span style={{ color: "#94a3b8", fontWeight: "600" }}>{fmt(walletBalance || 0)}</span></span>
+                        {pendingStake > 0 && <span style={{ color: "#f59e0b" }}>🔒 {fmt(pendingStake)} locked</span>}
                       </div>
                     </div>
                   </div>
@@ -1188,10 +1151,10 @@ function FiltersBar({ bets, filters, onChange }) {
   );
 }
 
-function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet, walletBalance }) {
+function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet, walletBalance, pendingStake }) {
   const [showAddBet, setShowAddBet] = useState(false);
   const [newBet, setNewBet] = useState({ type: "Back", selection: "", odds: "", stake: "" });
-  const [customPercent, setCustomPercent] = useState("");
+  const [customPct, setCustomPct] = useState("");
   const [editLearning, setEditLearning] = useState(false);
   const [learningRemark, setLearningRemark] = useState(bets[0]?.learningRemark || "");
   const [editingBetId, setEditingBetId] = useState(null);
@@ -1569,46 +1532,26 @@ function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet, walletBalance }) 
               <label style={{ ...S.label, fontSize: "10px" }}>STAKE (₹)</label>
               <input type="number" min="1" value={newBet.stake} onChange={(e) => setNewBet({ ...newBet, stake: e.target.value })} placeholder="500" style={{ ...S.input, padding: "6px 8px", fontSize: "11px" }} />
               <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", marginTop: "6px", alignItems: "center" }}>
-                {[1, 2, 5, 10].map((percent) => (
-                  <button
-                    key={percent}
-                    type="button"
-                    onClick={() => {
-                      const currentWallet = Number(walletBalance || 0);
-                      const stake = Math.max(1, Math.floor((currentWallet * percent) / 100));
-                      setNewBet({ ...newBet, stake: String(stake) });
-                    }}
-                    style={{ padding: "4px 8px", borderRadius: "6px", border: "1px solid rgba(99,102,241,0.25)", background: "rgba(99,102,241,0.12)", color: "#818cf8", fontSize: "11px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" }}
-                  >
-                    {percent}%
+                {[1, 2, 5, 10].map((pct) => (
+                  <button key={pct} type="button"
+                    onClick={() => setNewBet({ ...newBet, stake: String(Math.max(1, Math.floor((Number(walletBalance || 0) * pct) / 100))) })}
+                    style={{ padding: "4px 8px", borderRadius: "6px", border: "1px solid rgba(99,102,241,0.25)", background: "rgba(99,102,241,0.12)", color: "#818cf8", fontSize: "11px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" }}>
+                    {pct}%
                   </button>
                 ))}
-                <input
-                  type="number"
-                  min="0.1"
-                  max="100"
-                  step="0.1"
-                  value={customPercent}
-                  onChange={(e) => setCustomPercent(e.target.value)}
+                <input type="number" min="0.1" max="100" step="0.1"
+                  value={customPct} onChange={(e) => setCustomPct(e.target.value)}
                   placeholder="Custom %"
-                  style={{ ...S.input, width: "80px", padding: "4px 8px", fontSize: "11px", height: "28px" }}
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    const p = parseFloat(customPercent);
-                    if (!p || p <= 0) return;
-                    const currentWallet = Number(walletBalance || 0);
-                    const stake = Math.max(1, Math.floor((currentWallet * p) / 100));
-                    setNewBet({ ...newBet, stake: String(stake) });
-                  }}
-                  style={{ padding: "4px 8px", borderRadius: "6px", border: "1px solid rgba(99,102,241,0.25)", background: "rgba(99,102,241,0.2)", color: "#818cf8", fontSize: "11px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit", height: "28px" }}
-                >
+                  style={{ ...S.input, width: "80px", padding: "4px 8px", fontSize: "11px", height: "28px" }} />
+                <button type="button"
+                  onClick={() => { const p = parseFloat(customPct); if (p > 0) { setNewBet({ ...newBet, stake: String(Math.max(1, Math.floor((Number(walletBalance || 0) * p) / 100))) }); } }}
+                  style={{ padding: "4px 8px", borderRadius: "6px", border: "1px solid rgba(99,102,241,0.25)", background: "rgba(99,102,241,0.2)", color: "#818cf8", fontSize: "11px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit", height: "28px" }}>
                   Apply
                 </button>
               </div>
-              <div style={{ fontSize: "10px", color: "#64748b", marginTop: "4px" }}>
-                Current wallet: {fmt(walletBalance || 0)}
+              <div style={{ fontSize: "10px", marginTop: "5px", display: "flex", gap: "10px" }}>
+                <span style={{ color: "#64748b" }}>Available: <span style={{ color: "#94a3b8", fontWeight: "600" }}>{fmt(walletBalance || 0)}</span></span>
+                {pendingStake > 0 && <span style={{ color: "#f59e0b" }}>🔒 {fmt(pendingStake)} locked</span>}
               </div>
             </div>
           </div>
@@ -1716,6 +1659,8 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
 
   const matchSummaries = useMemo(() => buildMatchSummaries(bets), [bets]);
   const matchSummaryMap = useMemo(() => Object.fromEntries(matchSummaries.map((m) => [m.key, m])), [matchSummaries]);
+  const pendingStake = useMemo(() => bets.filter((b) => b.result === "Pending").reduce((sum, b) => sum + Number(b.stake || 0), 0), [bets]);
+  const availableBalance = Math.max(0, (user.walletBalance || 0) - pendingStake);
 
   const filteredMatchSummaries = useMemo(() => {
     const list = matchSummaries.filter((m) => {
@@ -1770,9 +1715,16 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-            <button onClick={() => setShowWallet(true)} className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "6px", padding: "8px 14px", borderRadius: "9px", border: "1px solid rgba(255,255,255,0.07)", background: "rgba(255,255,255,0.03)", color: "#94a3b8", cursor: "pointer", fontSize: "13px", fontWeight: "600", fontFamily: "inherit" }}>
-              <Wallet size={13} />
-              {fmt(user.walletBalance)}
+            <button onClick={() => setShowWallet(true)} className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "6px", padding: "8px 14px", borderRadius: "9px", border: "1px solid rgba(255,255,255,0.07)", background: "rgba(255,255,255,0.03)", color: "#94a3b8", cursor: "pointer", fontSize: "13px", fontWeight: "600", fontFamily: "inherit", flexDirection: "column", lineHeight: "1.2" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                <Wallet size={13} />
+                {fmt(availableBalance)}
+              </div>
+              {pendingStake > 0 && (
+                <div style={{ fontSize: "10px", color: "#f59e0b", fontWeight: "600" }}>
+                  🔒 {fmt(pendingStake)} locked
+                </div>
+              )}
             </button>
 
             <button onClick={() => setShowAdd(true)} className="action-btn" style={{ ...S.btn, display: "flex", alignItems: "center", gap: "7px", background: "linear-gradient(135deg,#6366f1,#818cf8)", color: "#fff", boxShadow: "0 3px 14px rgba(99,102,241,0.35)", padding: "9px 16px" }}>
@@ -1822,7 +1774,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
           ) : view === "grid" ? (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(320px,1fr))", gap: "16px" }}>
               {filteredMatchSummaries.map((summary) => (
-                <MatchCard key={summary.key} bets={summary.bets} onUpdateBet={updateBet} onAddBet={addBet} onDeleteBet={deleteBet} walletBalance={user.walletBalance} />
+                <MatchCard key={summary.key} bets={summary.bets} onUpdateBet={updateBet} onAddBet={addBet} onDeleteBet={deleteBet} walletBalance={availableBalance} pendingStake={pendingStake} />
               ))}
             </div>
           ) : (
@@ -1855,7 +1807,8 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
           tournaments={uniqueTournaments}
           customSports={customSports}
           onAddSport={setCustomSports}
-          walletBalance={user.walletBalance}
+          walletBalance={availableBalance}
+          pendingStake={pendingStake}
         />
       )}
       {showWallet && <WalletModal balance={user.walletBalance} onDeposit={(a) => onUpdateUser({ walletBalance: user.walletBalance + a })} onWithdraw={(a) => onUpdateUser({ walletBalance: user.walletBalance - a })} onClose={() => setShowWallet(false)} />}
