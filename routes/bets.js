@@ -40,25 +40,37 @@ export const getBets = async (req, res) => {
 
 export const addBet = async (req, res) => {
   const userId = req.user.id;
-  const { sport, tournament, matchName, matchNo, odds, stake, date, matchRemark, bets } = req.body;
+  const { sport, tournament, matchName, matchNo, odds, stake, date, matchRemark, bets, isManual, profitLoss: manualPL, remark } = req.body;
 
   if (!sport || !tournament || !matchName || !matchNo) return res.status(400).json({ message: "Missing match fields" });
 
   const createBetRecord = async (bInfo) => {
+    const isManualBet = bInfo.isManual || false;
     const betType = bInfo.betType || bInfo.type || ""
     const selection = bInfo.selection || "";
     const remark = bInfo.remark || "";
     const learningRemark = bInfo.learningRemark || "";
-    const _odds = Number(bInfo.odds || odds);
-    const _stake = Number(bInfo.stake || stake);
+    const _odds = Number(bInfo.odds || odds || 0);
+    const _stake = Number(bInfo.stake || stake || 0);
     const betResult = bInfo.result || "Pending";
 
-    if (isNaN(_odds) || isNaN(_stake)) throw new Error("Invalid numeric fields");
-    if (_odds < 1) throw new Error("Odds must be at least 1");
-    if (_stake <= 0) throw new Error("Stake must be greater than 0");
-    if (!isValidResult(betResult)) throw new Error("Invalid result value");
+    if (!isManualBet) {
+      if (isNaN(_odds) || isNaN(_stake)) throw new Error("Invalid numeric fields");
+      if (_odds < 1) throw new Error("Odds must be at least 1");
+      if (_stake <= 0) throw new Error("Stake must be greater than 0");
+      if (!isValidResult(betResult)) throw new Error("Invalid result value");
+    }
 
-    const profitLoss = calcProfitLoss(betResult, _odds, _stake, betType);
+    let profitLoss;
+    let finalResult = betResult;
+    if (isManualBet) {
+      profitLoss = Number(bInfo.profitLoss || manualPL || 0);
+      if (profitLoss > 0) finalResult = "Win";
+      else if (profitLoss < 0) finalResult = "Loss";
+      else finalResult = "Void";
+    } else {
+      profitLoss = calcProfitLoss(betResult, _odds, _stake, betType);
+    }
 
     return db.prisma.bet.create({
       data: {
@@ -74,9 +86,10 @@ export const addBet = async (req, res) => {
         learningRemark,
         odds: _odds,
         stake: _stake,
-        result: betResult,
+        result: finalResult,
         profitLoss,
         date: date ? new Date(date) : new Date(),
+        isManual: isManualBet,
       },
     });
   };
@@ -153,19 +166,22 @@ export const updateBet = async (req, res) => {
   if (!existingBet || existingBet.userId !== userId) return res.status(404).json({ message: "Bet not found" });
 
   const updates = req.body;
+  const isManualBet = updates.isManual ?? existingBet.isManual;
   const updatedOdds = Number(updates.odds ?? existingBet.odds);
   const updatedStake = Number(updates.stake ?? existingBet.stake);
   const updatedResult = updates.result ?? existingBet.result;
   const updatedBetType = updates.betType ?? updates.type ?? existingBet.betType ?? "Back";
 
-  if (isNaN(updatedOdds) || isNaN(updatedStake)) return res.status(400).json({ message: "Invalid numeric fields" });
-  if (updatedOdds < 1) return res.status(400).json({ message: "Odds must be at least 1" });
-  if (updatedStake <= 0) return res.status(400).json({ message: "Stake must be greater than 0" });
-  if (!isValidResult(updatedResult)) return res.status(400).json({ message: "Invalid result value" });
+  if (!isManualBet) {
+    if (isNaN(updatedOdds) || isNaN(updatedStake)) return res.status(400).json({ message: "Invalid numeric fields" });
+    if (updatedOdds < 1) return res.status(400).json({ message: "Odds must be at least 1" });
+    if (updatedStake <= 0) return res.status(400).json({ message: "Stake must be greater than 0" });
+    if (!isValidResult(updatedResult)) return res.status(400).json({ message: "Invalid result value" });
+  }
 
   // ── Locked-balance check when keeping/changing a Pending bet ────────────
-  // Only applies if the updated result is still Pending
-  if (updatedResult === "Pending") {
+  // Only applies if the updated result is still Pending and not manual
+  if (updatedResult === "Pending" && !isManualBet) {
     const user = await db.prisma.user.findUnique({ where: { id: userId } });
     const allPendingBets = await db.prisma.bet.findMany({ where: { userId, result: "Pending" } });
 
@@ -193,7 +209,16 @@ export const updateBet = async (req, res) => {
   }
   // ────────────────────────────────────────────────────────────────────────
 
-  const newProfitLoss = calcProfitLoss(updatedResult, updatedOdds, updatedStake, updatedBetType);
+  let newProfitLoss;
+  let finalResult = updatedResult;
+  if (isManualBet) {
+    newProfitLoss = updates.profitLoss !== undefined ? Number(updates.profitLoss) : Number(existingBet.profitLoss);
+    if (newProfitLoss > 0) finalResult = "Win";
+    else if (newProfitLoss < 0) finalResult = "Loss";
+    else finalResult = "Void";
+  } else {
+    newProfitLoss = calcProfitLoss(updatedResult, updatedOdds, updatedStake, updatedBetType);
+  }
   const walletDelta = newProfitLoss - Number(existingBet.profitLoss || 0);
 
   const updatedBet = await db.prisma.bet.update({
@@ -210,9 +235,10 @@ export const updateBet = async (req, res) => {
       learningRemark: updates.learningRemark ?? existingBet.learningRemark,
       odds: updatedOdds,
       stake: updatedStake,
-      result: updatedResult,
+      result: finalResult,
       profitLoss: newProfitLoss,
       date: updates.date ? new Date(updates.date) : existingBet.date,
+      isManual: isManualBet,
     },
   });
 

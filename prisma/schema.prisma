@@ -37,6 +37,7 @@ model Bet {
   result         String   @default("Pending")
   profitLoss     Float    @default(0)
   date           DateTime
+  isManual       Boolean  @default(false)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 }

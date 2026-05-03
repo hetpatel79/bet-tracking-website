@@ -869,6 +869,173 @@ function AddBetModal({ onAdd, onClose, tournaments, onAddTournament, customSport
   );
 }
 
+function ManualBetModal({ onAdd, onClose, tournaments, onAddTournament, customSports, onAddSport }) {
+  const [form, setForm] = useState({
+    sport: "",
+    tournament: "",
+    matchName: "",
+    matchNo: "",
+    profitLoss: "",
+    remark: "",
+    date: "",
+  });
+  const [showAddTournament, setShowAddTournament] = useState(false);
+  const [showAddSportModal, setShowAddSportModal] = useState(false);
+  const [newTournament, setNewTournament] = useState("");
+  const [newSport, setNewSport] = useState({ name: "", emoji: "" });
+  const [err, setErr] = useState("");
+
+  const getAllSports = useMemo(() => ({ ...SPORT_ICONS, ...customSports }), [customSports]);
+  const sportsList = Object.keys(getAllSports);
+
+  const field = (k, v) => setForm((p) => ({ ...p, [k]: v }));
+
+  const handleAddTournament = () => {
+    if (newTournament && !tournaments.includes(newTournament)) {
+      const updated = [...tournaments, newTournament];
+      localStorage.setItem("customTournaments", JSON.stringify(updated));
+      onAddTournament(updated);
+      field("tournament", newTournament);
+      setNewTournament("");
+      setShowAddTournament(false);
+    }
+  };
+
+  const handleAddSport = () => {
+    if (newSport.name && newSport.emoji && !getAllSports[newSport.name]) {
+      const updated = { ...customSports, [newSport.name]: newSport.emoji };
+      localStorage.setItem("customSports", JSON.stringify(updated));
+      onAddSport(updated);
+      field("sport", newSport.name);
+      setNewSport({ name: "", emoji: "" });
+      setShowAddSportModal(false);
+    }
+  };
+
+  const handleSubmit = () => {
+    if (!form.sport || !form.tournament || !form.matchName || !form.matchNo || form.profitLoss === "") {
+      setErr("Fill all required fields.");
+      return;
+    }
+    if (isNaN(parseFloat(form.profitLoss))) {
+      setErr("Profit/Loss must be a valid number.");
+      return;
+    }
+
+    onAdd({
+      sport: form.sport,
+      tournament: form.tournament,
+      matchName: form.matchName,
+      matchNo: form.matchNo,
+      isManual: true,
+      profitLoss: parseFloat(form.profitLoss),
+      remark: form.remark,
+      date: form.date || new Date().toISOString().split('T')[0],
+    });
+    onClose();
+  };
+
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "20px" }}>
+      <div style={{ ...S.card, width: "100%", maxWidth: "500px", padding: "24px", position: "relative" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px" }}>
+          <h3 style={{ fontSize: "18px", fontWeight: "700", color: "#f8fafc" }}>Add Manual Bet</h3>
+          <button onClick={onClose} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", padding: "4px" }}>
+            <X size={18} />
+          </button>
+        </div>
+
+        {err && <div style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)", color: "#ef4444", padding: "8px 12px", borderRadius: "6px", marginBottom: "16px", fontSize: "13px" }}>{err}</div>}
+
+        <div style={{ display: "grid", gap: "16px" }}>
+          <div>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "#94a3b8", marginBottom: "4px" }}>Sport *</label>
+            <select value={form.sport} onChange={(e) => field("sport", e.target.value)} style={{ ...S.input, width: "100%" }}>
+              <option value="">Select Sport</option>
+              {sportsList.map((s) => (
+                <option key={s} value={s}>{getAllSports[s]} {s}</option>
+              ))}
+            </select>
+            <button onClick={() => setShowAddSportModal(true)} style={{ marginTop: "4px", background: "none", border: "none", color: "#6366f1", fontSize: "11px", cursor: "pointer" }}>+ Add Sport</button>
+          </div>
+
+          <div>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "#94a3b8", marginBottom: "4px" }}>Tournament *</label>
+            <select value={form.tournament} onChange={(e) => field("tournament", e.target.value)} style={{ ...S.input, width: "100%" }}>
+              <option value="">Select Tournament</option>
+              {tournaments.map((t) => (
+                <option key={t} value={t}>{t}</option>
+              ))}
+            </select>
+            <button onClick={() => setShowAddTournament(true)} style={{ marginTop: "4px", background: "none", border: "none", color: "#6366f1", fontSize: "11px", cursor: "pointer" }}>+ Add Tournament</button>
+          </div>
+
+          <div>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "#94a3b8", marginBottom: "4px" }}>Match Name *</label>
+            <input type="text" value={form.matchName} onChange={(e) => field("matchName", e.target.value)} style={S.input} placeholder="e.g. India vs Australia" />
+          </div>
+
+          <div>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "#94a3b8", marginBottom: "4px" }}>Match Number *</label>
+            <input type="text" value={form.matchNo} onChange={(e) => field("matchNo", e.target.value)} style={S.input} placeholder="e.g. Match 1" />
+          </div>
+
+          <div>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "#94a3b8", marginBottom: "4px" }}>Profit/Loss (₹) *</label>
+            <input type="number" value={form.profitLoss} onChange={(e) => field("profitLoss", e.target.value)} style={S.input} placeholder="e.g. 500 or -200" />
+          </div>
+
+          <div>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "#94a3b8", marginBottom: "4px" }}>Date</label>
+            <input type="date" value={form.date} onChange={(e) => field("date", e.target.value)} style={S.input} />
+          </div>
+
+          <div>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "#94a3b8", marginBottom: "4px" }}>Notes</label>
+            <textarea value={form.remark} onChange={(e) => field("remark", e.target.value)} style={{ ...S.input, minHeight: "60px", resize: "vertical" }} placeholder="Optional notes..." />
+          </div>
+        </div>
+
+        <div style={{ display: "flex", gap: "8px", marginTop: "24px" }}>
+          <button onClick={handleSubmit} style={{ flex: 1, padding: "10px", borderRadius: "8px", border: "none", background: "linear-gradient(135deg,#6366f1,#818cf8)", color: "#fff", fontSize: "14px", fontWeight: "600", cursor: "pointer" }}>
+            Add Manual Bet
+          </button>
+          <button onClick={onClose} style={{ flex: 1, padding: "10px", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.1)", background: "transparent", color: "#64748b", fontSize: "14px", fontWeight: "600", cursor: "pointer" }}>
+            Cancel
+          </button>
+        </div>
+
+        {showAddTournament && (
+          <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1100, padding: "20px" }}>
+            <div style={{ ...S.card, width: "100%", maxWidth: "300px", padding: "20px" }}>
+              <h4 style={{ fontSize: "16px", fontWeight: "700", color: "#f8fafc", marginBottom: "12px" }}>Add Tournament</h4>
+              <input type="text" value={newTournament} onChange={(e) => setNewTournament(e.target.value)} style={S.input} placeholder="Tournament name" />
+              <div style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
+                <button onClick={handleAddTournament} style={{ flex: 1, padding: "8px", borderRadius: "6px", border: "none", background: "#6366f1", color: "#fff", fontSize: "12px", fontWeight: "600", cursor: "pointer" }}>Add</button>
+                <button onClick={() => setShowAddTournament(false)} style={{ flex: 1, padding: "8px", borderRadius: "6px", border: "1px solid rgba(255,255,255,0.1)", background: "transparent", color: "#64748b", fontSize: "12px", fontWeight: "600", cursor: "pointer" }}>Cancel</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {showAddSportModal && (
+          <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1100, padding: "20px" }}>
+            <div style={{ ...S.card, width: "100%", maxWidth: "300px", padding: "20px" }}>
+              <h4 style={{ fontSize: "16px", fontWeight: "700", color: "#f8fafc", marginBottom: "12px" }}>Add Sport</h4>
+              <input type="text" value={newSport.name} onChange={(e) => setNewSport((p) => ({ ...p, name: e.target.value }))} style={S.input} placeholder="Sport name" />
+              <input type="text" value={newSport.emoji} onChange={(e) => setNewSport((p) => ({ ...p, emoji: e.target.value }))} style={S.input} placeholder="Emoji" />
+              <div style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
+                <button onClick={handleAddSport} style={{ flex: 1, padding: "8px", borderRadius: "6px", border: "none", background: "#6366f1", color: "#fff", fontSize: "12px", fontWeight: "600", cursor: "pointer" }}>Add</button>
+                <button onClick={() => setShowAddSportModal(false)} style={{ flex: 1, padding: "8px", borderRadius: "6px", border: "1px solid rgba(255,255,255,0.1)", background: "transparent", color: "#64748b", fontSize: "12px", fontWeight: "600", cursor: "pointer" }}>Cancel</button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function WalletModal({ balance, lockedAmount, onDeposit, onWithdraw, onClose }) {
   const [tab, setTab] = useState("deposit");
   const [amt, setAmt] = useState("");
@@ -1669,6 +1836,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
   const [view, setView] = useState("grid");
   const [showAdd, setShowAdd] = useState(false);
   const [showWallet, setShowWallet] = useState(false);
+  const [showManualBetModal, setShowManualBetModal] = useState(false);
   const [loading, setLoading] = useState(false);
   const [customSports, setCustomSports] = useState(JSON.parse(localStorage.getItem("customSports") || "{}"));
   const [customTournaments, setCustomTournaments] = useState(JSON.parse(localStorage.getItem("customTournaments") || "[]"));
@@ -1859,12 +2027,17 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
                 {isFiltered ? `${filteredMatchSummaries.length} of ${matchSummaries.length}` : filteredMatchSummaries.length} MATCHES
               </h2>
             </div>
-            <div style={{ display: "flex", background: "rgba(255,255,255,0.03)", borderRadius: "8px", padding: "3px", border: "1px solid rgba(255,255,255,0.06)" }}>
-              {[ ["grid", <LayoutGrid size={13} />], ["table", <AlignJustify size={13} />] ].map(([v, icon]) => (
-                <button key={v} onClick={() => setView(v)} style={{ padding: "6px 10px", borderRadius: "6px", border: "none", cursor: "pointer", background: view === v ? "rgba(99,102,241,0.2)" : "transparent", color: view === v ? "#818cf8" : "#64748b", display: "flex", fontFamily: "inherit" }}>
-                  {icon}
-                </button>
-              ))}
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <button onClick={() => setShowManualBetModal(true)} style={{ padding: "6px 12px", borderRadius: "6px", border: "1px solid rgba(99,102,241,0.3)", background: "rgba(99,102,241,0.1)", color: "#818cf8", fontSize: "12px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" }}>
+                + Manual Bet
+              </button>
+              <div style={{ display: "flex", background: "rgba(255,255,255,0.03)", borderRadius: "8px", padding: "3px", border: "1px solid rgba(255,255,255,0.06)" }}>
+                {[ ["grid", <LayoutGrid size={13} />], ["table", <AlignJustify size={13} />] ].map(([v, icon]) => (
+                  <button key={v} onClick={() => setView(v)} style={{ padding: "6px 10px", borderRadius: "6px", border: "none", cursor: "pointer", background: view === v ? "rgba(99,102,241,0.2)" : "transparent", color: view === v ? "#818cf8" : "#64748b", display: "flex", fontFamily: "inherit" }}>
+                    {icon}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -1917,6 +2090,16 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
         />
       )}
       {showWallet && <WalletModal balance={user.walletBalance} lockedAmount={lockedAmount} onDeposit={handleDeposit} onWithdraw={handleWithdraw} onClose={() => setShowWallet(false)} />}
+      {showManualBetModal && (
+        <ManualBetModal
+          onAdd={addBet}
+          onClose={() => setShowManualBetModal(false)}
+          tournaments={[...new Set([...uniqueTournaments, ...customTournaments])]}
+          onAddTournament={(updated) => { setCustomTournaments(updated); localStorage.setItem("customTournaments", JSON.stringify(updated)); }}
+          customSports={customSports}
+          onAddSport={setCustomSports}
+        />
+      )}
       {loading && <div style={{ position: "fixed", right: 20, bottom: 20, background: "rgba(0,0,0,0.7)", color: "#fff", padding: "8px 12px", borderRadius: 8 }}>Saving...</div>}
     </div>
   );
