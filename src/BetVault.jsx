@@ -1366,7 +1366,7 @@ function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet, availableBalance,
   const [editBetData, setEditBetData] = useState({});
   const [editingMatch, setEditingMatch] = useState(false);
   const [matchEditData, setMatchEditData] = useState({ sport: "", tournament: "", matchName: "", matchNo: "", matchRemark: "" });
-
+const isManualMatch = bets.some((b) => b.isManual);
   if (!bets || bets.length === 0) return null;
 
   const bet0 = bets[0];
@@ -1686,16 +1686,43 @@ function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet, availableBalance,
         ))}
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px", marginBottom: "12px", padding: "10px 12px", background: "rgba(99,102,241,0.08)", borderRadius: "8px" }}>
-        <div>
-          <p style={{ fontSize: "10px", color: "#475569", marginBottom: "2px" }}>Total Stake</p>
-          <p style={{ fontSize: "13px", fontWeight: "700", color: "#94a3b8", fontFamily: "DM Mono" }}>{fmt(totalStake)}</p>
-        </div>
-        <div>
-          <p style={{ fontSize: "10px", color: "#475569", marginBottom: "2px" }}>Match P/L</p>
-          <p style={{ fontSize: "13px", fontWeight: "700", color: netPL > 0 ? "#10b981" : netPL < 0 ? "#ef4444" : "#6b7280", fontFamily: "DM Mono" }}>{pl(netPL)}</p>
-        </div>
+<div style={{
+  display: "grid",
+  gridTemplateColumns: isManualMatch ? "1fr" : "1fr 1fr",
+  gap: "12px",
+  marginBottom: "12px",
+  padding: "10px 12px",
+  background: "rgba(99,102,241,0.08)",
+  borderRadius: "8px"
+}}>
+  {isManualMatch ? (
+    <div>
+      <p style={{ fontSize: "10px", color: "#818cf8", marginBottom: "2px", fontWeight: "700" }}>
+        📌 Manual Entry
+      </p>
+      <p style={{
+        fontSize: "16px",
+        fontWeight: "800",
+        color: netPL > 0 ? "#10b981" : netPL < 0 ? "#ef4444" : "#6b7280",
+        fontFamily: "DM Mono"
+      }}>
+        {netPL >= 0 ? "Profit " : "Loss "}
+        {pl(netPL)}
+      </p>
+    </div>
+  ) : (
+    <>
+      <div>
+        <p style={{ fontSize: "10px", color: "#475569", marginBottom: "2px" }}>Total Stake</p>
+        <p style={{ fontSize: "13px", fontWeight: "700", color: "#94a3b8", fontFamily: "DM Mono" }}>{fmt(totalStake)}</p>
       </div>
+      <div>
+        <p style={{ fontSize: "10px", color: "#475569", marginBottom: "2px" }}>Match P/L</p>
+        <p style={{ fontSize: "13px", fontWeight: "700", color: netPL > 0 ? "#10b981" : netPL < 0 ? "#ef4444" : "#6b7280", fontFamily: "DM Mono" }}>{pl(netPL)}</p>
+      </div>
+    </>
+  )}
+</div>
 
       <div style={{ display: "flex", gap: "8px", marginBottom: "12px", flexWrap: "wrap" }}>
         {teams.map((team) => (
@@ -1804,29 +1831,144 @@ function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet, availableBalance,
 function BetRow({ bet, i, matchResult }) {
   const rc = RC[matchResult || bet.result] || RC.Void;
   return (
-    <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.04)", background: i % 2 === 0 ? "transparent" : "rgba(255,255,255,0.01)" }}>
-      <td style={{ padding: "11px 14px", fontSize: "13px", color: "#94a3b8" }}>{fmtD(bet.date)}</td>
-      <td style={{ padding: "11px 14px" }}>
-        <span style={{ fontSize: "14px", marginRight: "6px" }}>{SPORT_ICONS[bet.sport] || "🎯"}</span>
-        <span style={{ fontSize: "13px", color: "#e2e8f0" }}>{bet.sport}</span>
-      </td>
-      <td style={{ padding: "11px 14px", fontSize: "13px", color: "#94a3b8", maxWidth: "160px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{bet.matchName}</td>
-      <td style={{ padding: "11px 14px", fontSize: "13px", color: "#94a3b8" }}>{bet.tournament}</td>
-      <td style={{ padding: "11px 14px", fontSize: "13px", color: "#94a3b8" }}>{bet.betType || bet.type || "Back"}</td>
-      <td style={{ padding: "11px 14px", fontSize: "13px", color: "#94a3b8" }}>{bet.selection || "N/A"}</td>
-      <td style={{ padding: "11px 14px", fontFamily: "DM Mono,monospace", fontSize: "13px", color: "#f1f5f9" }}>{Number(bet.odds).toFixed(2)}</td>
-      <td style={{ padding: "11px 14px", fontFamily: "DM Mono,monospace", fontSize: "13px", color: "#94a3b8" }}>{fmt(bet.stake)}</td>
-      <td style={{ padding: "11px 14px" }}>
-        <span style={{ padding: "3px 9px", borderRadius: "6px", background: rc.badge, color: rc.cls, fontSize: "11px", fontWeight: "700", border: `1px solid ${rc.border}` }}>{matchResult || bet.result}</span>
-      </td>
-      <td style={{ padding: "11px 14px", fontFamily: "DM Mono,monospace", fontSize: "13px", fontWeight: "700", color: Number(bet.profitLoss) > 0 ? "#10b981" : Number(bet.profitLoss) < 0 ? "#ef4444" : "#6b7280" }}>{pl(bet.profitLoss)}</td>
-      <td style={{ padding: "11px 14px", fontSize: "13px", color: "#818cf8", maxWidth: "200px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={bet.remark}>
-        {bet.remark ? `📝 ${bet.remark}` : "—"}
-      </td>
-      <td style={{ padding: "11px 14px", fontSize: "13px", color: "#10b981", maxWidth: "200px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={bet.learningRemark}>
-        {bet.learningRemark ? `💡 ${bet.learningRemark}` : "—"}
-      </td>
-    </tr>
+   <tr
+  style={{
+    borderBottom: "1px solid rgba(255,255,255,0.04)",
+    background: i % 2 === 0 ? "transparent" : "rgba(255,255,255,0.01)",
+  }}
+>
+  <td style={{ padding: "11px 14px", fontSize: "13px", color: "#94a3b8" }}>
+    {fmtD(bet.date)}
+  </td>
+
+  <td style={{ padding: "11px 14px" }}>
+    <span style={{ fontSize: "14px", marginRight: "6px" }}>
+      {SPORT_ICONS[bet.sport] || "🎯"}
+    </span>
+    <span style={{ fontSize: "13px", color: "#e2e8f0" }}>
+      {bet.sport}
+    </span>
+  </td>
+
+  <td
+    style={{
+      padding: "11px 14px",
+      fontSize: "13px",
+      color: "#94a3b8",
+      maxWidth: "160px",
+      overflow: "hidden",
+      textOverflow: "ellipsis",
+      whiteSpace: "nowrap",
+    }}
+  >
+    {bet.matchName}
+  </td>
+
+  <td style={{ padding: "11px 14px", fontSize: "13px", color: "#94a3b8" }}>
+    {bet.tournament}
+  </td>
+
+  {/* TYPE */}
+  <td style={{ padding: "11px 14px", fontSize: "13px", color: "#94a3b8" }}>
+    {bet.isManual ? "Manual" : bet.betType || bet.type || "Back"}
+  </td>
+
+  {/* SELECTION */}
+  <td style={{ padding: "11px 14px", fontSize: "13px", color: "#94a3b8" }}>
+    {bet.isManual ? "Manual Entry" : bet.selection || "N/A"}
+  </td>
+
+  {/* ODDS */}
+  <td
+    style={{
+      padding: "11px 14px",
+      fontFamily: "DM Mono,monospace",
+      fontSize: "13px",
+      color: "#f1f5f9",
+    }}
+  >
+    {bet.isManual ? "—" : Number(bet.odds || 0).toFixed(2)}
+  </td>
+
+  {/* STAKE */}
+  <td
+    style={{
+      padding: "11px 14px",
+      fontFamily: "DM Mono,monospace",
+      fontSize: "13px",
+      color: "#94a3b8",
+    }}
+  >
+    {bet.isManual ? "—" : fmt(bet.stake)}
+  </td>
+
+  {/* RESULT */}
+  <td style={{ padding: "11px 14px" }}>
+    <span
+      style={{
+        padding: "3px 9px",
+        borderRadius: "6px",
+        background: rc.badge,
+        color: rc.cls,
+        fontSize: "11px",
+        fontWeight: "700",
+        border: `1px solid ${rc.border}`,
+      }}
+    >
+      {matchResult || bet.result}
+    </span>
+  </td>
+
+  {/* P/L */}
+  <td
+    style={{
+      padding: "11px 14px",
+      fontFamily: "DM Mono,monospace",
+      fontSize: "13px",
+      fontWeight: "700",
+      color:
+        Number(bet.profitLoss) > 0
+          ? "#10b981"
+          : Number(bet.profitLoss) < 0
+          ? "#ef4444"
+          : "#6b7280",
+    }}
+  >
+    {pl(bet.profitLoss)}
+  </td>
+
+  {/* REMARK */}
+  <td
+    style={{
+      padding: "11px 14px",
+      fontSize: "13px",
+      color: "#818cf8",
+      maxWidth: "200px",
+      overflow: "hidden",
+      textOverflow: "ellipsis",
+      whiteSpace: "nowrap",
+    }}
+    title={bet.remark}
+  >
+    {bet.remark ? `📝 ${bet.remark}` : "—"}
+  </td>
+
+  {/* LEARNING */}
+  <td
+    style={{
+      padding: "11px 14px",
+      fontSize: "13px",
+      color: "#10b981",
+      maxWidth: "200px",
+      overflow: "hidden",
+      textOverflow: "ellipsis",
+      whiteSpace: "nowrap",
+    }}
+    title={bet.learningRemark}
+  >
+    {bet.learningRemark ? `💡 ${bet.learningRemark}` : "—"}
+  </td>
+</tr>
   );
 }
 
