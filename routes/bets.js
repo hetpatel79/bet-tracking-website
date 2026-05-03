@@ -42,7 +42,22 @@ export const addBet = async (req, res) => {
   const userId = req.user.id;
   const { sport, tournament, matchName, matchNo, odds, stake, date, matchRemark, bets, isManual, profitLoss: manualPL, remark } = req.body;
 
-  if (!sport || !tournament || !matchName || !matchNo) return res.status(400).json({ message: "Missing match fields" });
+  // For manual bets, matchNo and tournament can be optional
+  if (!sport || !matchName) {
+    return res.status(400).json({ 
+      message: "Missing match fields", 
+      received: req.body,
+      required: ["sport", "matchName"]
+    });
+  }
+
+  // If it's not a manual bet or doesn't have bets array, also require tournament and matchNo
+  if (!isManual && (!tournament || !matchNo)) {
+    return res.status(400).json({ 
+      message: "Missing match fields - tournament and matchNo required for non-manual bets", 
+      received: req.body 
+    });
+  }
 
   const createBetRecord = async (bInfo) => {
     const isManualBet = bInfo.isManual || false;
@@ -76,9 +91,9 @@ export const addBet = async (req, res) => {
       data: {
         userId,
         sport,
-        tournament,
+        tournament: tournament || "Manual",
         matchName,
-        matchNo,
+        matchNo: matchNo || "Manual",
         matchRemark: matchRemark || "",
         betType,
         selection,
@@ -137,7 +152,13 @@ export const addBet = async (req, res) => {
     if (bets && Array.isArray(bets)) {
       createdBets = await Promise.all(bets.map(createBetRecord));
     } else {
-      if (!odds || !stake) return res.status(400).json({ message: "Missing bet fields" });
+      // For manual bets, odds/stake are optional. For regular bets, they are required.
+      if (!isManual && (!odds || !stake)) {
+        return res.status(400).json({ 
+          message: "Missing bet fields - odds and stake required for non-manual bets",
+          received: req.body
+        });
+      }
       const singleBet = await createBetRecord(req.body);
       createdBets = [singleBet];
     }
@@ -153,9 +174,17 @@ export const addBet = async (req, res) => {
   } catch (error) {
     const clientErrors = ["Invalid numeric fields", "Invalid result value", "Odds must be at least 1", "Stake must be greater than 0"];
     if (clientErrors.includes(error.message)) {
-      return res.status(400).json({ message: error.message });
+      return res.status(400).json({ 
+        message: error.message,
+        received: req.body
+      });
     }
-    res.status(500).json({ message: "Failed to add bet", error: error.message });
+    console.error("Add bet error:", error);
+    res.status(500).json({ 
+      message: "Failed to add bet", 
+      error: error.message,
+      received: req.body
+    });
   }
 };
 
