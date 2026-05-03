@@ -7,6 +7,7 @@ import { getBets, addBet, updateBet, deleteBet, getStats } from "./routes/bets.j
 import { getMe, updateWallet } from "./routes/users.js";
 
 dotenv.config();
+
 const app = express();
 const PORT = process.env.PORT || 4000;
 
@@ -17,20 +18,28 @@ const allowedOrigins = [
   "http://localhost:3000",
 ];
 
-const corsOptions = {
-  origin: (origin, callback) => {
-    if (!origin) return callback(null, true);
-    if (allowedOrigins.includes(origin)) return callback(null, true);
-    return callback(new Error("Not allowed by CORS"));
-  },
-  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization"],
-};
+app.use(
+  cors({
+    origin: function (origin, callback) {
+      if (!origin) return callback(null, true);
 
-app.use(cors(corsOptions));
-app.options("*", cors(corsOptions));
+      if (allowedOrigins.includes(origin)) {
+        return callback(null, true);
+      }
+
+      return callback(null, false);
+    },
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+    credentials: false,
+  })
+);
 
 app.use(express.json());
+
+app.get("/", (req, res) => {
+  res.send("BetVault backend is running");
+});
 
 // Routes
 app.post("/api/auth/login", login);
@@ -45,8 +54,6 @@ app.get("/api/bets/stats", authMiddleware, getStats);
 app.put("/api/bets/:betId", authMiddleware, updateBet);
 app.delete("/api/bets/:betId", authMiddleware, deleteBet);
 
-app.get("/", (req,res)=>res.send("BetVault backend is running"));
-
 app.listen(PORT, () => {
-  console.log(`Server running on http://localhost:${PORT}`);
+  console.log(`Server running on port ${PORT}`);
 });
