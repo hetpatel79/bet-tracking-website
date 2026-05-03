@@ -1149,7 +1149,7 @@ function StatsCards({ bets, statsFilters, onStatsFilterChange }) {
   const totalStake = filtered.reduce((sum, m) => sum + Number(m.totalStake || 0), 0);
   const winRate = total - pending > 0 ? Math.round((win / (total - pending)) * 100) : 0;
   const settledStake = filtered.filter((m) => m.result !== "Pending").reduce((sum, m) => sum + Number(m.totalStake || 0), 0);
-  const roi = settledStake > 0 ? ((netPL / settledStake) * 100).toFixed(1) : "0";
+ // const roi = settledStake > 0 ? ((netPL / settledStake) * 100).toFixed(1) : "0";
 
   const tournaments = [...new Set(matchSummaries.map((m) => m.tournament))];
   const hasActiveFilter = Object.values(statsFilters).some((v) => v && v !== "all");
@@ -1157,7 +1157,7 @@ function StatsCards({ bets, statsFilters, onStatsFilterChange }) {
   const cards = [
     { icon: <Activity size={16} />, label: "Total P/L", val: pl(netPL), sub: `${total} total matches`, col: netPL >= 0 ? "#10b981" : "#ef4444" },
     { icon: <Flame size={16} />, label: "Win Rate", val: `${winRate}%`, sub: `${win}W • ${loss}L • ${pending} Pending`, col: "#f59e0b" },
-    { icon: <BarChart2 size={16} />, label: "ROI", val: `${roi}%`, sub: `Total stake: ${fmt(totalStake)}`, col: Number(roi) >= 0 ? "#10b981" : "#ef4444" },
+
   ];
 
   return (
