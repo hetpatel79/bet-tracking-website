@@ -10,21 +10,25 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 4000;
 
-// ✅ FIXED CORS
-app.use(cors({
-  origin: [
-    "https://bet-tracking-website.netlify.app",
-    "https://69c940ded24c920008fadda3--bet-tracking-website.netlify.app",
-    "http://localhost:5173"
-  ],
+const allowedOrigins = [
+  "https://bet-tracking-website.netlify.app",
+  "https://69c940ded24c920008fadda3--bet-tracking-website.netlify.app",
+  "http://localhost:5173",
+  "http://localhost:3000",
+];
+
+const corsOptions = {
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.includes(origin)) return callback(null, true);
+    return callback(new Error("Not allowed by CORS"));
+  },
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization"]
-}));
+  allowedHeaders: ["Content-Type", "Authorization"],
+};
 
-app.options("*", cors());
-
-// ✅ VERY IMPORTANT (preflight fix)
-
+app.use(cors(corsOptions));
+app.options("*", cors(corsOptions));
 
 app.use(express.json());
 
