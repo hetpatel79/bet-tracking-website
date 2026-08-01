@@ -1043,30 +1043,39 @@ function TradingCalculatorModal({ onClose }) {
   const [exitOdds, setExitOdds] = useState("");
   const [investment, setInvestment] = useState("");
   const [desiredProfit, setDesiredProfit] = useState("");
+  const [marginPct, setMarginPct] = useState("");
 
   const B = parseFloat(backOdds);
   const L = parseFloat(exitOdds);
   const S_ = parseFloat(investment);
   const P_ = parseFloat(desiredProfit);
+  const M_ = marginPct === "" ? 0 : parseFloat(marginPct);
 
   const validOdds = Number.isFinite(B) && Number.isFinite(L) && L > 0 && B > 0;
+  const validMargin = Number.isFinite(M_) && M_ >= 0 && M_ < 100;
 
   let result = null;
+  let rawResult = null;
   let error = "";
 
   if (backOdds !== "" && exitOdds !== "" && !validOdds) {
     error = "Back Odds and Exit Odds must both be greater than 0";
-  } else if (mode === "profit" && validOdds && investment !== "") {
+  } else if (marginPct !== "" && !validMargin) {
+    error = "Platform margin must be between 0 and 100";
+  } else if (mode === "profit" && validOdds && validMargin && investment !== "") {
     if (Number.isFinite(S_) && S_ > 0) {
-      result = S_ * ((B - L) / L);
+      rawResult = S_ * ((B - L) / L);
+      // Platform margin is the platform's cut, applied only to positive (winning) trades
+      result = rawResult > 0 ? rawResult * (1 - M_ / 100) : rawResult;
     } else {
       error = "Enter a valid investment amount";
     }
-  } else if (mode === "investment" && validOdds && desiredProfit !== "") {
+  } else if (mode === "investment" && validOdds && validMargin && desiredProfit !== "") {
     if (B <= L) {
       error = "Back Odds must be greater than Exit Odds to solve for a positive profit target";
     } else if (Number.isFinite(P_) && P_ > 0) {
-      result = (P_ * L) / (B - L);
+      // Solve S such that net profit (after margin) equals desired profit P_
+      result = (P_ * L) / ((B - L) * (1 - M_ / 100));
     } else {
       error = "Enter a valid desired profit amount";
     }
@@ -1077,6 +1086,7 @@ function TradingCalculatorModal({ onClose }) {
     setExitOdds("");
     setInvestment("");
     setDesiredProfit("");
+    setMarginPct("");
   };
 
   return (
@@ -1105,6 +1115,10 @@ function TradingCalculatorModal({ onClose }) {
               <label style={S.label}>EXIT ODDS (L)</label>
               <input type="number" step="0.01" min="0" value={exitOdds} onChange={(e) => setExitOdds(e.target.value)} placeholder="e.g. 1.30" style={S.input} />
             </div>
+          </div>
+          <div>
+            <label style={S.label}>PLATFORM MARGIN % (optional)</label>
+            <input type="number" step="0.01" min="0" max="99" value={marginPct} onChange={(e) => setMarginPct(e.target.value)} placeholder="e.g. 0.55 — leave blank for theoretical value" style={S.input} />
           </div>
         </div>
 
@@ -1158,6 +1172,11 @@ function TradingCalculatorModal({ onClose }) {
             <p style={{ fontSize: "26px", fontWeight: "800", color: result === null ? "#475569" : result >= 0 ? "#10b981" : "#ef4444", fontFamily: "DM Mono,monospace", letterSpacing: "-1px" }}>
               {result === null ? "—" : fmt(result)}
             </p>
+            {mode === "profit" && rawResult !== null && M_ > 0 && (
+              <p style={{ fontSize: "11px", color: "#64748b", marginTop: "6px" }}>
+                Theoretical (no margin): {fmt(rawResult)}
+              </p>
+            )}
           </div>
 
           <button onClick={reset} className="nav-btn" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", padding: "9px", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.07)", background: "rgba(255,255,255,0.03)", color: "#94a3b8", cursor: "pointer", fontSize: "12px", fontWeight: "600", fontFamily: "inherit" }}>
