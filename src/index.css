@@ -1,4 +1,22 @@
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; padding: 0; min-height: 100%; background: #FFFFFF; color: #1B1710; font-family: 'Inter', system-ui, -apple-system, sans-serif; color-scheme: light; }
 button, input, select { font: inherit; }
-input[type="date"], input[type="date"]::-webkit-calendar-picker-indicator { color-scheme: light; }
+
+input[type="date"] {
+  color-scheme: light;
+  color: #1B1710;
+}
+input[type="date"]::-webkit-datetime-edit,
+input[type="date"]::-webkit-datetime-edit-fields-wrapper,
+input[type="date"]::-webkit-datetime-edit-text,
+input[type="date"]::-webkit-datetime-edit-month-field,
+input[type="date"]::-webkit-datetime-edit-day-field,
+input[type="date"]::-webkit-datetime-edit-year-field {
+  color: #1B1710 !important;
+  opacity: 1;
+}
+input[type="date"]::-webkit-calendar-picker-indicator {
+  filter: invert(0.55) sepia(1) saturate(4) hue-rotate(2deg);
+  cursor: pointer;
+  opacity: 0.85;
+}
