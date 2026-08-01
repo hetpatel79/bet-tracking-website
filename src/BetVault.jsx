@@ -1075,6 +1075,7 @@ function TradingCalculatorModal({ onClose }) {
       error = "Back Odds must be greater than Exit Odds to solve for a positive profit target";
     } else if (Number.isFinite(P_) && P_ > 0) {
       // Solve S such that net profit (after margin) equals desired profit P_
+      rawResult = (P_ * L) / (B - L);
       result = (P_ * L) / ((B - L) * (1 - M_ / 100));
     } else {
       error = "Enter a valid desired profit amount";
@@ -1172,9 +1173,9 @@ function TradingCalculatorModal({ onClose }) {
             <p style={{ fontSize: "26px", fontWeight: "800", color: result === null ? "#A69C87" : result >= 0 ? "#1F7A4D" : "#9B2C2C", fontFamily: "DM Mono,monospace", letterSpacing: "-1px" }}>
               {result === null ? "—" : fmt(result)}
             </p>
-            {mode === "profit" && rawResult !== null && M_ > 0 && (
+            {rawResult !== null && M_ > 0 && (
               <p style={{ fontSize: "11px", color: "#8A8270", marginTop: "6px" }}>
-                Theoretical (no margin): {fmt(rawResult)}
+                Without platform margin: {fmt(rawResult)}
               </p>
             )}
           </div>
