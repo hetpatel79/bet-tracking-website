@@ -23,6 +23,8 @@ import {
   UserCircle2,
   Flame,
   Calculator,
+  LogIn,
+  UserPlus,
 } from "lucide-react";
 
 const SPORT_ICONS = {
@@ -475,18 +477,35 @@ function AuthPage({ onLogin }) {
               disabled={loading}
               style={{
                 ...S.btn,
-                padding: "12px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: "8px",
+                padding: "13px",
                 background: "linear-gradient(135deg,#B8860B,#D4AF37)",
                 color: "#1B1710",
                 boxShadow: "0 4px 20px rgba(184,134,11,0.4)",
                 fontSize: "15px",
+                fontWeight: "700",
                 width: "100%",
                 marginTop: "4px",
                 opacity: loading ? 0.7 : 1,
                 cursor: loading ? "not-allowed" : "pointer",
               }}
             >
-              {loading ? "..." : mode === "login" ? "Sign In →" : "Create Account →"}
+              {loading ? (
+                "Please wait..."
+              ) : mode === "login" ? (
+                <>
+                  <LogIn size={16} />
+                  Sign In
+                </>
+              ) : (
+                <>
+                  <UserPlus size={16} />
+                  Create Account
+                </>
+              )}
             </button>
 
             {mode === "login" && (
@@ -2305,6 +2324,13 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
               Paper Trading
             </button>
 
+            <button onClick={() => setShowManualBetModal(true)} className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "7px", padding: "9px 14px", borderRadius: "10px", border: "1px solid rgba(184,134,11,0.35)", background: "rgba(184,134,11,0.08)", color: "#B8860B", cursor: "pointer", fontSize: "13px", fontWeight: "700", fontFamily: "inherit" }}>
+              <Plus size={14} />
+              Add Profit/Loss
+            </button>
+
+            <div style={{ width: "1px", height: "26px", background: "rgba(27,23,16,0.1)" }} />
+
             <div style={{ display: "flex", alignItems: "center", gap: "9px", padding: "6px 12px 6px 6px", borderRadius: "10px", border: "1px solid rgba(27,23,16,0.08)", background: "#FFFFFF" }}>
               <div style={{ width: "28px", height: "28px", borderRadius: "8px", background: "rgba(184,134,11,0.18)", display: "flex", alignItems: "center", justifyContent: "center", color: "#B8860B", flexShrink: 0 }}>
                 <UserCircle2 size={15} />
@@ -2330,10 +2356,6 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
               </h2>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <button onClick={() => setShowManualBetModal(true)} className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "6px", padding: "8px 14px", borderRadius: "10px", border: "1px solid rgba(184,134,11,0.35)", background: "rgba(184,134,11,0.08)", color: "#B8860B", fontSize: "12px", fontWeight: "700", cursor: "pointer", fontFamily: "inherit" }}>
-                <Plus size={13} />
-                Add Profit/Loss
-              </button>
               <div style={{ display: "flex", background: "#FFFFFF", borderRadius: "10px", padding: "3px", border: "1px solid rgba(27,23,16,0.08)" }}>
                 {[ ["grid", <LayoutGrid size={13} />], ["table", <AlignJustify size={13} />] ].map(([v, icon]) => (
                   <button key={v} onClick={() => setView(v)} style={{ padding: "6px 10px", borderRadius: "7px", border: "none", cursor: "pointer", background: view === v ? "rgba(184,134,11,0.18)" : "transparent", color: view === v ? "#B8860B" : "#A69C87", display: "flex", fontFamily: "inherit" }}>
