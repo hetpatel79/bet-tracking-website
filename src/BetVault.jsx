@@ -2285,32 +2285,32 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
             </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-            <button onClick={() => setShowWallet(true)} className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "6px", padding: "8px 14px", borderRadius: "9px", border: "1px solid rgba(27,23,16,0.07)", background: "rgba(27,23,16,0.03)", color: "#6B6252", cursor: "pointer", fontSize: "13px", fontWeight: "600", fontFamily: "inherit" }}>
-              <Wallet size={13} />
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.1 }}>
-                <span style={{ fontSize: "11px", color: "#8A8270" }}>Available</span>
-                <span>{fmt(availableBalance)}</span>
+          <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+            <button onClick={() => setShowWallet(true)} className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "7px", padding: "9px 14px", borderRadius: "10px", border: "1px solid rgba(27,23,16,0.08)", background: "#FFFFFF", color: "#6B6252", cursor: "pointer", fontSize: "13px", fontWeight: "600", fontFamily: "inherit" }}>
+              <Wallet size={14} />
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.15 }}>
+                <span style={{ fontSize: "10px", color: "#A69C87", fontWeight: "600" }}>Available</span>
+                <span style={{ fontFamily: "DM Mono,monospace", fontSize: "13px" }}>{fmt(availableBalance)}</span>
               </div>
             </button>
 
-            <button onClick={() => setShowCalculator(true)} className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "6px", padding: "8px 14px", borderRadius: "9px", border: "1px solid rgba(27,23,16,0.07)", background: "rgba(27,23,16,0.03)", color: "#6B6252", cursor: "pointer", fontSize: "13px", fontWeight: "600", fontFamily: "inherit" }}>
-              <Calculator size={13} />
+            <button onClick={() => setShowCalculator(true)} className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "7px", padding: "9px 14px", borderRadius: "10px", border: "1px solid rgba(27,23,16,0.08)", background: "#FFFFFF", color: "#6B6252", cursor: "pointer", fontSize: "13px", fontWeight: "600", fontFamily: "inherit" }}>
+              <Calculator size={14} />
               Calculator
             </button>
 
-            <button onClick={() => setShowAdd(true)} className="action-btn" style={{ ...S.btn, display: "flex", alignItems: "center", gap: "7px", background: "linear-gradient(135deg,#B8860B,#D4AF37)", color: "#1B1710", boxShadow: "0 3px 14px rgba(184,134,11,0.35)", padding: "9px 16px" }}>
-              <Plus size={14} />
-              Add Bet
+            <button onClick={() => setShowAdd(true)} className="action-btn" style={{ display: "flex", alignItems: "center", gap: "8px", padding: "9px 18px", borderRadius: "10px", border: "none", cursor: "pointer", fontSize: "13px", fontWeight: "700", fontFamily: "inherit", background: "linear-gradient(135deg,#B8860B,#D4AF37)", color: "#1B1710", boxShadow: "0 3px 14px rgba(184,134,11,0.35)" }}>
+              <Plus size={15} />
+              Paper Trading
             </button>
 
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", padding: "6px 12px", borderRadius: "9px", border: "1px solid rgba(27,23,16,0.07)", background: "rgba(27,23,16,0.03)" }}>
-              <div style={{ width: "26px", height: "26px", borderRadius: "7px", background: "rgba(184,134,11,0.25)", display: "flex", alignItems: "center", justifyContent: "center", color: "#D4AF37" }}>
-                <UserCircle2 size={14} />
+            <div style={{ display: "flex", alignItems: "center", gap: "9px", padding: "6px 12px 6px 6px", borderRadius: "10px", border: "1px solid rgba(27,23,16,0.08)", background: "#FFFFFF" }}>
+              <div style={{ width: "28px", height: "28px", borderRadius: "8px", background: "rgba(184,134,11,0.18)", display: "flex", alignItems: "center", justifyContent: "center", color: "#B8860B", flexShrink: 0 }}>
+                <UserCircle2 size={15} />
               </div>
-              <span style={{ fontSize: "13px", fontWeight: "600", color: "#6B6252" }}>{user.username}</span>
-              <button onClick={onLogout} className="nav-btn" style={{ background: "none", border: "none", cursor: "pointer", color: "#A69C87", display: "flex", padding: "2px" }}>
-                <LogOut size={13} />
+              <span style={{ fontSize: "13px", fontWeight: "600", color: "#4A4234" }}>{user.username}</span>
+              <button onClick={onLogout} className="nav-btn" style={{ background: "none", border: "none", cursor: "pointer", color: "#A69C87", display: "flex", padding: "2px", marginLeft: "2px" }}>
+                <LogOut size={14} />
               </button>
             </div>
           </div>
@@ -2322,19 +2322,20 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
         <FiltersBar bets={bets} filters={filters} onChange={setFilters} />
 
         <div>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px", flexWrap: "wrap", gap: "10px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <h2 style={{ fontSize: "15px", fontWeight: "700", color: "#6B6252" }}>
+              <h2 style={{ fontSize: "15px", fontWeight: "700", color: "#4A4234" }}>
                 {isFiltered ? `${filteredMatchSummaries.length} of ${matchSummaries.length}` : filteredMatchSummaries.length} MATCHES
               </h2>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <button onClick={() => setShowManualBetModal(true)} style={{ padding: "6px 12px", borderRadius: "6px", border: "1px solid rgba(184,134,11,0.3)", background: "rgba(184,134,11,0.1)", color: "#D4AF37", fontSize: "12px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" }}>
-                + Manual Bet
+              <button onClick={() => setShowManualBetModal(true)} className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "6px", padding: "8px 14px", borderRadius: "10px", border: "1px solid rgba(184,134,11,0.35)", background: "rgba(184,134,11,0.08)", color: "#B8860B", fontSize: "12px", fontWeight: "700", cursor: "pointer", fontFamily: "inherit" }}>
+                <Plus size={13} />
+                Manual Bet
               </button>
-              <div style={{ display: "flex", background: "rgba(27,23,16,0.03)", borderRadius: "8px", padding: "3px", border: "1px solid rgba(27,23,16,0.06)" }}>
+              <div style={{ display: "flex", background: "#FFFFFF", borderRadius: "10px", padding: "3px", border: "1px solid rgba(27,23,16,0.08)" }}>
                 {[ ["grid", <LayoutGrid size={13} />], ["table", <AlignJustify size={13} />] ].map(([v, icon]) => (
-                  <button key={v} onClick={() => setView(v)} style={{ padding: "6px 10px", borderRadius: "6px", border: "none", cursor: "pointer", background: view === v ? "rgba(184,134,11,0.2)" : "transparent", color: view === v ? "#D4AF37" : "#8A8270", display: "flex", fontFamily: "inherit" }}>
+                  <button key={v} onClick={() => setView(v)} style={{ padding: "6px 10px", borderRadius: "7px", border: "none", cursor: "pointer", background: view === v ? "rgba(184,134,11,0.18)" : "transparent", color: view === v ? "#B8860B" : "#A69C87", display: "flex", fontFamily: "inherit" }}>
                     {icon}
                   </button>
                 ))}
