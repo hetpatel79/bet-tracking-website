@@ -1049,13 +1049,13 @@ function TradingCalculatorModal({ onClose }) {
   const S_ = parseFloat(investment);
   const P_ = parseFloat(desiredProfit);
 
-  const validOdds = Number.isFinite(B) && Number.isFinite(L) && L > 0 && B > L;
+  const validOdds = Number.isFinite(B) && Number.isFinite(L) && L > 0 && B > 0;
 
   let result = null;
   let error = "";
 
   if (backOdds !== "" && exitOdds !== "" && !validOdds) {
-    error = "Back Odds must be greater than Exit Odds, and Exit Odds must be greater than 0";
+    error = "Back Odds and Exit Odds must both be greater than 0";
   } else if (mode === "profit" && validOdds && investment !== "") {
     if (Number.isFinite(S_) && S_ > 0) {
       result = S_ * ((B - L) / L);
@@ -1063,7 +1063,9 @@ function TradingCalculatorModal({ onClose }) {
       error = "Enter a valid investment amount";
     }
   } else if (mode === "investment" && validOdds && desiredProfit !== "") {
-    if (Number.isFinite(P_) && P_ > 0) {
+    if (B <= L) {
+      error = "Back Odds must be greater than Exit Odds to solve for a positive profit target";
+    } else if (Number.isFinite(P_) && P_ > 0) {
       result = (P_ * L) / (B - L);
     } else {
       error = "Enter a valid desired profit amount";
