@@ -940,7 +940,7 @@ function ManualBetModal({ onAdd, onClose, tournaments, onAddTournament, customSp
     <div style={{ position: "fixed", inset: 0, background: "rgba(27, 20, 10, 0.55)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "20px" }}>
       <div style={{ ...S.card, width: "100%", maxWidth: "500px", padding: "24px", position: "relative" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px" }}>
-          <h3 style={{ fontSize: "18px", fontWeight: "700", color: "#1B1710" }}>Add Manual Bet</h3>
+          <h3 style={{ fontSize: "18px", fontWeight: "700", color: "#1B1710" }}>Add Profit or Loss Manually</h3>
           <button onClick={onClose} style={{ background: "none", border: "none", color: "#8A8270", cursor: "pointer", padding: "4px" }}>
             <X size={18} />
           </button>
@@ -999,7 +999,7 @@ function ManualBetModal({ onAdd, onClose, tournaments, onAddTournament, customSp
 
         <div style={{ display: "flex", gap: "8px", marginTop: "24px" }}>
           <button onClick={handleSubmit} style={{ flex: 1, padding: "10px", borderRadius: "8px", border: "none", background: "linear-gradient(135deg,#B8860B,#D4AF37)", color: "#1B1710", fontSize: "14px", fontWeight: "600", cursor: "pointer" }}>
-            Add Manual Bet
+            Add Profit or Loss Manually
           </button>
           <button onClick={onClose} style={{ flex: 1, padding: "10px", borderRadius: "8px", border: "1px solid rgba(27,23,16,0.1)", background: "transparent", color: "#8A8270", fontSize: "14px", fontWeight: "600", cursor: "pointer" }}>
             Cancel
@@ -2332,7 +2332,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
               <button onClick={() => setShowManualBetModal(true)} className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "6px", padding: "8px 14px", borderRadius: "10px", border: "1px solid rgba(184,134,11,0.35)", background: "rgba(184,134,11,0.08)", color: "#B8860B", fontSize: "12px", fontWeight: "700", cursor: "pointer", fontFamily: "inherit" }}>
                 <Plus size={13} />
-                Manual Bet
+                Add Profit/Loss
               </button>
               <div style={{ display: "flex", background: "#FFFFFF", borderRadius: "10px", padding: "3px", border: "1px solid rgba(27,23,16,0.08)" }}>
                 {[ ["grid", <LayoutGrid size={13} />], ["table", <AlignJustify size={13} />] ].map(([v, icon]) => (
