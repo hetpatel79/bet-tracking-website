@@ -22,6 +22,7 @@ import {
   Minus,
   UserCircle2,
   Flame,
+  Calculator,
 } from "lucide-react";
 
 const SPORT_ICONS = {
@@ -1036,6 +1037,137 @@ function ManualBetModal({ onAdd, onClose, tournaments, onAddTournament, customSp
   );
 }
 
+function TradingCalculatorModal({ onClose }) {
+  const [mode, setMode] = useState("profit"); // "profit" | "investment"
+  const [backOdds, setBackOdds] = useState("");
+  const [exitOdds, setExitOdds] = useState("");
+  const [investment, setInvestment] = useState("");
+  const [desiredProfit, setDesiredProfit] = useState("");
+
+  const B = parseFloat(backOdds);
+  const L = parseFloat(exitOdds);
+  const S_ = parseFloat(investment);
+  const P_ = parseFloat(desiredProfit);
+
+  const validOdds = Number.isFinite(B) && Number.isFinite(L) && L > 0 && B > L;
+
+  let result = null;
+  let error = "";
+
+  if (backOdds !== "" && exitOdds !== "" && !validOdds) {
+    error = "Back Odds must be greater than Exit Odds, and Exit Odds must be greater than 0";
+  } else if (mode === "profit" && validOdds && investment !== "") {
+    if (Number.isFinite(S_) && S_ > 0) {
+      result = S_ * ((B - L) / L);
+    } else {
+      error = "Enter a valid investment amount";
+    }
+  } else if (mode === "investment" && validOdds && desiredProfit !== "") {
+    if (Number.isFinite(P_) && P_ > 0) {
+      result = (P_ * L) / (B - L);
+    } else {
+      error = "Enter a valid desired profit amount";
+    }
+  }
+
+  const reset = () => {
+    setBackOdds("");
+    setExitOdds("");
+    setInvestment("");
+    setDesiredProfit("");
+  };
+
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "20px" }}>
+      <div style={{ ...S.card, width: "100%", maxWidth: "420px", padding: "28px", boxShadow: "0 30px 60px rgba(0,0,0,0.6)" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "6px" }}>
+          <h2 style={{ fontSize: "17px", fontWeight: "800", color: "#f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}>
+            <Calculator size={17} />
+            Trading Calculator
+          </h2>
+          <button onClick={onClose} style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: "8px", padding: "7px", cursor: "pointer", color: "#94a3b8", display: "flex" }}>
+            <X size={15} />
+          </button>
+        </div>
+        <p style={{ fontSize: "11px", color: "#64748b", marginBottom: "18px" }}>
+          Not saved — this closes when you close the calculator.
+        </p>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginBottom: "16px" }}>
+          <div style={{ display: "flex", gap: "10px" }}>
+            <div style={{ flex: 1 }}>
+              <label style={S.label}>BACK ODDS (B)</label>
+              <input type="number" step="0.01" min="0" value={backOdds} onChange={(e) => setBackOdds(e.target.value)} placeholder="e.g. 2.26" style={S.input} />
+            </div>
+            <div style={{ flex: 1 }}>
+              <label style={S.label}>EXIT ODDS (L)</label>
+              <input type="number" step="0.01" min="0" value={exitOdds} onChange={(e) => setExitOdds(e.target.value)} placeholder="e.g. 1.30" style={S.input} />
+            </div>
+          </div>
+        </div>
+
+        <div style={{ display: "flex", gap: "8px", margin: "0 0 18px" }}>
+          {[
+            { key: "profit", label: "Calculate Profit" },
+            { key: "investment", label: "Calculate Investment" },
+          ].map((m) => (
+            <button
+              key={m.key}
+              onClick={() => setMode(m.key)}
+              style={{
+                flex: 1,
+                padding: "9px",
+                borderRadius: "8px",
+                border: "1px solid",
+                cursor: "pointer",
+                fontSize: "12px",
+                fontWeight: "700",
+                fontFamily: "inherit",
+                transition: "all 0.2s",
+                background: mode === m.key ? "rgba(99,102,241,0.15)" : "rgba(255,255,255,0.03)",
+                color: mode === m.key ? "#818cf8" : "#64748b",
+                borderColor: mode === m.key ? "rgba(99,102,241,0.3)" : "rgba(255,255,255,0.06)",
+              }}
+            >
+              {m.label}
+            </button>
+          ))}
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+          {mode === "profit" ? (
+            <div>
+              <label style={S.label}>INVESTMENT (₹)</label>
+              <input type="number" min="0" value={investment} onChange={(e) => setInvestment(e.target.value)} placeholder="e.g. 1000" style={S.input} />
+            </div>
+          ) : (
+            <div>
+              <label style={S.label}>DESIRED PROFIT (₹)</label>
+              <input type="number" min="0" value={desiredProfit} onChange={(e) => setDesiredProfit(e.target.value)} placeholder="e.g. 500" style={S.input} />
+            </div>
+          )}
+
+          {error && <p style={{ fontSize: "12px", color: "#f87171" }}>{error}</p>}
+
+          <div style={{ marginTop: "4px", padding: "16px", borderRadius: "10px", border: "1px solid rgba(255,255,255,0.06)", background: "rgba(255,255,255,0.03)", textAlign: "center" }}>
+            <p style={{ fontSize: "11px", color: "#475569", marginBottom: "4px", fontWeight: "700", letterSpacing: "1px" }}>
+              {mode === "profit" ? "GUARANTEED PROFIT" : "REQUIRED INVESTMENT"}
+            </p>
+            <p style={{ fontSize: "26px", fontWeight: "800", color: result === null ? "#475569" : result >= 0 ? "#10b981" : "#ef4444", fontFamily: "DM Mono,monospace", letterSpacing: "-1px" }}>
+              {result === null ? "—" : fmt(result)}
+            </p>
+          </div>
+
+          <button onClick={reset} className="nav-btn" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", padding: "9px", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.07)", background: "rgba(255,255,255,0.03)", color: "#94a3b8", cursor: "pointer", fontSize: "12px", fontWeight: "600", fontFamily: "inherit" }}>
+            <RotateCcw size={12} />
+            Reset
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function WalletModal({ balance, lockedAmount, onDeposit, onWithdraw, onClose }) {
   const [tab, setTab] = useState("deposit");
   const [amt, setAmt] = useState("");
@@ -1978,6 +2110,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
   const [view, setView] = useState("grid");
   const [showAdd, setShowAdd] = useState(false);
   const [showWallet, setShowWallet] = useState(false);
+  const [showCalculator, setShowCalculator] = useState(false);
   const [showManualBetModal, setShowManualBetModal] = useState(false);
   const [loading, setLoading] = useState(false);
   const [customSports, setCustomSports] = useState(JSON.parse(localStorage.getItem("customSports") || "{}"));
@@ -2140,6 +2273,11 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
               </div>
             </button>
 
+            <button onClick={() => setShowCalculator(true)} className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "6px", padding: "8px 14px", borderRadius: "9px", border: "1px solid rgba(255,255,255,0.07)", background: "rgba(255,255,255,0.03)", color: "#94a3b8", cursor: "pointer", fontSize: "13px", fontWeight: "600", fontFamily: "inherit" }}>
+              <Calculator size={13} />
+              Calculator
+            </button>
+
             <button onClick={() => setShowAdd(true)} className="action-btn" style={{ ...S.btn, display: "flex", alignItems: "center", gap: "7px", background: "linear-gradient(135deg,#6366f1,#818cf8)", color: "#fff", boxShadow: "0 3px 14px rgba(99,102,241,0.35)", padding: "9px 16px" }}>
               <Plus size={14} />
               Add Bet
@@ -2232,6 +2370,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
         />
       )}
       {showWallet && <WalletModal balance={user.walletBalance} lockedAmount={lockedAmount} onDeposit={handleDeposit} onWithdraw={handleWithdraw} onClose={() => setShowWallet(false)} />}
+      {showCalculator && <TradingCalculatorModal onClose={() => setShowCalculator(false)} />}
       {showManualBetModal && (
         <ManualBetModal
           onAdd={addBet}
