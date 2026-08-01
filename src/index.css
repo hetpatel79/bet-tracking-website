@@ -1,3 +1,3 @@
 * { box-sizing: border-box; }
-html, body, #root { margin: 0; padding: 0; min-height: 100%; background: #070b14; color: #f1f5f9; font-family: 'DM Sans', sans-serif; }
+html, body, #root { margin: 0; padding: 0; min-height: 100%; background: #FFFFFF; color: #1B1710; font-family: 'Inter', system-ui, -apple-system, sans-serif; }
 button, input, select { font: inherit; }

@@ -52,49 +52,49 @@ const pl = (n) => `${Number(n) > 0 ? "+" : ""}${fmt(Number(n || 0))}`;
 
 const RC = {
   Win: {
-    cls: "#10b981",
-    bg: "rgba(16,185,129,0.08)",
-    border: "rgba(16,185,129,0.25)",
-    badge: "rgba(16,185,129,0.15)",
-    lbdr: "#10b981",
+    cls: "#1F7A4D",
+    bg: "rgba(31,122,77,0.08)",
+    border: "rgba(31,122,77,0.25)",
+    badge: "rgba(31,122,77,0.15)",
+    lbdr: "#1F7A4D",
   },
   Loss: {
-    cls: "#ef4444",
-    bg: "rgba(239,68,68,0.08)",
-    border: "rgba(239,68,68,0.25)",
-    badge: "rgba(239,68,68,0.15)",
-    lbdr: "#ef4444",
+    cls: "#9B2C2C",
+    bg: "rgba(155,44,44,0.08)",
+    border: "rgba(155,44,44,0.25)",
+    badge: "rgba(155,44,44,0.15)",
+    lbdr: "#9B2C2C",
   },
   Void: {
-    cls: "#6b7280",
-    bg: "rgba(107,114,128,0.06)",
-    border: "rgba(107,114,128,0.2)",
-    badge: "rgba(107,114,128,0.12)",
-    lbdr: "#6b7280",
+    cls: "#8A8270",
+    bg: "rgba(138,130,112,0.06)",
+    border: "rgba(138,130,112,0.2)",
+    badge: "rgba(138,130,112,0.12)",
+    lbdr: "#8A8270",
   },
   Pending: {
-    cls: "#f59e0b",
-    bg: "rgba(245,158,11,0.08)",
-    border: "rgba(245,158,11,0.25)",
-    badge: "rgba(245,158,11,0.15)",
-    lbdr: "#f59e0b",
+    cls: "#B5720E",
+    bg: "rgba(181,114,14,0.08)",
+    border: "rgba(181,114,14,0.25)",
+    badge: "rgba(181,114,14,0.15)",
+    lbdr: "#B5720E",
   },
 };
 
 const S = {
   card: {
-    background: "linear-gradient(120deg, #0a0f16, #101622)",
-    border: "1px solid rgba(58, 184, 129, 0.3)",
+    background: "linear-gradient(120deg, #FFFFFF, #FFFCF3)",
+    border: "1px solid rgba(184, 134, 11, 0.28)",
     borderRadius: "14px",
-    boxShadow: "0 20px 40px rgba(0, 0, 0, 0.55)",
+    boxShadow: "0 20px 40px rgba(120, 90, 20, 0.12)",
   },
   input: {
     width: "100%",
     padding: "10px 14px",
-    background: "rgba(16, 23, 34, 0.95)",
-    border: "1px solid rgba(95, 108, 189, 0.42)",
+    background: "rgba(250, 247, 240, 0.92)",
+    border: "1px solid rgba(184, 134, 11, 0.35)",
     borderRadius: "9px",
-    color: "#d8def5",
+    color: "#1B1710",
     fontSize: "14px",
     outline: "none",
     boxSizing: "border-box",
@@ -104,7 +104,7 @@ const S = {
   label: {
     fontSize: "11px",
     fontWeight: "700",
-    color: "#8f9fc7",
+    color: "#8A7F63",
     letterSpacing: "0.8px",
     marginBottom: "6px",
     display: "block",
@@ -112,14 +112,14 @@ const S = {
   btn: {
     padding: "10px 18px",
     borderRadius: "8px",
-    border: "1px solid rgba(72, 86, 145, 0.50)",
+    border: "1px solid rgba(27, 23, 16, 0.14)",
     cursor: "pointer",
     fontSize: "14px",
     fontWeight: "700",
     transition: "all 0.2s ease",
     fontFamily: "inherit",
-    background: "rgba(32, 45, 76, 0.85)",
-    color: "#d8def5",
+    background: "rgba(184, 134, 11, 0.08)",
+    color: "#1B1710",
   },
 };
 
@@ -253,35 +253,35 @@ function AuthPage({ onLogin }) {
     <div
       style={{
         minHeight: "100vh",
-        background: "#080b14",
+        background: "#FFFFFF",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        fontFamily: "'DM Sans', system-ui, -apple-system, 'Segoe UI Emoji', sans-serif",
+        fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI Emoji', sans-serif",
         position: "relative",
         overflow: "hidden",
       }}
     >
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Mono:wght@400;500&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap');
         *{box-sizing:border-box;margin:0;padding:0;}
-        input::placeholder{color:#475569;}
+        input::placeholder{color:#A69C87;}
         input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;}
         ::-webkit-scrollbar{width:6px;height:6px;}
         ::-webkit-scrollbar-track{background:transparent;}
-        ::-webkit-scrollbar-thumb{background:rgba(99,102,241,0.3);border-radius:3px;}
-        .bet-card:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,0,0,0.4)!important;}
+        ::-webkit-scrollbar-thumb{background:rgba(184,134,11,0.3);border-radius:3px;}
+        .bet-card:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(120, 90, 20, 0.10)!important;}
         .bet-card{transition:all 0.2s ease;}
         .stat-card{transition:all 0.2s ease;}
-        .stat-card:hover{border-color:rgba(99,102,241,0.35)!important;}
-        .fil-tag:hover{background:rgba(99,102,241,0.2)!important;}
-        .nav-btn:hover{background:rgba(255,255,255,0.06)!important;}
+        .stat-card:hover{border-color:rgba(184,134,11,0.35)!important;}
+        .fil-tag:hover{background:rgba(184,134,11,0.2)!important;}
+        .nav-btn:hover{background:rgba(27,23,16,0.06)!important;}
         .action-btn:hover{opacity:0.85!important;}
         input[type=date]::-webkit-calendar-picker-indicator{filter:invert(0.5);}
-        select{background-color:#1a1a2e!important;color:#ffffff!important;appearance:none!important;}
-        select:focus{border-color:rgba(99,102,241,0.8)!important;outline:none!important;}
-        select option{background:#1a1a2e;color:#ffffff;padding:10px 12px;font-size:14px;font-weight:500;}
-        select option:checked{background:rgba(99,102,241,0.7)!important;color:#ffffff!important;font-weight:600!important;}
+        select{background-color:#FFFDF6!important;color:#1B1710!important;appearance:none!important;}
+        select:focus{border-color:rgba(184,134,11,0.8)!important;outline:none!important;}
+        select option{background:#FFFDF6;color:#1B1710;padding:10px 12px;font-size:14px;font-weight:500;}
+        select option:checked{background:rgba(184,134,11,0.7)!important;color:#1B1710!important;font-weight:600!important;}
       `}</style>
 
       <div
@@ -289,7 +289,7 @@ function AuthPage({ onLogin }) {
           position: "absolute",
           inset: 0,
           backgroundImage:
-            "linear-gradient(rgba(99,102,241,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(99,102,241,0.04) 1px,transparent 1px)",
+            "linear-gradient(rgba(184,134,11,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(184,134,11,0.04) 1px,transparent 1px)",
           backgroundSize: "44px 44px",
         }}
       />
@@ -301,7 +301,7 @@ function AuthPage({ onLogin }) {
           transform: "translateX(-50%)",
           width: "700px",
           height: "500px",
-          background: "radial-gradient(ellipse,rgba(99,102,241,0.1) 0%,transparent 65%)",
+          background: "radial-gradient(ellipse,rgba(184,134,11,0.1) 0%,transparent 65%)",
           pointerEvents: "none",
         }}
       />
@@ -314,18 +314,18 @@ function AuthPage({ onLogin }) {
                 width: "46px",
                 height: "46px",
                 borderRadius: "13px",
-                background: "linear-gradient(135deg,#6366f1,#818cf8)",
+                background: "linear-gradient(135deg,#B8860B,#D4AF37)",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                boxShadow: "0 0 28px rgba(99,102,241,0.45)",
+                boxShadow: "0 0 28px rgba(184,134,11,0.45)",
               }}
             >
-              <span style={{ fontSize: "22px" }}>📊</span>
+              <span style={{ fontFamily: "'Fraunces', serif", fontSize: "23px", fontWeight: "600", color: "#1B1710", lineHeight: 1 }}>V</span>
             </div>
             <div style={{ textAlign: "left" }}>
-              <div style={{ fontSize: "22px", fontWeight: "800", color: "#f8fafc", letterSpacing: "-0.5px" }}>BetVault</div>
-              <div style={{ fontSize: "10px", color: "#6366f1", fontWeight: "700", letterSpacing: "2.5px" }}>
+              <div style={{ fontFamily: "'Fraunces', serif", fontSize: "23px", fontWeight: "600", color: "#1B1710", letterSpacing: "-0.3px" }}>BetVault</div>
+              <div style={{ fontSize: "10px", color: "#B8860B", fontWeight: "700", letterSpacing: "2.5px" }}>
                 PORTFOLIO TRACKER
               </div>
             </div>
@@ -336,17 +336,17 @@ function AuthPage({ onLogin }) {
           style={{
             ...S.card,
             padding: "28px",
-            boxShadow: "0 30px 60px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.04)",
+            boxShadow: "0 30px 60px rgba(120, 90, 20, 0.14),inset 0 1px 0 rgba(27,23,16,0.04)",
           }}
         >
           <div
             style={{
               display: "flex",
-              background: "rgba(255,255,255,0.03)",
+              background: "rgba(27,23,16,0.03)",
               borderRadius: "10px",
               padding: "4px",
               marginBottom: "24px",
-              border: "1px solid rgba(255,255,255,0.05)",
+              border: "1px solid rgba(27,23,16,0.05)",
             }}
           >
             {["login", "signup"].map((m) => (
@@ -363,9 +363,9 @@ function AuthPage({ onLogin }) {
                   fontWeight: "700",
                   transition: "all 0.2s",
                   fontFamily: "inherit",
-                  background: mode === m ? "linear-gradient(135deg,#6366f1,#818cf8)" : "transparent",
-                  color: mode === m ? "#fff" : "#64748b",
-                  boxShadow: mode === m ? "0 2px 12px rgba(99,102,241,0.4)" : "none",
+                  background: mode === m ? "linear-gradient(135deg,#B8860B,#D4AF37)" : "transparent",
+                  color: mode === m ? "#1B1710" : "#8A8270",
+                  boxShadow: mode === m ? "0 2px 12px rgba(184,134,11,0.4)" : "none",
                 }}
               >
                 {m === "login" ? "Sign In" : "Sign Up"}
@@ -377,7 +377,7 @@ function AuthPage({ onLogin }) {
             <div>
               <label style={S.label}>USERNAME</label>
               <div style={{ position: "relative" }}>
-                <AtSign size={14} color="#6366f1" style={{ position: "absolute", left: "11px", top: "50%", transform: "translateY(-50%)" }} />
+                <AtSign size={14} color="#B8860B" style={{ position: "absolute", left: "11px", top: "50%", transform: "translateY(-50%)" }} />
                 <input
                   value={f.username}
                   onChange={(e) => field("username", e.target.value)}
@@ -392,7 +392,7 @@ function AuthPage({ onLogin }) {
               <div>
                 <label style={S.label}>EMAIL</label>
                 <div style={{ position: "relative" }}>
-                  <Mail size={14} color="#6366f1" style={{ position: "absolute", left: "11px", top: "50%", transform: "translateY(-50%)" }} />
+                  <Mail size={14} color="#B8860B" style={{ position: "absolute", left: "11px", top: "50%", transform: "translateY(-50%)" }} />
                   <input
                     type="email"
                     value={f.email}
@@ -407,7 +407,7 @@ function AuthPage({ onLogin }) {
             <div>
               <label style={S.label}>PASSWORD</label>
               <div style={{ position: "relative" }}>
-                <Lock size={14} color="#6366f1" style={{ position: "absolute", left: "11px", top: "50%", transform: "translateY(-50%)" }} />
+                <Lock size={14} color="#B8860B" style={{ position: "absolute", left: "11px", top: "50%", transform: "translateY(-50%)" }} />
                 <input
                   type={showPw ? "text" : "password"}
                   value={f.password}
@@ -426,7 +426,7 @@ function AuthPage({ onLogin }) {
                     background: "none",
                     border: "none",
                     cursor: "pointer",
-                    color: "#64748b",
+                    color: "#8A8270",
                     padding: 0,
                   }}
                 >
@@ -439,7 +439,7 @@ function AuthPage({ onLogin }) {
               <div>
                 <label style={S.label}>CONFIRM PASSWORD</label>
                 <div style={{ position: "relative" }}>
-                  <Lock size={14} color="#6366f1" style={{ position: "absolute", left: "11px", top: "50%", transform: "translateY(-50%)" }} />
+                  <Lock size={14} color="#B8860B" style={{ position: "absolute", left: "11px", top: "50%", transform: "translateY(-50%)" }} />
                   <input
                     type={showPw ? "text" : "password"}
                     value={f.confirm}
@@ -459,13 +459,13 @@ function AuthPage({ onLogin }) {
                   alignItems: "center",
                   gap: "8px",
                   padding: "9px 12px",
-                  background: "rgba(239,68,68,0.09)",
-                  border: "1px solid rgba(239,68,68,0.25)",
+                  background: "rgba(155,44,44,0.09)",
+                  border: "1px solid rgba(155,44,44,0.25)",
                   borderRadius: "8px",
                 }}
               >
-                <AlertCircle size={13} color="#f87171" style={{ flexShrink: 0 }} />
-                <span style={{ fontSize: "13px", color: "#f87171" }}>{err}</span>
+                <AlertCircle size={13} color="#B23B3B" style={{ flexShrink: 0 }} />
+                <span style={{ fontSize: "13px", color: "#B23B3B" }}>{err}</span>
               </div>
             )}
 
@@ -476,9 +476,9 @@ function AuthPage({ onLogin }) {
               style={{
                 ...S.btn,
                 padding: "12px",
-                background: "linear-gradient(135deg,#6366f1,#818cf8)",
-                color: "#fff",
-                boxShadow: "0 4px 20px rgba(99,102,241,0.4)",
+                background: "linear-gradient(135deg,#B8860B,#D4AF37)",
+                color: "#1B1710",
+                boxShadow: "0 4px 20px rgba(184,134,11,0.4)",
                 fontSize: "15px",
                 width: "100%",
                 marginTop: "4px",
@@ -490,13 +490,13 @@ function AuthPage({ onLogin }) {
             </button>
 
             {mode === "login" && (
-              <div style={{ textAlign: "center", fontSize: "12px", color: "#475569", paddingTop: "4px" }}>
+              <div style={{ textAlign: "center", fontSize: "12px", color: "#A69C87", paddingTop: "4px" }}>
                 Try demo accounts:{" "}
-                <span style={{ color: "#818cf8", cursor: "pointer" }} onClick={() => setF({ username: "het", email: "", password: "het123", confirm: "" })}>
+                <span style={{ color: "#D4AF37", cursor: "pointer" }} onClick={() => setF({ username: "het", email: "", password: "het123", confirm: "" })}>
                   het
                 </span>
                 {" • "}
-                <span style={{ color: "#818cf8", cursor: "pointer" }} onClick={() => setF({ username: "demo", email: "", password: "demo123", confirm: "" })}>
+                <span style={{ color: "#D4AF37", cursor: "pointer" }} onClick={() => setF({ username: "demo", email: "", password: "demo123", confirm: "" })}>
                   demo
                 </span>
               </div>
@@ -601,10 +601,10 @@ function AddBetModal({ onAdd, onClose, tournaments, onAddTournament, customSport
   const selStyle = {
     width: "100%",
     padding: "10px 12px",
-    background: "#1a1a2e",
-    border: "1.5px solid rgba(99,102,241,0.6)",
+    background: "#FFFDF6",
+    border: "1.5px solid rgba(184,134,11,0.6)",
     borderRadius: "9px",
-    color: "#ffffff",
+    color: "#1B1710",
     fontSize: "14px",
     fontWeight: "600",
     fontFamily: "inherit",
@@ -615,21 +615,21 @@ function AddBetModal({ onAdd, onClose, tournaments, onAddTournament, customSport
   };
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "20px" }}>
-      <div style={{ ...S.card, width: "100%", maxWidth: "600px", padding: "28px", boxShadow: "0 30px 60px rgba(0,0,0,0.6)", maxHeight: "80vh", overflow: "auto" }}>
+    <div style={{ position: "fixed", inset: 0, background: "rgba(27, 20, 10, 0.55)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "20px" }}>
+      <div style={{ ...S.card, width: "100%", maxWidth: "600px", padding: "28px", boxShadow: "0 30px 60px rgba(120, 90, 20, 0.14)", maxHeight: "80vh", overflow: "auto" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "24px" }}>
           <div>
-            <h2 style={{ fontSize: "18px", fontWeight: "800", color: "#f1f5f9", letterSpacing: "-0.3px" }}>Add Match & Bets</h2>
-            <p style={{ fontSize: "12px", color: "#475569", marginTop: "2px" }}>Enter match details and place multiple bets</p>
+            <h2 style={{ fontSize: "18px", fontWeight: "800", color: "#1B1710", letterSpacing: "-0.3px" }}>Add Match & Bets</h2>
+            <p style={{ fontSize: "12px", color: "#A69C87", marginTop: "2px" }}>Enter match details and place multiple bets</p>
           </div>
-          <button onClick={onClose} style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: "8px", padding: "7px", cursor: "pointer", color: "#94a3b8", display: "flex" }}>
+          <button onClick={onClose} style={{ background: "rgba(27,23,16,0.05)", border: "1px solid rgba(27,23,16,0.07)", borderRadius: "8px", padding: "7px", cursor: "pointer", color: "#6B6252", display: "flex" }}>
             <X size={15} />
           </button>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-          <div style={{ ...S.card, padding: "16px", background: "rgba(255,255,255,0.02)" }}>
-            <h3 style={{ fontSize: "14px", fontWeight: "700", color: "#94a3b8", marginBottom: "12px" }}>Match Details</h3>
+          <div style={{ ...S.card, padding: "16px", background: "rgba(27,23,16,0.02)" }}>
+            <h3 style={{ fontSize: "14px", fontWeight: "700", color: "#6B6252", marginBottom: "12px" }}>Match Details</h3>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "14px" }}>
               <div>
                 <label style={S.label}>SPORT</label>
@@ -643,9 +643,9 @@ function AddBetModal({ onAdd, onClose, tournaments, onAddTournament, customSport
                         </option>
                       ))}
                     </select>
-                    <ChevronDown size={13} color="#64748b" style={{ position: "absolute", right: "11px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+                    <ChevronDown size={13} color="#8A8270" style={{ position: "absolute", right: "11px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
                   </div>
-                  <button onClick={() => setShowAddSportModal(true)} style={{ ...S.btn, padding: "10px", background: "rgba(99,102,241,0.2)", color: "#818cf8", border: "1px solid rgba(99,102,241,0.3)" }}>
+                  <button onClick={() => setShowAddSportModal(true)} style={{ ...S.btn, padding: "10px", background: "rgba(184,134,11,0.2)", color: "#D4AF37", border: "1px solid rgba(184,134,11,0.3)" }}>
                     <Plus size={14} />
                   </button>
                 </div>
@@ -663,9 +663,9 @@ function AddBetModal({ onAdd, onClose, tournaments, onAddTournament, customSport
                         </option>
                       ))}
                     </select>
-                    <ChevronDown size={13} color="#64748b" style={{ position: "absolute", right: "11px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+                    <ChevronDown size={13} color="#8A8270" style={{ position: "absolute", right: "11px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
                   </div>
-                  <button onClick={() => setShowAddTournament(true)} style={{ ...S.btn, padding: "10px", background: "rgba(99,102,241,0.2)", color: "#818cf8", border: "1px solid rgba(99,102,241,0.3)" }}>
+                  <button onClick={() => setShowAddTournament(true)} style={{ ...S.btn, padding: "10px", background: "rgba(184,134,11,0.2)", color: "#D4AF37", border: "1px solid rgba(184,134,11,0.3)" }}>
                     <Plus size={14} />
                   </button>
                 </div>
@@ -683,7 +683,7 @@ function AddBetModal({ onAdd, onClose, tournaments, onAddTournament, customSport
 
               <div style={{ gridColumn: "1/-1" }}>
                 <label style={S.label}>MATCH NAME</label>
-                <input value={match.teamA && match.teamB ? `${match.teamA} vs ${match.teamB}` : ""} readOnly placeholder="Team A vs Team B" style={{ ...S.input, background: "rgba(255,255,255,0.05)" }} />
+                <input value={match.teamA && match.teamB ? `${match.teamA} vs ${match.teamB}` : ""} readOnly placeholder="Team A vs Team B" style={{ ...S.input, background: "rgba(27,23,16,0.05)" }} />
               </div>
 
               <div>
@@ -693,14 +693,14 @@ function AddBetModal({ onAdd, onClose, tournaments, onAddTournament, customSport
 
               <div style={{ gridColumn: "1/-1" }}>
                 <label style={S.label}>MATCH REMARK (OPTIONAL)</label>
-                <textarea value={match.remark} onChange={(e) => fieldMatch("remark", e.target.value)} placeholder="e.g. Strong team form, consider injury status..." style={{ ...S.input, resize: "vertical", minHeight: "50px", fontFamily: "'DM Sans', system-ui" }} />
+                <textarea value={match.remark} onChange={(e) => fieldMatch("remark", e.target.value)} placeholder="e.g. Strong team form, consider injury status..." style={{ ...S.input, resize: "vertical", minHeight: "50px", fontFamily: "'Inter', system-ui" }} />
               </div>
             </div>
           </div>
 
           <div>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
-              <h3 style={{ fontSize: "14px", fontWeight: "700", color: "#94a3b8" }}>Bets ({bets.length})</h3>
+              <h3 style={{ fontSize: "14px", fontWeight: "700", color: "#6B6252" }}>Bets ({bets.length})</h3>
               <button
                 onClick={addBet}
                 disabled={!match.teamA || !match.teamB}
@@ -708,9 +708,9 @@ function AddBetModal({ onAdd, onClose, tournaments, onAddTournament, customSport
                 style={{
                   ...S.btn,
                   padding: "6px 12px",
-                  background: !match.teamA || !match.teamB ? "rgba(99,102,241,0.1)" : "rgba(99,102,241,0.2)",
-                  color: !match.teamA || !match.teamB ? "#64748b" : "#818cf8",
-                  border: `1px solid ${!match.teamA || !match.teamB ? "rgba(99,102,241,0.15)" : "rgba(99,102,241,0.3)"}`,
+                  background: !match.teamA || !match.teamB ? "rgba(184,134,11,0.1)" : "rgba(184,134,11,0.2)",
+                  color: !match.teamA || !match.teamB ? "#8A8270" : "#D4AF37",
+                  border: `1px solid ${!match.teamA || !match.teamB ? "rgba(184,134,11,0.15)" : "rgba(184,134,11,0.3)"}`,
                   fontSize: "12px",
                   cursor: !match.teamA || !match.teamB ? "not-allowed" : "pointer",
                 }}
@@ -721,11 +721,11 @@ function AddBetModal({ onAdd, onClose, tournaments, onAddTournament, customSport
 
             <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
               {bets.map((bet, i) => (
-                <div key={i} style={{ ...S.card, padding: "16px", background: "rgba(255,255,255,0.02)" }}>
+                <div key={i} style={{ ...S.card, padding: "16px", background: "rgba(27,23,16,0.02)" }}>
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
-                    <span style={{ fontSize: "13px", fontWeight: "600", color: "#94a3b8" }}>Bet #{i + 1}</span>
+                    <span style={{ fontSize: "13px", fontWeight: "600", color: "#6B6252" }}>Bet #{i + 1}</span>
                     {bets.length > 1 && (
-                      <button onClick={() => removeBet(i)} style={{ background: "rgba(239,68,68,0.2)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: "6px", padding: "4px", cursor: "pointer", color: "#ef4444" }}>
+                      <button onClick={() => removeBet(i)} style={{ background: "rgba(155,44,44,0.2)", border: "1px solid rgba(155,44,44,0.3)", borderRadius: "6px", padding: "4px", cursor: "pointer", color: "#9B2C2C" }}>
                         <Minus size={12} />
                       </button>
                     )}
@@ -739,7 +739,7 @@ function AddBetModal({ onAdd, onClose, tournaments, onAddTournament, customSport
                           <option value="Back">Back</option>
                           <option value="Lay">Lay</option>
                         </select>
-                        <ChevronDown size={11} color="#64748b" style={{ position: "absolute", right: "8px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+                        <ChevronDown size={11} color="#8A8270" style={{ position: "absolute", right: "8px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
                       </div>
                     </div>
 
@@ -754,7 +754,7 @@ function AddBetModal({ onAdd, onClose, tournaments, onAddTournament, customSport
                             </option>
                           ))}
                         </select>
-                        <ChevronDown size={11} color="#64748b" style={{ position: "absolute", right: "8px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+                        <ChevronDown size={11} color="#8A8270" style={{ position: "absolute", right: "8px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
                       </div>
                     </div>
 
@@ -784,9 +784,9 @@ function AddBetModal({ onAdd, onClose, tournaments, onAddTournament, customSport
                             style={{
                               padding: "4px 8px",
                               borderRadius: "6px",
-                              border: "1px solid rgba(99,102,241,0.25)",
-                              background: "rgba(99,102,241,0.12)",
-                              color: "#818cf8",
+                              border: "1px solid rgba(184,134,11,0.25)",
+                              background: "rgba(184,134,11,0.12)",
+                              color: "#D4AF37",
                               fontSize: "11px",
                               fontWeight: "600",
                               cursor: "pointer",
@@ -798,13 +798,13 @@ function AddBetModal({ onAdd, onClose, tournaments, onAddTournament, customSport
                         ))}
                       </div>
 
-                      <div style={{ fontSize: "10px", color: "#64748b", marginTop: "4px" }}>
+                      <div style={{ fontSize: "10px", color: "#8A8270", marginTop: "4px" }}>
                         Total wallet: {fmt(totalWalletBalance || 0)}
                       </div>
-                      <div style={{ fontSize: "10px", color: "#f59e0b", marginTop: "2px" }}>
+                      <div style={{ fontSize: "10px", color: "#B5720E", marginTop: "2px" }}>
                         Locked amount: {fmt(lockedAmount || 0)}
                       </div>
-                      <div style={{ fontSize: "10px", color: "#10b981", marginTop: "2px" }}>
+                      <div style={{ fontSize: "10px", color: "#1F7A4D", marginTop: "2px" }}>
                         Available balance: {fmt(availableBalance || 0)}
                       </div>
                     </div>
@@ -812,23 +812,23 @@ function AddBetModal({ onAdd, onClose, tournaments, onAddTournament, customSport
 
                   <div style={{ marginTop: "10px" }}>
                     <label style={{ ...S.label, fontSize: "10px" }}>REMARK (OPTIONAL)</label>
-                    <textarea value={bet.remark} onChange={(e) => updateBet(i, "remark", e.target.value)} placeholder="e.g. Good odds, high confidence..." style={{ ...S.input, resize: "vertical", minHeight: "35px", fontSize: "12px", fontFamily: "'DM Sans', system-ui" }} />
+                    <textarea value={bet.remark} onChange={(e) => updateBet(i, "remark", e.target.value)} placeholder="e.g. Good odds, high confidence..." style={{ ...S.input, resize: "vertical", minHeight: "35px", fontSize: "12px", fontFamily: "'Inter', system-ui" }} />
                   </div>
                 </div>
               ))}
             </div>
           </div>
 
-          {err && <p style={{ color: "#f87171", fontSize: "13px", marginBottom: "10px" }}>{err}</p>}
-          <button onClick={handleSubmit} className="action-btn" style={{ ...S.btn, background: "linear-gradient(135deg,#6366f1,#818cf8)", color: "#fff", boxShadow: "0 4px 16px rgba(99,102,241,0.35)", padding: "12px", fontSize: "14px" }}>
+          {err && <p style={{ color: "#B23B3B", fontSize: "13px", marginBottom: "10px" }}>{err}</p>}
+          <button onClick={handleSubmit} className="action-btn" style={{ ...S.btn, background: "linear-gradient(135deg,#B8860B,#D4AF37)", color: "#1B1710", boxShadow: "0 4px 16px rgba(184,134,11,0.35)", padding: "12px", fontSize: "14px" }}>
             + Save Match & Bets
           </button>
         </div>
 
         {showAddSportModal && (
-          <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1100, padding: "20px" }}>
-            <div style={{ ...S.card, width: "100%", maxWidth: "350px", padding: "20px", boxShadow: "0 20px 40px rgba(0,0,0,0.6)" }}>
-              <h3 style={{ fontSize: "16px", fontWeight: "700", color: "#f1f5f9", marginBottom: "16px" }}>Add New Sport</h3>
+          <div style={{ position: "fixed", inset: 0, background: "rgba(27, 20, 10, 0.55)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1100, padding: "20px" }}>
+            <div style={{ ...S.card, width: "100%", maxWidth: "350px", padding: "20px", boxShadow: "0 20px 40px rgba(120, 90, 20, 0.14)" }}>
+              <h3 style={{ fontSize: "16px", fontWeight: "700", color: "#1B1710", marginBottom: "16px" }}>Add New Sport</h3>
               <div style={{ marginBottom: "12px" }}>
                 <label style={S.label}>SPORT NAME</label>
                 <input value={newSport.name} onChange={(e) => setNewSport((p) => ({ ...p, name: e.target.value }))} placeholder="e.g. Badminton" style={inputStyle} />
@@ -838,10 +838,10 @@ function AddBetModal({ onAdd, onClose, tournaments, onAddTournament, customSport
                 <input value={newSport.emoji} onChange={(e) => setNewSport((p) => ({ ...p, emoji: e.target.value }))} placeholder="e.g. 🏸" style={inputStyle} />
               </div>
               <div style={{ display: "flex", gap: "8px" }}>
-                <button onClick={handleAddSport} style={{ ...S.btn, flex: 1, background: "linear-gradient(135deg,#6366f1,#818cf8)", color: "#fff" }}>
+                <button onClick={handleAddSport} style={{ ...S.btn, flex: 1, background: "linear-gradient(135deg,#B8860B,#D4AF37)", color: "#1B1710" }}>
                   Add
                 </button>
-                <button onClick={() => setShowAddSportModal(false)} style={{ ...S.btn, flex: 1, background: "rgba(255,255,255,0.05)", color: "#94a3b8" }}>
+                <button onClick={() => setShowAddSportModal(false)} style={{ ...S.btn, flex: 1, background: "rgba(27,23,16,0.05)", color: "#6B6252" }}>
                   Cancel
                 </button>
               </div>
@@ -850,15 +850,15 @@ function AddBetModal({ onAdd, onClose, tournaments, onAddTournament, customSport
         )}
 
         {showAddTournament && (
-          <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1100, padding: "20px" }}>
-            <div style={{ ...S.card, width: "100%", maxWidth: "300px", padding: "20px", boxShadow: "0 20px 40px rgba(0,0,0,0.6)" }}>
-              <h3 style={{ fontSize: "16px", fontWeight: "700", color: "#f1f5f9", marginBottom: "16px" }}>Add Tournament</h3>
+          <div style={{ position: "fixed", inset: 0, background: "rgba(27, 20, 10, 0.55)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1100, padding: "20px" }}>
+            <div style={{ ...S.card, width: "100%", maxWidth: "300px", padding: "20px", boxShadow: "0 20px 40px rgba(120, 90, 20, 0.14)" }}>
+              <h3 style={{ fontSize: "16px", fontWeight: "700", color: "#1B1710", marginBottom: "16px" }}>Add Tournament</h3>
               <input value={newTournament} onChange={(e) => setNewTournament(e.target.value)} placeholder="Tournament name" style={inputStyle} />
               <div style={{ display: "flex", gap: "8px", marginTop: "16px" }}>
-                <button onClick={handleAddTournament} style={{ ...S.btn, flex: 1, background: "linear-gradient(135deg,#6366f1,#818cf8)", color: "#fff" }}>
+                <button onClick={handleAddTournament} style={{ ...S.btn, flex: 1, background: "linear-gradient(135deg,#B8860B,#D4AF37)", color: "#1B1710" }}>
                   Add
                 </button>
-                <button onClick={() => setShowAddTournament(false)} style={{ ...S.btn, flex: 1, background: "rgba(255,255,255,0.05)", color: "#94a3b8" }}>
+                <button onClick={() => setShowAddTournament(false)} style={{ ...S.btn, flex: 1, background: "rgba(27,23,16,0.05)", color: "#6B6252" }}>
                   Cancel
                 </button>
               </div>
@@ -937,97 +937,97 @@ function ManualBetModal({ onAdd, onClose, tournaments, onAddTournament, customSp
   };
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "20px" }}>
+    <div style={{ position: "fixed", inset: 0, background: "rgba(27, 20, 10, 0.55)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "20px" }}>
       <div style={{ ...S.card, width: "100%", maxWidth: "500px", padding: "24px", position: "relative" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px" }}>
-          <h3 style={{ fontSize: "18px", fontWeight: "700", color: "#f8fafc" }}>Add Manual Bet</h3>
-          <button onClick={onClose} style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", padding: "4px" }}>
+          <h3 style={{ fontSize: "18px", fontWeight: "700", color: "#1B1710" }}>Add Manual Bet</h3>
+          <button onClick={onClose} style={{ background: "none", border: "none", color: "#8A8270", cursor: "pointer", padding: "4px" }}>
             <X size={18} />
           </button>
         </div>
 
-        {err && <div style={{ background: "rgba(239,68,68,0.1)", border: "1px solid rgba(239,68,68,0.3)", color: "#ef4444", padding: "8px 12px", borderRadius: "6px", marginBottom: "16px", fontSize: "13px" }}>{err}</div>}
+        {err && <div style={{ background: "rgba(155,44,44,0.1)", border: "1px solid rgba(155,44,44,0.3)", color: "#9B2C2C", padding: "8px 12px", borderRadius: "6px", marginBottom: "16px", fontSize: "13px" }}>{err}</div>}
 
         <div style={{ display: "grid", gap: "16px" }}>
           <div>
-            <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "#94a3b8", marginBottom: "4px" }}>Sport *</label>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "#6B6252", marginBottom: "4px" }}>Sport *</label>
             <select value={form.sport} onChange={(e) => field("sport", e.target.value)} style={{ ...S.input, width: "100%" }}>
               <option value="">Select Sport</option>
               {sportsList.map((s) => (
                 <option key={s} value={s}>{getAllSports[s]} {s}</option>
               ))}
             </select>
-            <button onClick={() => setShowAddSportModal(true)} style={{ marginTop: "4px", background: "none", border: "none", color: "#6366f1", fontSize: "11px", cursor: "pointer" }}>+ Add Sport</button>
+            <button onClick={() => setShowAddSportModal(true)} style={{ marginTop: "4px", background: "none", border: "none", color: "#B8860B", fontSize: "11px", cursor: "pointer" }}>+ Add Sport</button>
           </div>
 
           <div>
-            <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "#94a3b8", marginBottom: "4px" }}>Tournament *</label>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "#6B6252", marginBottom: "4px" }}>Tournament *</label>
             <select value={form.tournament} onChange={(e) => field("tournament", e.target.value)} style={{ ...S.input, width: "100%" }}>
               <option value="">Select Tournament</option>
               {tournaments.map((t) => (
                 <option key={t} value={t}>{t}</option>
               ))}
             </select>
-            <button onClick={() => setShowAddTournament(true)} style={{ marginTop: "4px", background: "none", border: "none", color: "#6366f1", fontSize: "11px", cursor: "pointer" }}>+ Add Tournament</button>
+            <button onClick={() => setShowAddTournament(true)} style={{ marginTop: "4px", background: "none", border: "none", color: "#B8860B", fontSize: "11px", cursor: "pointer" }}>+ Add Tournament</button>
           </div>
 
           <div>
-            <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "#94a3b8", marginBottom: "4px" }}>Match Name *</label>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "#6B6252", marginBottom: "4px" }}>Match Name *</label>
             <input type="text" value={form.matchName} onChange={(e) => field("matchName", e.target.value)} style={S.input} placeholder="e.g. India vs Australia" />
           </div>
 
           <div>
-            <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "#94a3b8", marginBottom: "4px" }}>Match Number *</label>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "#6B6252", marginBottom: "4px" }}>Match Number *</label>
             <input type="text" value={form.matchNo} onChange={(e) => field("matchNo", e.target.value)} style={S.input} placeholder="e.g. Match 1" />
           </div>
 
           <div>
-            <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "#94a3b8", marginBottom: "4px" }}>Profit/Loss (₹) *</label>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "#6B6252", marginBottom: "4px" }}>Profit/Loss (₹) *</label>
             <input type="number" value={form.profitLoss} onChange={(e) => field("profitLoss", e.target.value)} style={S.input} placeholder="e.g. 500 or -200" />
           </div>
 
           <div>
-            <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "#94a3b8", marginBottom: "4px" }}>Date</label>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "#6B6252", marginBottom: "4px" }}>Date</label>
             <input type="date" value={form.date} onChange={(e) => field("date", e.target.value)} style={S.input} />
           </div>
 
           <div>
-            <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "#94a3b8", marginBottom: "4px" }}>Notes</label>
+            <label style={{ display: "block", fontSize: "12px", fontWeight: "600", color: "#6B6252", marginBottom: "4px" }}>Notes</label>
             <textarea value={form.remark} onChange={(e) => field("remark", e.target.value)} style={{ ...S.input, minHeight: "60px", resize: "vertical" }} placeholder="Optional notes..." />
           </div>
         </div>
 
         <div style={{ display: "flex", gap: "8px", marginTop: "24px" }}>
-          <button onClick={handleSubmit} style={{ flex: 1, padding: "10px", borderRadius: "8px", border: "none", background: "linear-gradient(135deg,#6366f1,#818cf8)", color: "#fff", fontSize: "14px", fontWeight: "600", cursor: "pointer" }}>
+          <button onClick={handleSubmit} style={{ flex: 1, padding: "10px", borderRadius: "8px", border: "none", background: "linear-gradient(135deg,#B8860B,#D4AF37)", color: "#1B1710", fontSize: "14px", fontWeight: "600", cursor: "pointer" }}>
             Add Manual Bet
           </button>
-          <button onClick={onClose} style={{ flex: 1, padding: "10px", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.1)", background: "transparent", color: "#64748b", fontSize: "14px", fontWeight: "600", cursor: "pointer" }}>
+          <button onClick={onClose} style={{ flex: 1, padding: "10px", borderRadius: "8px", border: "1px solid rgba(27,23,16,0.1)", background: "transparent", color: "#8A8270", fontSize: "14px", fontWeight: "600", cursor: "pointer" }}>
             Cancel
           </button>
         </div>
 
         {showAddTournament && (
-          <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1100, padding: "20px" }}>
+          <div style={{ position: "fixed", inset: 0, background: "rgba(27, 20, 10, 0.55)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1100, padding: "20px" }}>
             <div style={{ ...S.card, width: "100%", maxWidth: "300px", padding: "20px" }}>
-              <h4 style={{ fontSize: "16px", fontWeight: "700", color: "#f8fafc", marginBottom: "12px" }}>Add Tournament</h4>
+              <h4 style={{ fontSize: "16px", fontWeight: "700", color: "#1B1710", marginBottom: "12px" }}>Add Tournament</h4>
               <input type="text" value={newTournament} onChange={(e) => setNewTournament(e.target.value)} style={S.input} placeholder="Tournament name" />
               <div style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
-                <button onClick={handleAddTournament} style={{ flex: 1, padding: "8px", borderRadius: "6px", border: "none", background: "#6366f1", color: "#fff", fontSize: "12px", fontWeight: "600", cursor: "pointer" }}>Add</button>
-                <button onClick={() => setShowAddTournament(false)} style={{ flex: 1, padding: "8px", borderRadius: "6px", border: "1px solid rgba(255,255,255,0.1)", background: "transparent", color: "#64748b", fontSize: "12px", fontWeight: "600", cursor: "pointer" }}>Cancel</button>
+                <button onClick={handleAddTournament} style={{ flex: 1, padding: "8px", borderRadius: "6px", border: "none", background: "#B8860B", color: "#1B1710", fontSize: "12px", fontWeight: "600", cursor: "pointer" }}>Add</button>
+                <button onClick={() => setShowAddTournament(false)} style={{ flex: 1, padding: "8px", borderRadius: "6px", border: "1px solid rgba(27,23,16,0.1)", background: "transparent", color: "#8A8270", fontSize: "12px", fontWeight: "600", cursor: "pointer" }}>Cancel</button>
               </div>
             </div>
           </div>
         )}
 
         {showAddSportModal && (
-          <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1100, padding: "20px" }}>
+          <div style={{ position: "fixed", inset: 0, background: "rgba(27, 20, 10, 0.55)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1100, padding: "20px" }}>
             <div style={{ ...S.card, width: "100%", maxWidth: "300px", padding: "20px" }}>
-              <h4 style={{ fontSize: "16px", fontWeight: "700", color: "#f8fafc", marginBottom: "12px" }}>Add Sport</h4>
+              <h4 style={{ fontSize: "16px", fontWeight: "700", color: "#1B1710", marginBottom: "12px" }}>Add Sport</h4>
               <input type="text" value={newSport.name} onChange={(e) => setNewSport((p) => ({ ...p, name: e.target.value }))} style={S.input} placeholder="Sport name" />
               <input type="text" value={newSport.emoji} onChange={(e) => setNewSport((p) => ({ ...p, emoji: e.target.value }))} style={S.input} placeholder="Emoji" />
               <div style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
-                <button onClick={handleAddSport} style={{ flex: 1, padding: "8px", borderRadius: "6px", border: "none", background: "#6366f1", color: "#fff", fontSize: "12px", fontWeight: "600", cursor: "pointer" }}>Add</button>
-                <button onClick={() => setShowAddSportModal(false)} style={{ flex: 1, padding: "8px", borderRadius: "6px", border: "1px solid rgba(255,255,255,0.1)", background: "transparent", color: "#64748b", fontSize: "12px", fontWeight: "600", cursor: "pointer" }}>Cancel</button>
+                <button onClick={handleAddSport} style={{ flex: 1, padding: "8px", borderRadius: "6px", border: "none", background: "#B8860B", color: "#1B1710", fontSize: "12px", fontWeight: "600", cursor: "pointer" }}>Add</button>
+                <button onClick={() => setShowAddSportModal(false)} style={{ flex: 1, padding: "8px", borderRadius: "6px", border: "1px solid rgba(27,23,16,0.1)", background: "transparent", color: "#8A8270", fontSize: "12px", fontWeight: "600", cursor: "pointer" }}>Cancel</button>
               </div>
             </div>
           </div>
@@ -1090,18 +1090,18 @@ function TradingCalculatorModal({ onClose }) {
   };
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "20px" }}>
-      <div style={{ ...S.card, width: "100%", maxWidth: "420px", padding: "28px", boxShadow: "0 30px 60px rgba(0,0,0,0.6)" }}>
+    <div style={{ position: "fixed", inset: 0, background: "rgba(27, 20, 10, 0.55)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "20px" }}>
+      <div style={{ ...S.card, width: "100%", maxWidth: "420px", padding: "28px", boxShadow: "0 30px 60px rgba(120, 90, 20, 0.14)" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "6px" }}>
-          <h2 style={{ fontSize: "17px", fontWeight: "800", color: "#f1f5f9", display: "flex", alignItems: "center", gap: "8px" }}>
+          <h2 style={{ fontSize: "17px", fontWeight: "800", color: "#1B1710", display: "flex", alignItems: "center", gap: "8px" }}>
             <Calculator size={17} />
             Trading Calculator
           </h2>
-          <button onClick={onClose} style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: "8px", padding: "7px", cursor: "pointer", color: "#94a3b8", display: "flex" }}>
+          <button onClick={onClose} style={{ background: "rgba(27,23,16,0.05)", border: "1px solid rgba(27,23,16,0.07)", borderRadius: "8px", padding: "7px", cursor: "pointer", color: "#6B6252", display: "flex" }}>
             <X size={15} />
           </button>
         </div>
-        <p style={{ fontSize: "11px", color: "#64748b", marginBottom: "18px" }}>
+        <p style={{ fontSize: "11px", color: "#8A8270", marginBottom: "18px" }}>
           Not saved — this closes when you close the calculator.
         </p>
 
@@ -1140,9 +1140,9 @@ function TradingCalculatorModal({ onClose }) {
                 fontWeight: "700",
                 fontFamily: "inherit",
                 transition: "all 0.2s",
-                background: mode === m.key ? "rgba(99,102,241,0.15)" : "rgba(255,255,255,0.03)",
-                color: mode === m.key ? "#818cf8" : "#64748b",
-                borderColor: mode === m.key ? "rgba(99,102,241,0.3)" : "rgba(255,255,255,0.06)",
+                background: mode === m.key ? "rgba(184,134,11,0.15)" : "rgba(27,23,16,0.03)",
+                color: mode === m.key ? "#D4AF37" : "#8A8270",
+                borderColor: mode === m.key ? "rgba(184,134,11,0.3)" : "rgba(27,23,16,0.06)",
               }}
             >
               {m.label}
@@ -1163,23 +1163,23 @@ function TradingCalculatorModal({ onClose }) {
             </div>
           )}
 
-          {error && <p style={{ fontSize: "12px", color: "#f87171" }}>{error}</p>}
+          {error && <p style={{ fontSize: "12px", color: "#B23B3B" }}>{error}</p>}
 
-          <div style={{ marginTop: "4px", padding: "16px", borderRadius: "10px", border: "1px solid rgba(255,255,255,0.06)", background: "rgba(255,255,255,0.03)", textAlign: "center" }}>
-            <p style={{ fontSize: "11px", color: "#475569", marginBottom: "4px", fontWeight: "700", letterSpacing: "1px" }}>
+          <div style={{ marginTop: "4px", padding: "16px", borderRadius: "10px", border: "1px solid rgba(27,23,16,0.06)", background: "rgba(27,23,16,0.03)", textAlign: "center" }}>
+            <p style={{ fontSize: "11px", color: "#A69C87", marginBottom: "4px", fontWeight: "700", letterSpacing: "1px" }}>
               {mode === "profit" ? "GUARANTEED PROFIT" : "REQUIRED INVESTMENT"}
             </p>
-            <p style={{ fontSize: "26px", fontWeight: "800", color: result === null ? "#475569" : result >= 0 ? "#10b981" : "#ef4444", fontFamily: "DM Mono,monospace", letterSpacing: "-1px" }}>
+            <p style={{ fontSize: "26px", fontWeight: "800", color: result === null ? "#A69C87" : result >= 0 ? "#1F7A4D" : "#9B2C2C", fontFamily: "DM Mono,monospace", letterSpacing: "-1px" }}>
               {result === null ? "—" : fmt(result)}
             </p>
             {mode === "profit" && rawResult !== null && M_ > 0 && (
-              <p style={{ fontSize: "11px", color: "#64748b", marginTop: "6px" }}>
+              <p style={{ fontSize: "11px", color: "#8A8270", marginTop: "6px" }}>
                 Theoretical (no margin): {fmt(rawResult)}
               </p>
             )}
           </div>
 
-          <button onClick={reset} className="nav-btn" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", padding: "9px", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.07)", background: "rgba(255,255,255,0.03)", color: "#94a3b8", cursor: "pointer", fontSize: "12px", fontWeight: "600", fontFamily: "inherit" }}>
+          <button onClick={reset} className="nav-btn" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", padding: "9px", borderRadius: "8px", border: "1px solid rgba(27,23,16,0.07)", background: "rgba(27,23,16,0.03)", color: "#6B6252", cursor: "pointer", fontSize: "12px", fontWeight: "600", fontFamily: "inherit" }}>
             <RotateCcw size={12} />
             Reset
           </button>
@@ -1210,22 +1210,22 @@ function WalletModal({ balance, lockedAmount, onDeposit, onWithdraw, onClose }) 
   };
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.75)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "20px" }}>
-      <div style={{ ...S.card, width: "100%", maxWidth: "380px", padding: "28px", boxShadow: "0 30px 60px rgba(0,0,0,0.6)" }}>
+    <div style={{ position: "fixed", inset: 0, background: "rgba(27, 20, 10, 0.55)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "20px" }}>
+      <div style={{ ...S.card, width: "100%", maxWidth: "380px", padding: "28px", boxShadow: "0 30px 60px rgba(120, 90, 20, 0.14)" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px" }}>
-          <h2 style={{ fontSize: "17px", fontWeight: "800", color: "#f1f5f9" }}>Wallet</h2>
-          <button onClick={onClose} style={{ background: "rgba(255,255,255,0.05)", border: "1px solid rgba(255,255,255,0.07)", borderRadius: "8px", padding: "7px", cursor: "pointer", color: "#94a3b8", display: "flex" }}>
+          <h2 style={{ fontSize: "17px", fontWeight: "800", color: "#1B1710" }}>Wallet</h2>
+          <button onClick={onClose} style={{ background: "rgba(27,23,16,0.05)", border: "1px solid rgba(27,23,16,0.07)", borderRadius: "8px", padding: "7px", cursor: "pointer", color: "#6B6252", display: "flex" }}>
             <X size={15} />
           </button>
         </div>
 
-        <div style={{ textAlign: "center", padding: "16px 0 20px", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
-          <p style={{ fontSize: "11px", color: "#475569", marginBottom: "4px", fontWeight: "700", letterSpacing: "1px" }}>TOTAL BALANCE</p>
-          <p style={{ fontSize: "30px", fontWeight: "800", color: "#f1f5f9", fontFamily: "DM Mono,monospace", letterSpacing: "-1px" }}>{fmt(balance)}</p>
+        <div style={{ textAlign: "center", padding: "16px 0 20px", borderBottom: "1px solid rgba(27,23,16,0.06)" }}>
+          <p style={{ fontSize: "11px", color: "#A69C87", marginBottom: "4px", fontWeight: "700", letterSpacing: "1px" }}>TOTAL BALANCE</p>
+          <p style={{ fontSize: "30px", fontWeight: "800", color: "#1B1710", fontFamily: "DM Mono,monospace", letterSpacing: "-1px" }}>{fmt(balance)}</p>
           {Number(lockedAmount) > 0 && (
             <div style={{ marginTop: "8px", display: "flex", gap: "12px", justifyContent: "center", flexWrap: "wrap" }}>
-              <span style={{ fontSize: "11px", color: "#f59e0b" }}>🔒 Locked: {fmt(lockedAmount)}</span>
-              <span style={{ fontSize: "11px", color: "#10b981" }}>✅ Available: {fmt(available)}</span>
+              <span style={{ fontSize: "11px", color: "#B5720E" }}>🔒 Locked: {fmt(lockedAmount)}</span>
+              <span style={{ fontSize: "11px", color: "#1F7A4D" }}>✅ Available: {fmt(available)}</span>
             </div>
           )}
         </div>
@@ -1249,9 +1249,9 @@ function WalletModal({ balance, lockedAmount, onDeposit, onWithdraw, onClose }) 
                 fontWeight: "700",
                 fontFamily: "inherit",
                 transition: "all 0.2s",
-                background: tab === t ? (t === "deposit" ? "rgba(16,185,129,0.15)" : "rgba(239,68,68,0.15)") : "rgba(255,255,255,0.03)",
-                color: tab === t ? (t === "deposit" ? "#10b981" : "#ef4444") : "#64748b",
-                borderColor: tab === t ? (t === "deposit" ? "rgba(16,185,129,0.3)" : "rgba(239,68,68,0.3)") : "rgba(255,255,255,0.06)",
+                background: tab === t ? (t === "deposit" ? "rgba(31,122,77,0.15)" : "rgba(155,44,44,0.15)") : "rgba(27,23,16,0.03)",
+                color: tab === t ? (t === "deposit" ? "#1F7A4D" : "#9B2C2C") : "#8A8270",
+                borderColor: tab === t ? (t === "deposit" ? "rgba(31,122,77,0.3)" : "rgba(155,44,44,0.3)") : "rgba(27,23,16,0.06)",
               }}
             >
               {t === "deposit" ? "Deposit" : "Withdraw"}
@@ -1267,15 +1267,15 @@ function WalletModal({ balance, lockedAmount, onDeposit, onWithdraw, onClose }) 
 
           <div style={{ display: "flex", gap: "6px" }}>
             {[500, 1000, 5000, 10000].map((a) => (
-              <button key={a} onClick={() => { setAmt(String(a)); setErr(""); }} style={{ flex: 1, padding: "6px 4px", borderRadius: "7px", border: "1px solid rgba(255,255,255,0.07)", background: "rgba(255,255,255,0.03)", color: "#94a3b8", fontSize: "11px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" }}>
+              <button key={a} onClick={() => { setAmt(String(a)); setErr(""); }} style={{ flex: 1, padding: "6px 4px", borderRadius: "7px", border: "1px solid rgba(27,23,16,0.07)", background: "rgba(27,23,16,0.03)", color: "#6B6252", fontSize: "11px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" }}>
                 {a >= 1000 ? `${a / 1000}k` : a}
               </button>
             ))}
           </div>
 
-          {err && <p style={{ fontSize: "12px", color: "#f87171" }}>{err}</p>}
+          {err && <p style={{ fontSize: "12px", color: "#B23B3B" }}>{err}</p>}
 
-          <button onClick={handle} className="action-btn" style={{ ...S.btn, background: tab === "deposit" ? "linear-gradient(135deg,#059669,#10b981)" : "linear-gradient(135deg,#dc2626,#ef4444)", color: "#fff", padding: "12px", fontSize: "14px" }}>
+          <button onClick={handle} className="action-btn" style={{ ...S.btn, background: tab === "deposit" ? "linear-gradient(135deg,#176B45,#1F7A4D)" : "linear-gradient(135deg,#7A2323,#9B2C2C)", color: "#1B1710", padding: "12px", fontSize: "14px" }}>
             {tab === "deposit" ? "Confirm Deposit" : "Confirm Withdrawal"}
           </button>
         </div>
@@ -1308,17 +1308,17 @@ function StatsCards({ bets, statsFilters, onStatsFilterChange }) {
   const hasActiveFilter = Object.values(statsFilters).some((v) => v && v !== "all");
 
   const cards = [
-    { icon: <Activity size={16} />, label: "Total P/L", val: pl(netPL), sub: `${total} total matches`, col: netPL >= 0 ? "#10b981" : "#ef4444" },
-    { icon: <Flame size={16} />, label: "Win Rate", val: `${winRate}%`, sub: `${win}W • ${loss}L • ${pending} Pending`, col: "#f59e0b" },
+    { icon: <Activity size={16} />, label: "Total P/L", val: pl(netPL), sub: `${total} total matches`, col: netPL >= 0 ? "#1F7A4D" : "#9B2C2C" },
+    { icon: <Flame size={16} />, label: "Win Rate", val: `${winRate}%`, sub: `${win}W • ${loss}L • ${pending} Pending`, col: "#B5720E" },
 
   ];
 
   return (
     <div>
-      <div style={{ marginBottom: "14px", display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center", background: "rgba(0, 0, 0, 0.32)", border: "1px solid rgba(99,102,241,0.3)", borderRadius: "10px", padding: "10px" }}>
-        <span style={{ fontSize: "11px", fontWeight: "600", color: "#475569", textTransform: "uppercase", letterSpacing: "0.5px" }}>Filter Stats:</span>
+      <div style={{ marginBottom: "14px", display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center", background: "rgba(27, 23, 16, 0.05)", border: "1px solid rgba(184,134,11,0.3)", borderRadius: "10px", padding: "10px" }}>
+        <span style={{ fontSize: "11px", fontWeight: "600", color: "#A69C87", textTransform: "uppercase", letterSpacing: "0.5px" }}>Filter Stats:</span>
 
-        <select value={statsFilters.tournament} onChange={(e) => onStatsFilterChange({ ...statsFilters, tournament: e.target.value })} style={{ padding: "6px 10px", background: "#1a1a2e", border: "1px solid rgba(99,102,241,0.4)", borderRadius: "6px", color: "#f1f5f9", fontSize: "12px", fontWeight: "500", cursor: "pointer" }}>
+        <select value={statsFilters.tournament} onChange={(e) => onStatsFilterChange({ ...statsFilters, tournament: e.target.value })} style={{ padding: "6px 10px", background: "#FFFDF6", border: "1px solid rgba(184,134,11,0.4)", borderRadius: "6px", color: "#1B1710", fontSize: "12px", fontWeight: "500", cursor: "pointer" }}>
           <option value="all">All Tournaments</option>
           {tournaments.map((t) => (
             <option key={t} value={t}>
@@ -1327,11 +1327,11 @@ function StatsCards({ bets, statsFilters, onStatsFilterChange }) {
           ))}
         </select>
 
-        <input type="date" value={statsFilters.dateFrom} onChange={(e) => onStatsFilterChange({ ...statsFilters, dateFrom: e.target.value })} style={{ padding: "6px 10px", background: "#1a1a2e", border: "1px solid rgba(99,102,241,0.4)", borderRadius: "6px", color: "#f1f5f9", fontSize: "12px", fontFamily: "inherit", cursor: "pointer" }} />
-        <input type="date" value={statsFilters.dateTo} onChange={(e) => onStatsFilterChange({ ...statsFilters, dateTo: e.target.value })} style={{ padding: "6px 10px", background: "#1a1a2e", border: "1px solid rgba(99,102,241,0.4)", borderRadius: "6px", color: "#f1f5f9", fontSize: "12px", fontFamily: "inherit", cursor: "pointer" }} />
+        <input type="date" value={statsFilters.dateFrom} onChange={(e) => onStatsFilterChange({ ...statsFilters, dateFrom: e.target.value })} style={{ padding: "6px 10px", background: "#FFFDF6", border: "1px solid rgba(184,134,11,0.4)", borderRadius: "6px", color: "#1B1710", fontSize: "12px", fontFamily: "inherit", cursor: "pointer" }} />
+        <input type="date" value={statsFilters.dateTo} onChange={(e) => onStatsFilterChange({ ...statsFilters, dateTo: e.target.value })} style={{ padding: "6px 10px", background: "#FFFDF6", border: "1px solid rgba(184,134,11,0.4)", borderRadius: "6px", color: "#1B1710", fontSize: "12px", fontFamily: "inherit", cursor: "pointer" }} />
 
         {hasActiveFilter && (
-          <button onClick={() => onStatsFilterChange({ tournament: "all", dateFrom: "", dateTo: "" })} style={{ padding: "6px 12px", background: "rgba(239,68,68,0.2)", border: "1px solid rgba(239,68,68,0.3)", borderRadius: "6px", color: "#ef4444", fontSize: "12px", fontWeight: "500", cursor: "pointer" }}>
+          <button onClick={() => onStatsFilterChange({ tournament: "all", dateFrom: "", dateTo: "" })} style={{ padding: "6px 12px", background: "rgba(155,44,44,0.2)", border: "1px solid rgba(155,44,44,0.3)", borderRadius: "6px", color: "#9B2C2C", fontSize: "12px", fontWeight: "500", cursor: "pointer" }}>
             Reset
           </button>
         )}
@@ -1341,11 +1341,11 @@ function StatsCards({ bets, statsFilters, onStatsFilterChange }) {
         {cards.map((c, i) => (
           <div key={i} className="stat-card" style={{ ...S.card, padding: "18px 20px", cursor: "default" }}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
-              <span style={{ fontSize: "12px", fontWeight: "600", color: "#475569" }}>{c.label}</span>
+              <span style={{ fontSize: "12px", fontWeight: "600", color: "#A69C87" }}>{c.label}</span>
               <div style={{ width: "28px", height: "28px", borderRadius: "8px", background: `${c.col}18`, display: "flex", alignItems: "center", justifyContent: "center", color: c.col }}>{c.icon}</div>
             </div>
             <div style={{ fontSize: "22px", fontWeight: "800", color: c.col, fontFamily: "DM Mono,monospace", letterSpacing: "-0.5px" }}>{c.val}</div>
-            <div style={{ fontSize: "11px", color: "#475569", marginTop: "4px" }}>{c.sub}</div>
+            <div style={{ fontSize: "11px", color: "#A69C87", marginTop: "4px" }}>{c.sub}</div>
           </div>
         ))}
       </div>
@@ -1363,10 +1363,10 @@ function FiltersBar({ bets, filters, onChange }) {
   const hasActive = Object.entries(filters).some(([k, v]) => k !== "sortBy" && k !== "sortDir" && v && v !== "all");
 
   return (
-    <div style={{ ...S.card, padding: "14px 16px", border: "1px solid rgba(69, 175, 248, 0.3)", background: "linear-gradient(120deg, rgba(9, 16, 33, 0.95), rgba(10, 15, 29, 0.88))" }}>
+    <div style={{ ...S.card, padding: "14px 16px", border: "1px solid rgba(184, 134, 11, 0.35)", background: "linear-gradient(120deg, rgba(255, 251, 240, 0.95), rgba(253, 246, 224, 0.9))" }}>
       <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
         <div style={{ position: "relative", flex: 1, minWidth: "180px" }}>
-          <Search size={13} color="#475569" style={{ position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)" }} />
+          <Search size={13} color="#A69C87" style={{ position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)" }} />
           <input value={filters.search} onChange={(e) => onChange({ ...filters, search: e.target.value })} placeholder="Search match, tournament..." style={{ ...inpS, paddingLeft: "30px", width: "100%" }} />
         </div>
 
@@ -1379,9 +1379,9 @@ function FiltersBar({ bets, filters, onChange }) {
               style={{
                 padding: "6px 12px",
                 borderRadius: "7px",
-                border: `1px solid ${filters.result === r ? RC[r].border : "rgba(255,255,255,0.07)"}` ,
-                background: filters.result === r ? RC[r].badge : "rgba(255,255,255,0.03)",
-                color: filters.result === r ? RC[r].cls : "#64748b",
+                border: `1px solid ${filters.result === r ? RC[r].border : "rgba(27,23,16,0.07)"}` ,
+                background: filters.result === r ? RC[r].badge : "rgba(27,23,16,0.03)",
+                color: filters.result === r ? RC[r].cls : "#8A8270",
                 fontSize: "12px",
                 fontWeight: "600",
                 cursor: "pointer",
@@ -1393,13 +1393,13 @@ function FiltersBar({ bets, filters, onChange }) {
           ))}
         </div>
 
-        <button onClick={() => setOpen(!open)} className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "6px", padding: "7px 12px", borderRadius: "8px", border: "1px solid rgba(255,255,255,0.07)", background: "rgba(255,255,255,0.03)", color: open || hasActive ? "#818cf8" : "#64748b", cursor: "pointer", fontSize: "12px", fontWeight: "600", fontFamily: "inherit" }}>
+        <button onClick={() => setOpen(!open)} className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "6px", padding: "7px 12px", borderRadius: "8px", border: "1px solid rgba(27,23,16,0.07)", background: "rgba(27,23,16,0.03)", color: open || hasActive ? "#D4AF37" : "#8A8270", cursor: "pointer", fontSize: "12px", fontWeight: "600", fontFamily: "inherit" }}>
           <SlidersHorizontal size={13} />
           Filters
         </button>
 
         {hasActive && (
-          <button onClick={() => onChange(DEFAULT_FILTERS)} className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "5px", padding: "7px 10px", borderRadius: "8px", border: "1px solid rgba(239,68,68,0.25)", background: "rgba(239,68,68,0.07)", color: "#f87171", cursor: "pointer", fontSize: "12px", fontWeight: "600", fontFamily: "inherit" }}>
+          <button onClick={() => onChange(DEFAULT_FILTERS)} className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "5px", padding: "7px 10px", borderRadius: "8px", border: "1px solid rgba(155,44,44,0.25)", background: "rgba(155,44,44,0.07)", color: "#B23B3B", cursor: "pointer", fontSize: "12px", fontWeight: "600", fontFamily: "inherit" }}>
             <RotateCcw size={12} />
             Reset
           </button>
@@ -1407,7 +1407,7 @@ function FiltersBar({ bets, filters, onChange }) {
       </div>
 
       {open && (
-        <div style={{ marginTop: "14px", paddingTop: "14px", borderTop: "1px solid rgba(255,255,255,0.06)", display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(155px,1fr))", gap: "12px" }}>
+        <div style={{ marginTop: "14px", paddingTop: "14px", borderTop: "1px solid rgba(27,23,16,0.06)", display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(155px,1fr))", gap: "12px" }}>
           <div>
             <label style={S.label}>SPORT</label>
             <div style={{ position: "relative" }}>
@@ -1419,7 +1419,7 @@ function FiltersBar({ bets, filters, onChange }) {
                   </option>
                 ))}
               </select>
-              <ChevronDown size={12} color="#64748b" style={{ position: "absolute", right: "9px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+              <ChevronDown size={12} color="#8A8270" style={{ position: "absolute", right: "9px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
             </div>
           </div>
 
@@ -1434,7 +1434,7 @@ function FiltersBar({ bets, filters, onChange }) {
                   </option>
                 ))}
               </select>
-              <ChevronDown size={12} color="#64748b" style={{ position: "absolute", right: "9px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+              <ChevronDown size={12} color="#8A8270" style={{ position: "absolute", right: "9px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
             </div>
           </div>
 
@@ -1446,7 +1446,7 @@ function FiltersBar({ bets, filters, onChange }) {
                 <option value="Back">Back</option>
                 <option value="Lay">Lay</option>
               </select>
-              <ChevronDown size={12} color="#64748b" style={{ position: "absolute", right: "9px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+              <ChevronDown size={12} color="#8A8270" style={{ position: "absolute", right: "9px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
             </div>
           </div>
 
@@ -1490,7 +1490,7 @@ function FiltersBar({ bets, filters, onChange }) {
                 <option value="profitLoss">P/L</option>
                 <option value="sport">Sport</option>
               </select>
-              <ChevronDown size={12} color="#64748b" style={{ position: "absolute", right: "9px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
+              <ChevronDown size={12} color="#8A8270" style={{ position: "absolute", right: "9px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
             </div>
           </div>
 
@@ -1498,7 +1498,7 @@ function FiltersBar({ bets, filters, onChange }) {
             <label style={S.label}>ORDER</label>
             <div style={{ display: "flex", gap: "6px" }}>
               {[ ["asc", "Asc"], ["desc", "Desc"] ].map(([v, l]) => (
-                <button key={v} onClick={() => onChange({ ...filters, sortDir: v })} style={{ flex: 1, padding: "8px 6px", borderRadius: "8px", border: `1px solid ${filters.sortDir === v ? "rgba(99,102,241,0.35)" : "rgba(255,255,255,0.07)"}`, background: filters.sortDir === v ? "rgba(99,102,241,0.12)" : "rgba(255,255,255,0.03)", color: filters.sortDir === v ? "#818cf8" : "#64748b", fontSize: "12px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" }}>
+                <button key={v} onClick={() => onChange({ ...filters, sortDir: v })} style={{ flex: 1, padding: "8px 6px", borderRadius: "8px", border: `1px solid ${filters.sortDir === v ? "rgba(184,134,11,0.35)" : "rgba(27,23,16,0.07)"}`, background: filters.sortDir === v ? "rgba(184,134,11,0.12)" : "rgba(27,23,16,0.03)", color: filters.sortDir === v ? "#D4AF37" : "#8A8270", fontSize: "12px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" }}>
                   {l}
                 </button>
               ))}
@@ -1535,9 +1535,9 @@ const isManualMatch = bets.some((b) => b.isManual);
   const actionIconBtn = (tone) => ({
     padding: "6px 10px",
     borderRadius: "6px",
-    background: tone === "danger" ? "rgba(239,68,68,0.15)" : "rgba(99,102,241,0.15)",
-    border: tone === "danger" ? "1px solid rgba(239,68,68,0.35)" : "1px solid rgba(99,102,241,0.35)",
-    color: tone === "danger" ? "#ef4444" : "#818cf8",
+    background: tone === "danger" ? "rgba(155,44,44,0.15)" : "rgba(184,134,11,0.15)",
+    border: tone === "danger" ? "1px solid rgba(155,44,44,0.35)" : "1px solid rgba(184,134,11,0.35)",
+    color: tone === "danger" ? "#9B2C2C" : "#D4AF37",
     cursor: "pointer",
     fontSize: "13px",
     fontWeight: "700",
@@ -1670,13 +1670,13 @@ const isManualMatch = bets.some((b) => b.isManual);
   };
 
   return (
-    <div className="match-card" style={{ ...S.card, borderLeft: `4px solid ${rc.lbdr}`, padding: "18px", boxShadow: "0 2px 12px rgba(0,0,0,0.3)" }}>
+    <div className="match-card" style={{ ...S.card, borderLeft: `4px solid ${rc.lbdr}`, padding: "18px", boxShadow: "0 2px 12px rgba(120, 90, 20, 0.08)" }}>
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "14px", gap: "12px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
           <span style={{ fontSize: "22px" }}>{SPORT_ICONS[bet0.sport] || "🎯"}</span>
           <div>
-            <p style={{ fontSize: "14px", fontWeight: "700", color: "#f1f5f9" }}>{bet0.sport}</p>
-            <p style={{ fontSize: "12px", color: "#475569", marginTop: "2px" }}>{bet0.tournament}</p>
+            <p style={{ fontSize: "14px", fontWeight: "700", color: "#1B1710" }}>{bet0.sport}</p>
+            <p style={{ fontSize: "12px", color: "#A69C87", marginTop: "2px" }}>{bet0.tournament}</p>
           </div>
         </div>
 
@@ -1691,7 +1691,7 @@ const isManualMatch = bets.some((b) => b.isManual);
       </div>
 
       {editingMatch ? (
-        <div style={{ ...S.card, padding: "12px", marginBottom: "12px", background: "rgba(99,102,241,0.08)" }}>
+        <div style={{ ...S.card, padding: "12px", marginBottom: "12px", background: "rgba(184,134,11,0.08)" }}>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginBottom: "10px" }}>
             <div>
               <label style={{ ...S.label, fontSize: "10px" }}>SPORT</label>
@@ -1715,32 +1715,32 @@ const isManualMatch = bets.some((b) => b.isManual);
             <textarea value={matchEditData.matchRemark} onChange={(e) => setMatchEditData({ ...matchEditData, matchRemark: e.target.value })} style={{ ...S.input, resize: "vertical", minHeight: "60px" }} />
           </div>
           <div style={{ display: "flex", gap: "6px" }}>
-            <button onClick={saveEditMatch} style={{ flex: 1, padding: "8px", borderRadius: "6px", border: "none", background: "rgba(16,185,129,0.2)", color: "#10b981", fontSize: "11px", fontWeight: "700", cursor: "pointer" }}>
+            <button onClick={saveEditMatch} style={{ flex: 1, padding: "8px", borderRadius: "6px", border: "none", background: "rgba(31,122,77,0.2)", color: "#1F7A4D", fontSize: "11px", fontWeight: "700", cursor: "pointer" }}>
               Save Match
             </button>
-            <button onClick={() => setEditingMatch(false)} style={{ flex: 1, padding: "8px", borderRadius: "6px", border: "1px solid rgba(255,255,255,0.1)", background: "transparent", color: "#64748b", fontSize: "11px", fontWeight: "700", cursor: "pointer" }}>
+            <button onClick={() => setEditingMatch(false)} style={{ flex: 1, padding: "8px", borderRadius: "6px", border: "1px solid rgba(27,23,16,0.1)", background: "transparent", color: "#8A8270", fontSize: "11px", fontWeight: "700", cursor: "pointer" }}>
               Cancel
             </button>
           </div>
         </div>
       ) : (
         <>
-          <p style={{ fontSize: "14px", fontWeight: "600", color: "#e2e8f0", marginBottom: "10px" }}>{bet0.matchName}</p>
+          <p style={{ fontSize: "14px", fontWeight: "600", color: "#3A3323", marginBottom: "10px" }}>{bet0.matchName}</p>
 
           {bet0.matchRemark && (
-            <div style={{ fontSize: "12px", color: "#818cf8", marginBottom: "12px", padding: "8px 12px", background: "rgba(129,140,248,0.1)", borderRadius: "6px", borderLeft: "2px solid rgba(129,140,248,0.5)" }}>
+            <div style={{ fontSize: "12px", color: "#D4AF37", marginBottom: "12px", padding: "8px 12px", background: "rgba(212,175,55,0.1)", borderRadius: "6px", borderLeft: "2px solid rgba(212,175,55,0.5)" }}>
               📝 <strong>Match Note:</strong> {bet0.matchRemark}
             </div>
           )}
         </>
       )}
 
-      <div style={{ background: "rgba(255,255,255,0.02)", borderRadius: "8px", padding: "10px 0", marginBottom: "12px", overflow: "auto" }}>
+      <div style={{ background: "rgba(27,23,16,0.02)", borderRadius: "8px", padding: "10px 0", marginBottom: "12px", overflow: "auto" }}>
         {bets.map((bet, i) => (
           <div key={bet.id}>
             {editingBetId === bet.id ? (
-              <div style={{ padding: "12px", borderBottom: i < bets.length - 1 ? "1px solid rgba(255,255,255,0.05)" : "none", background: "rgba(99,102,241,0.08)" }}>
-                <p style={{ fontSize: "11px", fontWeight: "700", color: "#818cf8", marginBottom: "8px" }}>Edit Bet #{i + 1}</p>
+              <div style={{ padding: "12px", borderBottom: i < bets.length - 1 ? "1px solid rgba(27,23,16,0.05)" : "none", background: "rgba(184,134,11,0.08)" }}>
+                <p style={{ fontSize: "11px", fontWeight: "700", color: "#D4AF37", marginBottom: "8px" }}>Edit Bet #{i + 1}</p>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "8px", marginBottom: "8px" }}>
                   <div>
                     <label style={{ ...S.label, fontSize: "10px" }}>SELECTION</label>
@@ -1777,35 +1777,35 @@ const isManualMatch = bets.some((b) => b.isManual);
                 </div>
 
                 <div style={{ display: "flex", gap: "6px" }}>
-                  <button onClick={() => saveEditBet(bet.id)} style={{ flex: 1, padding: "7px", borderRadius: "6px", border: "none", background: "rgba(16,185,129,0.2)", color: "#10b981", fontSize: "11px", fontWeight: "600", cursor: "pointer" }}>
+                  <button onClick={() => saveEditBet(bet.id)} style={{ flex: 1, padding: "7px", borderRadius: "6px", border: "none", background: "rgba(31,122,77,0.2)", color: "#1F7A4D", fontSize: "11px", fontWeight: "600", cursor: "pointer" }}>
                     Save
                   </button>
 
-                  <button onClick={() => setEditingBetId(null)} style={{ flex: 1, padding: "7px", borderRadius: "6px", border: "1px solid rgba(255,255,255,0.1)", background: "transparent", color: "#64748b", fontSize: "11px", fontWeight: "600", cursor: "pointer" }}>
+                  <button onClick={() => setEditingBetId(null)} style={{ flex: 1, padding: "7px", borderRadius: "6px", border: "1px solid rgba(27,23,16,0.1)", background: "transparent", color: "#8A8270", fontSize: "11px", fontWeight: "600", cursor: "pointer" }}>
                     Cancel
                   </button>
                 </div>
               </div>
             ) : (
-              <div style={{ display: "flex", alignItems: "center", padding: "10px 12px", borderBottom: i < bets.length - 1 ? "1px solid rgba(255,255,255,0.05)" : "none", gap: "12px", fontSize: "12px" }}>
+              <div style={{ display: "flex", alignItems: "center", padding: "10px 12px", borderBottom: i < bets.length - 1 ? "1px solid rgba(27,23,16,0.05)" : "none", gap: "12px", fontSize: "12px" }}>
                 <div style={{ flex: 1 }}>
-                  <span style={{ color: "#94a3b8" }}>
-                    {bet.betType || bet.type || "Back"} on <strong style={{ color: "#e2e8f0" }}>{bet.selection || "N/A"}</strong>
+                  <span style={{ color: "#6B6252" }}>
+                    {bet.betType || bet.type || "Back"} on <strong style={{ color: "#3A3323" }}>{bet.selection || "N/A"}</strong>
                   </span>
-                  {bet.remark && <p style={{ fontSize: "11px", color: "#818cf8", marginTop: "2px", fontStyle: "italic" }}>📝 {bet.remark}</p>}
+                  {bet.remark && <p style={{ fontSize: "11px", color: "#D4AF37", marginTop: "2px", fontStyle: "italic" }}>📝 {bet.remark}</p>}
                 </div>
 
-                <div style={{ color: "#94a3b8", textAlign: "right", minWidth: "80px" }}>
+                <div style={{ color: "#6B6252", textAlign: "right", minWidth: "80px" }}>
                   <div>
-                    Odds: <strong style={{ color: "#f1f5f9", fontFamily: "DM Mono" }}>{Number(bet.odds).toFixed(2)}</strong>
+                    Odds: <strong style={{ color: "#1B1710", fontFamily: "DM Mono" }}>{Number(bet.odds).toFixed(2)}</strong>
                   </div>
                   <div>
-                    Stake: <strong style={{ color: "#f1f5f9", fontFamily: "DM Mono" }}>{fmt(bet.stake)}</strong>
+                    Stake: <strong style={{ color: "#1B1710", fontFamily: "DM Mono" }}>{fmt(bet.stake)}</strong>
                   </div>
                 </div>
 
                 <div style={{ textAlign: "right", minWidth: "60px" }}>
-                  <p style={{ color: Number(bet.profitLoss) > 0 ? "#10b981" : Number(bet.profitLoss) < 0 ? "#ef4444" : "#6b7280", fontSize: "13px", fontWeight: "700", fontFamily: "DM Mono" }}>
+                  <p style={{ color: Number(bet.profitLoss) > 0 ? "#1F7A4D" : Number(bet.profitLoss) < 0 ? "#9B2C2C" : "#8A8270", fontSize: "13px", fontWeight: "700", fontFamily: "DM Mono" }}>
                     {pl(bet.profitLoss || 0)}
                   </p>
                 </div>
@@ -1845,18 +1845,18 @@ const isManualMatch = bets.some((b) => b.isManual);
   gap: "12px",
   marginBottom: "12px",
   padding: "10px 12px",
-  background: "rgba(99,102,241,0.08)",
+  background: "rgba(184,134,11,0.08)",
   borderRadius: "8px"
 }}>
   {isManualMatch ? (
     <div>
-      <p style={{ fontSize: "10px", color: "#818cf8", marginBottom: "2px", fontWeight: "700" }}>
+      <p style={{ fontSize: "10px", color: "#D4AF37", marginBottom: "2px", fontWeight: "700" }}>
         📌 Manual Entry
       </p>
       <p style={{
         fontSize: "16px",
         fontWeight: "800",
-        color: netPL > 0 ? "#10b981" : netPL < 0 ? "#ef4444" : "#6b7280",
+        color: netPL > 0 ? "#1F7A4D" : netPL < 0 ? "#9B2C2C" : "#8A8270",
         fontFamily: "DM Mono"
       }}>
         {netPL >= 0 ? "Profit " : "Loss "}
@@ -1866,12 +1866,12 @@ const isManualMatch = bets.some((b) => b.isManual);
   ) : (
     <>
       <div>
-        <p style={{ fontSize: "10px", color: "#475569", marginBottom: "2px" }}>Total Stake</p>
-        <p style={{ fontSize: "13px", fontWeight: "700", color: "#94a3b8", fontFamily: "DM Mono" }}>{fmt(totalStake)}</p>
+        <p style={{ fontSize: "10px", color: "#A69C87", marginBottom: "2px" }}>Total Stake</p>
+        <p style={{ fontSize: "13px", fontWeight: "700", color: "#6B6252", fontFamily: "DM Mono" }}>{fmt(totalStake)}</p>
       </div>
       <div>
-        <p style={{ fontSize: "10px", color: "#475569", marginBottom: "2px" }}>Match P/L</p>
-        <p style={{ fontSize: "13px", fontWeight: "700", color: netPL > 0 ? "#10b981" : netPL < 0 ? "#ef4444" : "#6b7280", fontFamily: "DM Mono" }}>{pl(netPL)}</p>
+        <p style={{ fontSize: "10px", color: "#A69C87", marginBottom: "2px" }}>Match P/L</p>
+        <p style={{ fontSize: "13px", fontWeight: "700", color: netPL > 0 ? "#1F7A4D" : netPL < 0 ? "#9B2C2C" : "#8A8270", fontFamily: "DM Mono" }}>{pl(netPL)}</p>
       </div>
     </>
   )}
@@ -1879,17 +1879,17 @@ const isManualMatch = bets.some((b) => b.isManual);
 
       <div style={{ display: "flex", gap: "8px", marginBottom: "12px", flexWrap: "wrap" }}>
         {teams.map((team) => (
-          <button key={team} onClick={() => handleWinnerClick(team)} disabled={isSettled} style={{ flex: 1, minWidth: "120px", padding: "10px 12px", borderRadius: "8px", border: `2px solid ${isSettled ? "rgba(255,255,255,0.1)" : "rgba(99,102,241,0.3)"}`, background: isSettled ? "rgba(255,255,255,0.03)" : "rgba(99,102,241,0.15)", color: isSettled ? "#64748b" : "#818cf8", fontSize: "12px", fontWeight: "600", cursor: isSettled ? "not-allowed" : "pointer", opacity: isSettled ? 0.5 : 1, transition: "all 0.2s" }}>
+          <button key={team} onClick={() => handleWinnerClick(team)} disabled={isSettled} style={{ flex: 1, minWidth: "120px", padding: "10px 12px", borderRadius: "8px", border: `2px solid ${isSettled ? "rgba(27,23,16,0.1)" : "rgba(184,134,11,0.3)"}`, background: isSettled ? "rgba(27,23,16,0.03)" : "rgba(184,134,11,0.15)", color: isSettled ? "#8A8270" : "#D4AF37", fontSize: "12px", fontWeight: "600", cursor: isSettled ? "not-allowed" : "pointer", opacity: isSettled ? 0.5 : 1, transition: "all 0.2s" }}>
             {team} Won
           </button>
         ))}
       </div>
 
       {isSettled && (
-        <div style={{ marginBottom: "12px", padding: "12px", background: "rgba(34,197,94,0.08)", border: "1px solid rgba(34,197,94,0.3)", borderRadius: "8px" }}>
+        <div style={{ marginBottom: "12px", padding: "12px", background: "rgba(31,122,77,0.08)", border: "1px solid rgba(31,122,77,0.3)", borderRadius: "8px" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px" }}>
-            <span style={{ fontSize: "12px", fontWeight: "700", color: "#10b981" }}>💡 Learning Remark</span>
-            <button onClick={() => setEditLearning(!editLearning)} style={{ background: "none", border: "none", color: "#10b981", cursor: "pointer", fontSize: "12px", fontWeight: "600" }}>
+            <span style={{ fontSize: "12px", fontWeight: "700", color: "#1F7A4D" }}>💡 Learning Remark</span>
+            <button onClick={() => setEditLearning(!editLearning)} style={{ background: "none", border: "none", color: "#1F7A4D", cursor: "pointer", fontSize: "12px", fontWeight: "600" }}>
               {editLearning ? "Done" : "Edit"}
             </button>
           </div>
@@ -1903,23 +1903,23 @@ const isManualMatch = bets.some((b) => b.isManual);
                 setEditLearning(false);
               }}
               placeholder="What did you learn from this match?"
-              style={{ ...S.input, resize: "vertical", minHeight: "60px", fontFamily: "'DM Sans', system-ui", width: "100%" }}
+              style={{ ...S.input, resize: "vertical", minHeight: "60px", fontFamily: "'Inter', system-ui", width: "100%" }}
             />
           ) : (
-            <p style={{ fontSize: "12px", color: learningRemark ? "#10b981" : "#475569", margin: 0, fontStyle: "italic" }}>{learningRemark || "No learning notes added yet"}</p>
+            <p style={{ fontSize: "12px", color: learningRemark ? "#1F7A4D" : "#A69C87", margin: 0, fontStyle: "italic" }}>{learningRemark || "No learning notes added yet"}</p>
           )}
         </div>
       )}
 
       {!isSettled && (
-        <button onClick={() => setShowAddBet(!showAddBet)} style={{ width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid rgba(99,102,241,0.3)", background: "rgba(99,102,241,0.1)", color: "#818cf8", fontSize: "12px", fontWeight: "600", cursor: "pointer", marginBottom: showAddBet ? "10px" : "0" }}>
+        <button onClick={() => setShowAddBet(!showAddBet)} style={{ width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid rgba(184,134,11,0.3)", background: "rgba(184,134,11,0.1)", color: "#D4AF37", fontSize: "12px", fontWeight: "600", cursor: "pointer", marginBottom: showAddBet ? "10px" : "0" }}>
           + Add Another Bet to This Match
         </button>
       )}
 
       {showAddBet && (
-        <div style={{ ...S.card, padding: "12px", background: "rgba(99,102,241,0.08)", display: "flex", flexDirection: "column", gap: "8px" }}>
-          <p style={{ fontSize: "11px", fontWeight: "600", color: "#818cf8", margin: 0 }}>Add Another Bet</p>
+        <div style={{ ...S.card, padding: "12px", background: "rgba(184,134,11,0.08)", display: "flex", flexDirection: "column", gap: "8px" }}>
+          <p style={{ fontSize: "11px", fontWeight: "600", color: "#D4AF37", margin: 0 }}>Add Another Bet</p>
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "8px" }}>
             <div>
               <label style={{ ...S.label, fontSize: "10px" }}>TYPE</label>
@@ -1955,23 +1955,23 @@ const isManualMatch = bets.some((b) => b.isManual);
                       const stake = Math.max(1, Math.floor((Number(availableBalance || 0) * percent) / 100));
                       setNewBet((p) => ({ ...p, stake: String(stake) }));
                     }}
-                    style={{ padding: "3px 7px", borderRadius: "5px", border: "1px solid rgba(99,102,241,0.25)", background: "rgba(99,102,241,0.12)", color: "#818cf8", fontSize: "10px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" }}
+                    style={{ padding: "3px 7px", borderRadius: "5px", border: "1px solid rgba(184,134,11,0.25)", background: "rgba(184,134,11,0.12)", color: "#D4AF37", fontSize: "10px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" }}
                   >
                     {percent}%
                   </button>
                 ))}
               </div>
-              <div style={{ fontSize: "10px", color: "#64748b", marginTop: "3px" }}>Wallet: {fmt(totalWalletBalance || 0)}</div>
-              {Number(lockedAmount) > 0 && <div style={{ fontSize: "10px", color: "#f59e0b", marginTop: "1px" }}>🔒 Locked: {fmt(lockedAmount)}</div>}
-              <div style={{ fontSize: "10px", color: "#10b981", marginTop: "1px" }}>Available: {fmt(availableBalance || 0)}</div>
+              <div style={{ fontSize: "10px", color: "#8A8270", marginTop: "3px" }}>Wallet: {fmt(totalWalletBalance || 0)}</div>
+              {Number(lockedAmount) > 0 && <div style={{ fontSize: "10px", color: "#B5720E", marginTop: "1px" }}>🔒 Locked: {fmt(lockedAmount)}</div>}
+              <div style={{ fontSize: "10px", color: "#1F7A4D", marginTop: "1px" }}>Available: {fmt(availableBalance || 0)}</div>
             </div>
           </div>
 
           <div style={{ display: "flex", gap: "6px" }}>
-            <button onClick={addAnotherBet} style={{ flex: 1, padding: "8px", borderRadius: "6px", border: "none", background: "rgba(99,102,241,0.3)", color: "#818cf8", fontSize: "11px", fontWeight: "600", cursor: "pointer" }}>
+            <button onClick={addAnotherBet} style={{ flex: 1, padding: "8px", borderRadius: "6px", border: "none", background: "rgba(184,134,11,0.3)", color: "#D4AF37", fontSize: "11px", fontWeight: "600", cursor: "pointer" }}>
               Place Bet
             </button>
-            <button onClick={() => setShowAddBet(false)} style={{ flex: 1, padding: "8px", borderRadius: "6px", border: "1px solid rgba(255,255,255,0.1)", background: "transparent", color: "#64748b", fontSize: "11px", fontWeight: "600", cursor: "pointer" }}>
+            <button onClick={() => setShowAddBet(false)} style={{ flex: 1, padding: "8px", borderRadius: "6px", border: "1px solid rgba(27,23,16,0.1)", background: "transparent", color: "#8A8270", fontSize: "11px", fontWeight: "600", cursor: "pointer" }}>
               Cancel
             </button>
           </div>
@@ -1986,11 +1986,11 @@ function BetRow({ bet, i, matchResult }) {
   return (
    <tr
   style={{
-    borderBottom: "1px solid rgba(255,255,255,0.04)",
-    background: i % 2 === 0 ? "transparent" : "rgba(255,255,255,0.01)",
+    borderBottom: "1px solid rgba(27,23,16,0.04)",
+    background: i % 2 === 0 ? "transparent" : "rgba(27,23,16,0.01)",
   }}
 >
-  <td style={{ padding: "11px 14px", fontSize: "13px", color: "#94a3b8" }}>
+  <td style={{ padding: "11px 14px", fontSize: "13px", color: "#6B6252" }}>
     {fmtD(bet.date)}
   </td>
 
@@ -1998,7 +1998,7 @@ function BetRow({ bet, i, matchResult }) {
     <span style={{ fontSize: "14px", marginRight: "6px" }}>
       {SPORT_ICONS[bet.sport] || "🎯"}
     </span>
-    <span style={{ fontSize: "13px", color: "#e2e8f0" }}>
+    <span style={{ fontSize: "13px", color: "#3A3323" }}>
       {bet.sport}
     </span>
   </td>
@@ -2007,7 +2007,7 @@ function BetRow({ bet, i, matchResult }) {
     style={{
       padding: "11px 14px",
       fontSize: "13px",
-      color: "#94a3b8",
+      color: "#6B6252",
       maxWidth: "160px",
       overflow: "hidden",
       textOverflow: "ellipsis",
@@ -2017,17 +2017,17 @@ function BetRow({ bet, i, matchResult }) {
     {bet.matchName}
   </td>
 
-  <td style={{ padding: "11px 14px", fontSize: "13px", color: "#94a3b8" }}>
+  <td style={{ padding: "11px 14px", fontSize: "13px", color: "#6B6252" }}>
     {bet.tournament}
   </td>
 
   {/* TYPE */}
-  <td style={{ padding: "11px 14px", fontSize: "13px", color: "#94a3b8" }}>
+  <td style={{ padding: "11px 14px", fontSize: "13px", color: "#6B6252" }}>
     {bet.isManual ? "Manual" : bet.betType || bet.type || "Back"}
   </td>
 
   {/* SELECTION */}
-  <td style={{ padding: "11px 14px", fontSize: "13px", color: "#94a3b8" }}>
+  <td style={{ padding: "11px 14px", fontSize: "13px", color: "#6B6252" }}>
     {bet.isManual ? "Manual Entry" : bet.selection || "N/A"}
   </td>
 
@@ -2037,7 +2037,7 @@ function BetRow({ bet, i, matchResult }) {
       padding: "11px 14px",
       fontFamily: "DM Mono,monospace",
       fontSize: "13px",
-      color: "#f1f5f9",
+      color: "#1B1710",
     }}
   >
     {bet.isManual ? "—" : Number(bet.odds || 0).toFixed(2)}
@@ -2049,7 +2049,7 @@ function BetRow({ bet, i, matchResult }) {
       padding: "11px 14px",
       fontFamily: "DM Mono,monospace",
       fontSize: "13px",
-      color: "#94a3b8",
+      color: "#6B6252",
     }}
   >
     {bet.isManual ? "—" : fmt(bet.stake)}
@@ -2081,10 +2081,10 @@ function BetRow({ bet, i, matchResult }) {
       fontWeight: "700",
       color:
         Number(bet.profitLoss) > 0
-          ? "#10b981"
+          ? "#1F7A4D"
           : Number(bet.profitLoss) < 0
-          ? "#ef4444"
-          : "#6b7280",
+          ? "#9B2C2C"
+          : "#8A8270",
     }}
   >
     {pl(bet.profitLoss)}
@@ -2095,7 +2095,7 @@ function BetRow({ bet, i, matchResult }) {
     style={{
       padding: "11px 14px",
       fontSize: "13px",
-      color: "#818cf8",
+      color: "#D4AF37",
       maxWidth: "200px",
       overflow: "hidden",
       textOverflow: "ellipsis",
@@ -2111,7 +2111,7 @@ function BetRow({ bet, i, matchResult }) {
     style={{
       padding: "11px 14px",
       fontSize: "13px",
-      color: "#10b981",
+      color: "#1F7A4D",
       maxWidth: "200px",
       overflow: "hidden",
       textOverflow: "ellipsis",
@@ -2272,44 +2272,44 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
   const isFiltered = Object.entries(filters).some(([k, v]) => k !== "sortBy" && k !== "sortDir" && v && v !== "all");
 
   return (
-    <div style={{ minHeight: "100vh", background: "linear-gradient(160deg, #070d16 0%, #0e1628 45%, #0c1220 100%)", fontFamily: "'DM Sans', system-ui, -apple-system, 'Segoe UI Emoji', sans-serif", color: "#e8ecff" }}>
-      <header style={{ borderBottom: "1px solid rgba(255,255,255,0.06)", background: "rgba(8,11,20,0.9)", backdropFilter: "blur(16px)", position: "sticky", top: 0, zIndex: 50 }}>
+    <div style={{ minHeight: "100vh", background: "linear-gradient(160deg, #FFFFFF 0%, #FDF8EC 55%, #FAF2DC 100%)", fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI Emoji', sans-serif", color: "#1B1710" }}>
+      <header style={{ borderBottom: "1px solid rgba(27,23,16,0.08)", background: "rgba(255,255,255,0.85)", backdropFilter: "blur(16px)", position: "sticky", top: 0, zIndex: 50 }}>
         <div style={{ maxWidth: "1400px", margin: "0 auto", padding: "14px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flexWrap: "wrap" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "11px" }}>
-            <div style={{ width: "38px", height: "38px", borderRadius: "10px", background: "linear-gradient(135deg,#6366f1,#818cf8)", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 0 20px rgba(99,102,241,0.35)", flexShrink: 0 }}>
-              <span style={{ fontSize: "18px" }}>📊</span>
+            <div style={{ width: "38px", height: "38px", borderRadius: "10px", background: "linear-gradient(135deg,#B8860B,#D4AF37)", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 0 20px rgba(184,134,11,0.35)", flexShrink: 0 }}>
+              <span style={{ fontFamily: "'Fraunces', serif", fontSize: "19px", fontWeight: "600", color: "#1B1710", lineHeight: 1 }}>V</span>
             </div>
             <div>
-              <div style={{ fontSize: "17px", fontWeight: "800", color: "#f8fafc", letterSpacing: "-0.3px" }}>BetVault</div>
-              <div style={{ fontSize: "10px", color: "#6366f1", fontWeight: "700", letterSpacing: "2px" }}>PORTFOLIO TRACKER</div>
+              <div style={{ fontFamily: "'Fraunces', serif", fontSize: "18px", fontWeight: "600", color: "#1B1710", letterSpacing: "-0.2px" }}>BetVault</div>
+              <div style={{ fontSize: "10px", color: "#B8860B", fontWeight: "700", letterSpacing: "2px" }}>PORTFOLIO TRACKER</div>
             </div>
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-            <button onClick={() => setShowWallet(true)} className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "6px", padding: "8px 14px", borderRadius: "9px", border: "1px solid rgba(255,255,255,0.07)", background: "rgba(255,255,255,0.03)", color: "#94a3b8", cursor: "pointer", fontSize: "13px", fontWeight: "600", fontFamily: "inherit" }}>
+            <button onClick={() => setShowWallet(true)} className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "6px", padding: "8px 14px", borderRadius: "9px", border: "1px solid rgba(27,23,16,0.07)", background: "rgba(27,23,16,0.03)", color: "#6B6252", cursor: "pointer", fontSize: "13px", fontWeight: "600", fontFamily: "inherit" }}>
               <Wallet size={13} />
               <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.1 }}>
-                <span style={{ fontSize: "11px", color: "#64748b" }}>Available</span>
+                <span style={{ fontSize: "11px", color: "#8A8270" }}>Available</span>
                 <span>{fmt(availableBalance)}</span>
               </div>
             </button>
 
-            <button onClick={() => setShowCalculator(true)} className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "6px", padding: "8px 14px", borderRadius: "9px", border: "1px solid rgba(255,255,255,0.07)", background: "rgba(255,255,255,0.03)", color: "#94a3b8", cursor: "pointer", fontSize: "13px", fontWeight: "600", fontFamily: "inherit" }}>
+            <button onClick={() => setShowCalculator(true)} className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "6px", padding: "8px 14px", borderRadius: "9px", border: "1px solid rgba(27,23,16,0.07)", background: "rgba(27,23,16,0.03)", color: "#6B6252", cursor: "pointer", fontSize: "13px", fontWeight: "600", fontFamily: "inherit" }}>
               <Calculator size={13} />
               Calculator
             </button>
 
-            <button onClick={() => setShowAdd(true)} className="action-btn" style={{ ...S.btn, display: "flex", alignItems: "center", gap: "7px", background: "linear-gradient(135deg,#6366f1,#818cf8)", color: "#fff", boxShadow: "0 3px 14px rgba(99,102,241,0.35)", padding: "9px 16px" }}>
+            <button onClick={() => setShowAdd(true)} className="action-btn" style={{ ...S.btn, display: "flex", alignItems: "center", gap: "7px", background: "linear-gradient(135deg,#B8860B,#D4AF37)", color: "#1B1710", boxShadow: "0 3px 14px rgba(184,134,11,0.35)", padding: "9px 16px" }}>
               <Plus size={14} />
               Add Bet
             </button>
 
-            <div style={{ display: "flex", alignItems: "center", gap: "8px", padding: "6px 12px", borderRadius: "9px", border: "1px solid rgba(255,255,255,0.07)", background: "rgba(255,255,255,0.03)" }}>
-              <div style={{ width: "26px", height: "26px", borderRadius: "7px", background: "rgba(99,102,241,0.25)", display: "flex", alignItems: "center", justifyContent: "center", color: "#818cf8" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px", padding: "6px 12px", borderRadius: "9px", border: "1px solid rgba(27,23,16,0.07)", background: "rgba(27,23,16,0.03)" }}>
+              <div style={{ width: "26px", height: "26px", borderRadius: "7px", background: "rgba(184,134,11,0.25)", display: "flex", alignItems: "center", justifyContent: "center", color: "#D4AF37" }}>
                 <UserCircle2 size={14} />
               </div>
-              <span style={{ fontSize: "13px", fontWeight: "600", color: "#94a3b8" }}>{user.username}</span>
-              <button onClick={onLogout} className="nav-btn" style={{ background: "none", border: "none", cursor: "pointer", color: "#475569", display: "flex", padding: "2px" }}>
+              <span style={{ fontSize: "13px", fontWeight: "600", color: "#6B6252" }}>{user.username}</span>
+              <button onClick={onLogout} className="nav-btn" style={{ background: "none", border: "none", cursor: "pointer", color: "#A69C87", display: "flex", padding: "2px" }}>
                 <LogOut size={13} />
               </button>
             </div>
@@ -2324,17 +2324,17 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
         <div>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px" }}>
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <h2 style={{ fontSize: "15px", fontWeight: "700", color: "#94a3b8" }}>
+              <h2 style={{ fontSize: "15px", fontWeight: "700", color: "#6B6252" }}>
                 {isFiltered ? `${filteredMatchSummaries.length} of ${matchSummaries.length}` : filteredMatchSummaries.length} MATCHES
               </h2>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <button onClick={() => setShowManualBetModal(true)} style={{ padding: "6px 12px", borderRadius: "6px", border: "1px solid rgba(99,102,241,0.3)", background: "rgba(99,102,241,0.1)", color: "#818cf8", fontSize: "12px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" }}>
+              <button onClick={() => setShowManualBetModal(true)} style={{ padding: "6px 12px", borderRadius: "6px", border: "1px solid rgba(184,134,11,0.3)", background: "rgba(184,134,11,0.1)", color: "#D4AF37", fontSize: "12px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" }}>
                 + Manual Bet
               </button>
-              <div style={{ display: "flex", background: "rgba(255,255,255,0.03)", borderRadius: "8px", padding: "3px", border: "1px solid rgba(255,255,255,0.06)" }}>
+              <div style={{ display: "flex", background: "rgba(27,23,16,0.03)", borderRadius: "8px", padding: "3px", border: "1px solid rgba(27,23,16,0.06)" }}>
                 {[ ["grid", <LayoutGrid size={13} />], ["table", <AlignJustify size={13} />] ].map(([v, icon]) => (
-                  <button key={v} onClick={() => setView(v)} style={{ padding: "6px 10px", borderRadius: "6px", border: "none", cursor: "pointer", background: view === v ? "rgba(99,102,241,0.2)" : "transparent", color: view === v ? "#818cf8" : "#64748b", display: "flex", fontFamily: "inherit" }}>
+                  <button key={v} onClick={() => setView(v)} style={{ padding: "6px 10px", borderRadius: "6px", border: "none", cursor: "pointer", background: view === v ? "rgba(184,134,11,0.2)" : "transparent", color: view === v ? "#D4AF37" : "#8A8270", display: "flex", fontFamily: "inherit" }}>
                     {icon}
                   </button>
                 ))}
@@ -2344,9 +2344,9 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
 
           {filteredMatchSummaries.length === 0 ? (
             <div style={{ ...S.card, padding: "48px 20px", textAlign: "center" }}>
-              <Target size={36} color="#334155" style={{ margin: "0 auto 12px" }} />
-              <p style={{ fontSize: "15px", fontWeight: "600", color: "#64748b" }}>{matchSummaries.length === 0 ? "No bets yet — add your first one." : "No matches match your filters"}</p>
-              {isFiltered && <button onClick={() => setFilters(DEFAULT_FILTERS)} style={{ marginTop: "12px", padding: "8px 18px", borderRadius: "8px", border: "1px solid rgba(99,102,241,0.3)", background: "rgba(99,102,241,0.1)", color: "#818cf8", cursor: "pointer", fontSize: "13px", fontWeight: "600", fontFamily: "inherit" }}>Clear filters</button>}
+              <Target size={36} color="#B8A98C" style={{ margin: "0 auto 12px" }} />
+              <p style={{ fontSize: "15px", fontWeight: "600", color: "#8A8270" }}>{matchSummaries.length === 0 ? "No bets yet — add your first one." : "No matches match your filters"}</p>
+              {isFiltered && <button onClick={() => setFilters(DEFAULT_FILTERS)} style={{ marginTop: "12px", padding: "8px 18px", borderRadius: "8px", border: "1px solid rgba(184,134,11,0.3)", background: "rgba(184,134,11,0.1)", color: "#D4AF37", cursor: "pointer", fontSize: "13px", fontWeight: "600", fontFamily: "inherit" }}>Clear filters</button>}
             </div>
           ) : view === "grid" ? (
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(320px,1fr))", gap: "16px" }}>
@@ -2358,9 +2358,9 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
             <div style={{ ...S.card, overflow: "auto" }}>
               <table style={{ width: "100%", borderCollapse: "collapse" }}>
                 <thead>
-                  <tr style={{ borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
+                  <tr style={{ borderBottom: "1px solid rgba(27,23,16,0.06)" }}>
                     {["Date", "Sport", "Match", "Tournament", "Type", "Selection", "Odds", "Stake", "Result", "P/L", "Remark", "Learning"].map((h) => (
-                      <th key={h} style={{ padding: "10px 14px", textAlign: "left", fontSize: "11px", fontWeight: "700", color: "#475569", letterSpacing: "0.5px", whiteSpace: "nowrap" }}>
+                      <th key={h} style={{ padding: "10px 14px", textAlign: "left", fontSize: "11px", fontWeight: "700", color: "#A69C87", letterSpacing: "0.5px", whiteSpace: "nowrap" }}>
                         {h}
                       </th>
                     ))}
@@ -2402,7 +2402,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
           onAddSport={setCustomSports}
         />
       )}
-      {loading && <div style={{ position: "fixed", right: 20, bottom: 20, background: "rgba(0,0,0,0.7)", color: "#fff", padding: "8px 12px", borderRadius: 8 }}>Saving...</div>}
+      {loading && <div style={{ position: "fixed", right: 20, bottom: 20, background: "rgba(27, 20, 10, 0.85)", color: "#1B1710", padding: "8px 12px", borderRadius: 8 }}>Saving...</div>}
     </div>
   );
 }
@@ -2459,7 +2459,7 @@ export default function App() {
   };
 
   if (loading) {
-    return <div style={{ minHeight: "100vh", background: "#080b14", display: "flex", alignItems: "center", justifyContent: "center", color: "#f1f5f9" }}>Loading...</div>;
+    return <div style={{ minHeight: "100vh", background: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", color: "#1B1710" }}>Loading...</div>;
   }
 
   if (!user) return <AuthPage onLogin={handleLogin} />;
