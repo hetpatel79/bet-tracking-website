@@ -1255,7 +1255,6 @@ function TradingCalculatorModal({ onClose }) {
             <CalcField label={isLay ? "TEAM A LAY ODDS" : "BACK ODDS"} value={entryOdds} onChange={setEntryOdds} placeholder={isLay ? "e.g. 1.26" : "e.g. 2.26"} />
             {needsExit && <CalcField label={isLay ? "TEAM B LAY ODDS" : "CASHOUT ODDS"} value={exitOdds} onChange={setExitOdds} placeholder="e.g. 1.30" />}
           </div>
-          {isLay && <p style={{ fontSize: "11px", color: "#8A8270" }}>Lay Team A, then cash out by laying Team B. Two-team matches with no draw only.</p>}
 
           {needsAmount && (
             <CalcField label="INVESTMENT (₹)" value={amount} onChange={setAmount} placeholder="e.g. 1000" step="1" />
