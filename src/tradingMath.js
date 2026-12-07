@@ -32,6 +32,6 @@ export function exitOddsForProfit({ entry, investment, profit, marginPct = 0 }) 
 // Round down to 2 decimals so the target is still met
 export const safeExitOdds = (odds) => Math.floor(odds * 100 + 1e-7) / 100;
 
-// Two-team match (no draw): this team's back odds from the opposite team's lay odds.
+// Two-team match (no draw): back odds from the opposite team's lay odds, and the reverse.
 // Opposite team's chance is 1 / lay, this team's is the rest, odds are 1 / that.
 export const backOddsFromOpposite = (layOdds) => 1 / (1 - 1 / layOdds);

@@ -1142,15 +1142,18 @@ function TradingCalculatorModal({ onClose }) {
   const [marginPct, setMarginPct] = useState("");
 
 
-  // Typing the opposite team's lay odds fills in the back odds
+  // Back odds and the opposite team's lay odds fill in each other
+  const otherOdds = (value) => {
+    const odds = parseFloat(value);
+    return odds > 1 ? backOddsFromOpposite(odds).toFixed(2) : "";
+  };
   const changeOpposite = (value) => {
     setOppositeOdds(value);
-    const lay = parseFloat(value);
-    setEntryOdds(lay > 1 ? backOddsFromOpposite(lay).toFixed(2) : "");
+    setEntryOdds(otherOdds(value));
   };
   const changeEntry = (value) => {
     setEntryOdds(value);
-    setOppositeOdds("");
+    setOppositeOdds(otherOdds(value));
   };
 
   const entry = parseFloat(entryOdds);
@@ -1256,7 +1259,7 @@ function TradingCalculatorModal({ onClose }) {
           <CalcToggle value={mode} onChange={setMode} options={[{ key: "profit", label: "Find profit" }, { key: "investment", label: "Find investment" }, { key: "exit", label: "Find exit odds" }]} />
 
 
-          <CalcField label="OPPOSITE TEAM LAY ODDS (optional)" value={oppositeOdds} onChange={changeOpposite} placeholder="e.g. 1.30 — fills in back odds" />
+          <CalcField label="OPPOSITE TEAM LAY ODDS" value={oppositeOdds} onChange={changeOpposite} placeholder="e.g. 1.30" />
 
           <div style={{ display: "flex", gap: "10px" }}>
             <CalcField label="BACK ODDS" value={entryOdds} onChange={changeEntry} placeholder="e.g. 2.26" />
