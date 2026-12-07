@@ -1142,11 +1142,11 @@ function TradingCalculatorModal({ onClose }) {
   const [target, setTarget] = useState("");
   const [marginPct, setMarginPct] = useState("");
 
-  const [exitTeamChoice, setExitTeamChoice] = useState(null); // "same" | "other"
+  const [exitTeam, setExitTeam] = useState("other"); // lay only: "same" | "other"
 
   const isLay = side === "lay";
-  // Lay traders usually watch the other team's price; back traders their own
-  const otherTeam = (exitTeamChoice || (isLay ? "other" : "same")) === "other";
+  // Lay traders usually watch the other team's price; a back always exits on its own team
+  const otherTeam = isLay && exitTeam === "other";
   const entry = parseFloat(entryOdds);
   const typedExit = parseFloat(exitOdds);
   const exit = otherTeam ? flipOdds(typedExit) : typedExit; // always as odds on your team
@@ -1253,10 +1253,12 @@ function TradingCalculatorModal({ onClose }) {
           <CalcToggle value={side} onChange={setSide} options={[{ key: "back", label: "Back first" }, { key: "lay", label: "Lay first" }]} />
           <CalcToggle value={mode} onChange={setMode} options={[{ key: "profit", label: "Find profit" }, { key: "investment", label: "Find investment" }, { key: "exit", label: "Find exit odds" }]} />
 
-          <div>
-            <span style={S.label}>CASHOUT ODDS ARE FOR</span>
-            <CalcToggle value={otherTeam ? "other" : "same"} onChange={setExitTeamChoice} options={[{ key: "same", label: "Same team" }, { key: "other", label: "Other team" }]} />
-          </div>
+          {isLay && (
+            <div>
+              <span style={S.label}>CASHOUT ODDS ARE FOR</span>
+              <CalcToggle value={exitTeam} onChange={setExitTeam} options={[{ key: "same", label: "Same team" }, { key: "other", label: "Other team" }]} />
+            </div>
+          )}
 
           <div style={{ display: "flex", gap: "10px" }}>
             <CalcField label={isLay ? "LAY ODDS" : "BACK ODDS"} value={entryOdds} onChange={setEntryOdds} placeholder={isLay ? "e.g. 1.26" : "e.g. 2.26"} />
