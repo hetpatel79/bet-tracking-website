@@ -50,3 +50,8 @@ export function exitOddsForProfit({ side, entry, investment, profit, marginPct =
 // Round to 2 decimals in the direction that still meets the target
 export const safeExitOdds = (side, odds) =>
   (side === "back" ? Math.floor(odds * 100 + 1e-7) : Math.ceil(odds * 100 - 1e-7)) / 100;
+
+// Two-team match (no draw): the other team's odds expressed as odds on your team.
+// Laying the other team at X is the same position as backing yours at X / (X - 1).
+// The conversion works in both directions.
+export const flipOdds = (odds) => odds / (odds - 1);
