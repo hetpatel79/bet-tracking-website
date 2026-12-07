@@ -185,6 +185,7 @@ function AuthPage({ onLogin }) {
   const [showPw, setShowPw] = useState(false);
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showCalculator, setShowCalculator] = useState(false);
 
   const field = (key, val) => setF((p) => ({ ...p, [key]: val }));
 
@@ -523,7 +524,19 @@ function AuthPage({ onLogin }) {
             )}
           </div>
         </div>
+
+        <button
+          type="button"
+          onClick={() => setShowCalculator(true)}
+          className="nav-btn"
+          style={{ width: "100%", marginTop: "14px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", padding: "11px", borderRadius: "10px", border: "1px solid rgba(184,134,11,0.35)", background: "#FFFFFF", color: "#6B6252", cursor: "pointer", fontSize: "13px", fontWeight: "700", fontFamily: "inherit" }}
+        >
+          <Calculator size={15} />
+          Trading Calculator — no login needed
+        </button>
       </div>
+
+      {showCalculator && <TradingCalculatorModal onClose={() => setShowCalculator(false)} />}
     </div>
   );
 }
