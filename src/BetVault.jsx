@@ -1207,18 +1207,10 @@ function TradingCalculatorModal({ onClose }) {
         : isLay ? "BACK AT THESE ODDS OR HIGHER" : "LAY AT THESE ODDS OR LOWER";
   const headingValue = !trade ? "—" : mode === "profit" ? signed(trade.profit, fmt2) : mode === "investment" ? fmt2(trade.investment) : neededOdds.toFixed(2);
 
-  const rows = trade
-    ? [
-        ["Return on investment", signed(trade.returnPct, pct), tone],
-        mode !== "profit" && [trade.profit < 0 ? "Loss" : "Profit", signed(trade.profit, fmt2), tone],
-        [isLay ? "Open: lay stake" : "Open: back stake", fmt2(trade.stake)],
-        isLay && ["Your liability (at risk)", fmt2(trade.liability)],
-        [isLay ? "Exit: back stake" : "Exit: lay stake", fmt2(trade.exitStake)],
-        !isLay && ["Exit: lay liability", fmt2(trade.exitLiability)],
-        margin > 0 && trade.gross > 0 && ["Platform margin taken", fmt2(trade.gross - trade.profit)],
-        ["Break-even exit odds", entry.toFixed(2)],
-      ].filter(Boolean)
-    : [];
+  // Only the answer and its return; the exit-odds mode also needs the money amount
+  const summary = !trade
+    ? ""
+    : `${mode === "exit" ? `${signed(trade.profit, fmt2)} · ` : ""}${signed(trade.returnPct, pct)} return`;
 
   const reset = () => {
     setEntryOdds("");
@@ -1269,15 +1261,8 @@ function TradingCalculatorModal({ onClose }) {
           <div aria-live="polite" style={{ padding: "16px", borderRadius: "10px", border: "1px solid rgba(27,23,16,0.06)", background: "rgba(27,23,16,0.03)" }}>
             <p style={{ fontSize: "11px", color: "#8A8270", marginBottom: "4px", fontWeight: "700", letterSpacing: "1px", textAlign: "center" }}>{headingLabel}</p>
             <p style={{ fontSize: "26px", fontWeight: "800", color: !trade ? "#A69C87" : mode === "profit" ? tone : "#1B1710", fontFamily: "DM Mono,monospace", textAlign: "center", overflowWrap: "anywhere" }}>{headingValue}</p>
-            {rows.length > 0 && (
-              <div style={{ marginTop: "10px", borderTop: "1px solid rgba(27,23,16,0.08)", paddingTop: "6px" }}>
-                {rows.map(([name, value, color]) => (
-                  <div key={name} style={{ display: "flex", justifyContent: "space-between", gap: "12px", padding: "4px 0", fontSize: "12px" }}>
-                    <span style={{ color: "#6B6252" }}>{name}</span>
-                    <span style={{ color: color || "#1B1710", fontWeight: "700", fontFamily: "DM Mono,monospace" }}>{value}</span>
-                  </div>
-                ))}
-              </div>
+            {summary && (
+              <p style={{ marginTop: "4px", fontSize: "13px", fontWeight: "700", color: tone, textAlign: "center" }}>{summary}</p>
             )}
           </div>
 
