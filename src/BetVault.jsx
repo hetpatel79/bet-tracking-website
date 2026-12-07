@@ -525,15 +525,19 @@ function AuthPage({ onLogin }) {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowCalculator(true)}
-          className="nav-btn"
-          style={{ width: "100%", marginTop: "14px", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", padding: "11px", borderRadius: "10px", border: "1px solid rgba(184,134,11,0.35)", background: "#FFFFFF", color: "#6B6252", cursor: "pointer", fontSize: "13px", fontWeight: "700", fontFamily: "inherit" }}
-        >
-          <Calculator size={15} />
-          Trading Calculator — no login needed
-        </button>
+        <div style={{ display: "flex", justifyContent: "center", marginTop: "18px" }}>
+          <button
+            type="button"
+            onClick={() => setShowCalculator(true)}
+            className="action-btn"
+            style={{ display: "inline-flex", alignItems: "center", gap: "10px", padding: "6px 18px 6px 6px", borderRadius: "999px", border: "1px solid rgba(184,134,11,0.28)", background: "#FFFFFF", boxShadow: "0 6px 18px rgba(120,90,20,0.10)", color: "#3A3323", cursor: "pointer", fontSize: "13px", fontWeight: "600", fontFamily: "inherit" }}
+          >
+            <span style={{ width: "28px", height: "28px", borderRadius: "50%", background: "linear-gradient(135deg,#B8860B,#D4AF37)", color: "#1B1710", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <Calculator size={14} />
+            </span>
+            Trading Calculator
+          </button>
+        </div>
       </div>
 
       {showCalculator && <TradingCalculatorModal onClose={() => setShowCalculator(false)} />}
