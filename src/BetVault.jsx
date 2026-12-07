@@ -26,6 +26,7 @@ import {
   LogIn,
   UserPlus,
 } from "lucide-react";
+import { tradeFromInvestment, investmentForProfit, exitOddsForProfit, safeExitOdds } from "./tradingMath.js";
 
 const SPORT_ICONS = {
   Cricket: "🏏",
@@ -1056,146 +1057,210 @@ function ManualBetModal({ onAdd, onClose, tournaments, onAddTournament, customSp
   );
 }
 
+const fmt2 = (n) =>
+  new Intl.NumberFormat("en-IN", {
+    style: "currency",
+    currency: "INR",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(n);
+
+const signed = (n, format) => {
+  const v = Math.abs(n) < 0.005 ? 0 : n;
+  return `${v > 0 ? "+" : ""}${format(v)}`;
+};
+
+const pct = (n) => `${n.toFixed(2)}%`;
+
+function CalcToggle({ options, value, onChange }) {
+  return (
+    <div style={{ display: "flex", gap: "8px" }}>
+      {options.map((o) => {
+        const active = value === o.key;
+        return (
+          <button
+            key={o.key}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(o.key)}
+            style={{
+              flex: 1,
+              padding: "9px 6px",
+              borderRadius: "8px",
+              border: "1px solid",
+              cursor: "pointer",
+              fontSize: "12px",
+              fontWeight: "700",
+              fontFamily: "inherit",
+              transition: "all 0.2s",
+              background: active ? "rgba(184,134,11,0.15)" : "rgba(27,23,16,0.03)",
+              color: active ? "#8A6508" : "#8A8270",
+              borderColor: active ? "rgba(184,134,11,0.45)" : "rgba(27,23,16,0.06)",
+            }}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function CalcField({ label, value, onChange, placeholder, step = "0.01" }) {
+  return (
+    <label style={{ display: "block", flex: 1, minWidth: 0 }}>
+      <span style={S.label}>{label}</span>
+      <input type="number" inputMode={step === "1" ? "text" : "decimal"} step={step} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} style={S.input} />
+    </label>
+  );
+}
+
 function TradingCalculatorModal({ onClose }) {
-  const [mode, setMode] = useState("profit"); // "profit" | "investment"
-  const [backOdds, setBackOdds] = useState("");
+  const [side, setSide] = useState("back"); // "back" | "lay": which bet opens the trade
+  const [mode, setMode] = useState("profit"); // "profit" | "investment" | "exit"
+  const [amountType, setAmountType] = useState("liability"); // lay only: "liability" | "stake"
+  const [entryOdds, setEntryOdds] = useState("");
   const [exitOdds, setExitOdds] = useState("");
-  const [investment, setInvestment] = useState("");
-  const [desiredProfit, setDesiredProfit] = useState("");
+  const [amount, setAmount] = useState("");
+  const [target, setTarget] = useState("");
   const [marginPct, setMarginPct] = useState("");
 
-  const B = parseFloat(backOdds);
-  const L = parseFloat(exitOdds);
-  const S_ = parseFloat(investment);
-  const P_ = parseFloat(desiredProfit);
-  const M_ = marginPct === "" ? 0 : parseFloat(marginPct);
+  const isLay = side === "lay";
+  const entry = parseFloat(entryOdds);
+  const exit = parseFloat(exitOdds);
+  const amt = parseFloat(amount);
+  const goal = parseFloat(target);
+  const margin = marginPct === "" ? 0 : parseFloat(marginPct);
 
-  const validOdds = Number.isFinite(B) && Number.isFinite(L) && L > 0 && B > 0;
-  const validMargin = Number.isFinite(M_) && M_ >= 0 && M_ < 100;
+  const needsExit = mode !== "exit";
+  const needsAmount = mode !== "investment";
+  const needsTarget = mode !== "profit";
 
-  let result = null;
-  let rawResult = null;
   let error = "";
+  if (entryOdds !== "" && !(entry > 1)) error = "Odds must be greater than 1";
+  else if (needsExit && exitOdds !== "" && !(exit > 1)) error = "Odds must be greater than 1";
+  else if (!(margin >= 0 && margin < 100)) error = "Platform margin must be from 0 to less than 100";
+  else if (needsAmount && amount !== "" && !(amt > 0)) error = "Enter an amount greater than 0";
+  else if (mode === "investment" && target !== "" && !(goal > 0)) error = "Enter a target profit greater than 0";
 
-  if (backOdds !== "" && exitOdds !== "" && !validOdds) {
-    error = "Back Odds and Exit Odds must both be greater than 0";
-  } else if (marginPct !== "" && !validMargin) {
-    error = "Platform margin must be between 0 and 100";
-  } else if (mode === "profit" && validOdds && validMargin && investment !== "") {
-    if (Number.isFinite(S_) && S_ > 0) {
-      rawResult = S_ * ((B - L) / L);
-      // Platform margin is the platform's cut, applied only to positive (winning) trades
-      result = rawResult > 0 ? rawResult * (1 - M_ / 100) : rawResult;
+  const ready =
+    !error &&
+    entryOdds !== "" &&
+    (!needsExit || exitOdds !== "") &&
+    (!needsAmount || amount !== "") &&
+    (!needsTarget || target !== "");
+
+  let trade = null;
+  let neededOdds = null;
+
+  if (ready) {
+    const investment = isLay && amountType === "stake" ? amt * (entry - 1) : amt;
+    const base = { side, entry, marginPct: margin };
+
+    if (mode === "profit") {
+      trade = tradeFromInvestment({ ...base, exit, investment });
+    } else if (mode === "investment") {
+      trade = investmentForProfit({ ...base, exit, profit: goal });
+      if (!trade) {
+        error = isLay
+          ? "No profit at these odds. Exit (back) odds must be higher than your lay odds."
+          : "No profit at these odds. Exit (lay) odds must be lower than your back odds.";
+      }
     } else {
-      error = "Enter a valid investment amount";
-    }
-  } else if (mode === "investment" && validOdds && validMargin && desiredProfit !== "") {
-    if (B <= L) {
-      error = "Back Odds must be greater than Exit Odds to solve for a positive profit target";
-    } else if (Number.isFinite(P_) && P_ > 0) {
-      // Solve S such that net profit (after margin) equals desired profit P_
-      rawResult = (P_ * L) / (B - L);
-      result = (P_ * L) / ((B - L) * (1 - M_ / 100));
-    } else {
-      error = "Enter a valid desired profit amount";
+      const odds = exitOddsForProfit({ ...base, investment, profit: goal });
+      const rounded = odds === null ? null : safeExitOdds(side, odds);
+      if (rounded > 1) {
+        neededOdds = rounded;
+        trade = tradeFromInvestment({ ...base, exit: rounded, investment });
+      } else {
+        error = "No exit odds can give this result with this amount. Try a smaller target or a bigger amount.";
+      }
     }
   }
 
+  const flat = !trade || Math.abs(trade.profit) < 0.005;
+  const tone = flat ? "#1B1710" : trade.profit > 0 ? "#1F7A4D" : "#9B2C2C";
+  const outcome = !trade ? "PROFIT" : flat ? "BREAK-EVEN" : trade.profit > 0 ? "PROFIT" : "LOSS";
+
+  const headingLabel =
+    mode === "profit"
+      ? `GUARANTEED ${outcome}`
+      : mode === "investment"
+        ? isLay ? "REQUIRED LIABILITY" : "REQUIRED INVESTMENT"
+        : isLay ? "BACK AT THESE ODDS OR HIGHER" : "LAY AT THESE ODDS OR LOWER";
+  const headingValue = !trade ? "—" : mode === "profit" ? signed(trade.profit, fmt2) : mode === "investment" ? fmt2(trade.investment) : neededOdds.toFixed(2);
+
+  const rows = trade
+    ? [
+        ["Return on investment", signed(trade.returnPct, pct), tone],
+        mode !== "profit" && [trade.profit < 0 ? "Loss" : "Profit", signed(trade.profit, fmt2), tone],
+        [isLay ? "Open: lay stake" : "Open: back stake", fmt2(trade.stake)],
+        isLay && ["Your liability (at risk)", fmt2(trade.liability)],
+        [isLay ? "Exit: back stake" : "Exit: lay stake", fmt2(trade.exitStake)],
+        !isLay && ["Exit: lay liability", fmt2(trade.exitLiability)],
+        margin > 0 && trade.gross > 0 && ["Platform margin taken", fmt2(trade.gross - trade.profit)],
+        ["Break-even exit odds", entry.toFixed(2)],
+      ].filter(Boolean)
+    : [];
+
   const reset = () => {
-    setBackOdds("");
+    setEntryOdds("");
     setExitOdds("");
-    setInvestment("");
-    setDesiredProfit("");
+    setAmount("");
+    setTarget("");
     setMarginPct("");
   };
 
   return (
-    <div style={{ position: "fixed", inset: 0, background: "rgba(27, 20, 10, 0.55)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "20px" }}>
-      <div style={{ ...S.card, width: "100%", maxWidth: "420px", padding: "28px", boxShadow: "0 30px 60px rgba(120, 90, 20, 0.14)" }}>
+    <div style={{ position: "fixed", inset: 0, background: "rgba(27, 20, 10, 0.55)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "16px" }}>
+      <div style={{ ...S.card, width: "100%", maxWidth: "420px", maxHeight: "100%", overflowY: "auto", padding: "24px", boxShadow: "0 30px 60px rgba(120, 90, 20, 0.14)" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "6px" }}>
           <h2 style={{ fontSize: "17px", fontWeight: "800", color: "#1B1710", display: "flex", alignItems: "center", gap: "8px" }}>
             <Calculator size={17} />
             Trading Calculator
           </h2>
-          <button onClick={onClose} style={{ background: "rgba(27,23,16,0.05)", border: "1px solid rgba(27,23,16,0.07)", borderRadius: "8px", padding: "7px", cursor: "pointer", color: "#6B6252", display: "flex" }}>
+          <button onClick={onClose} aria-label="Close calculator" style={{ background: "rgba(27,23,16,0.05)", border: "1px solid rgba(27,23,16,0.07)", borderRadius: "8px", padding: "7px", cursor: "pointer", color: "#6B6252", display: "flex" }}>
             <X size={15} />
           </button>
         </div>
-        <p style={{ fontSize: "11px", color: "#8A8270", marginBottom: "18px" }}>
+        <p style={{ fontSize: "11px", color: "#8A8270", marginBottom: "14px" }}>
           Not saved — this closes when you close the calculator.
         </p>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginBottom: "16px" }}>
-          <div style={{ display: "flex", gap: "10px" }}>
-            <div style={{ flex: 1 }}>
-              <label style={S.label}>BACK ODDS (B)</label>
-              <input type="number" step="0.01" min="0" value={backOdds} onChange={(e) => setBackOdds(e.target.value)} placeholder="e.g. 2.26" style={S.input} />
-            </div>
-            <div style={{ flex: 1 }}>
-              <label style={S.label}>EXIT ODDS (L)</label>
-              <input type="number" step="0.01" min="0" value={exitOdds} onChange={(e) => setExitOdds(e.target.value)} placeholder="e.g. 1.30" style={S.input} />
-            </div>
-          </div>
-          <div>
-            <label style={S.label}>PLATFORM MARGIN % (optional)</label>
-            <input type="number" step="0.01" min="0" max="99" value={marginPct} onChange={(e) => setMarginPct(e.target.value)} placeholder="e.g. 0.55 — leave blank for theoretical value" style={S.input} />
-          </div>
-        </div>
-
-        <div style={{ display: "flex", gap: "8px", margin: "0 0 18px" }}>
-          {[
-            { key: "profit", label: "Calculate Profit" },
-            { key: "investment", label: "Calculate Investment" },
-          ].map((m) => (
-            <button
-              key={m.key}
-              onClick={() => setMode(m.key)}
-              style={{
-                flex: 1,
-                padding: "9px",
-                borderRadius: "8px",
-                border: "1px solid",
-                cursor: "pointer",
-                fontSize: "12px",
-                fontWeight: "700",
-                fontFamily: "inherit",
-                transition: "all 0.2s",
-                background: mode === m.key ? "rgba(184,134,11,0.15)" : "rgba(27,23,16,0.03)",
-                color: mode === m.key ? "#D4AF37" : "#8A8270",
-                borderColor: mode === m.key ? "rgba(184,134,11,0.3)" : "rgba(27,23,16,0.06)",
-              }}
-            >
-              {m.label}
-            </button>
-          ))}
-        </div>
-
         <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-          {mode === "profit" ? (
-            <div>
-              <label style={S.label}>INVESTMENT (₹)</label>
-              <input type="number" min="0" value={investment} onChange={(e) => setInvestment(e.target.value)} placeholder="e.g. 1000" style={S.input} />
-            </div>
-          ) : (
-            <div>
-              <label style={S.label}>DESIRED PROFIT (₹)</label>
-              <input type="number" min="0" value={desiredProfit} onChange={(e) => setDesiredProfit(e.target.value)} placeholder="e.g. 500" style={S.input} />
-            </div>
+          <CalcToggle value={side} onChange={setSide} options={[{ key: "back", label: "Back first" }, { key: "lay", label: "Lay first" }]} />
+          <CalcToggle value={mode} onChange={setMode} options={[{ key: "profit", label: "Find profit" }, { key: "investment", label: "Find investment" }, { key: "exit", label: "Find exit odds" }]} />
+
+          <div style={{ display: "flex", gap: "10px" }}>
+            <CalcField label={isLay ? "LAY ODDS" : "BACK ODDS"} value={entryOdds} onChange={setEntryOdds} placeholder={isLay ? "e.g. 1.30" : "e.g. 2.26"} />
+            {needsExit && <CalcField label={isLay ? "EXIT (BACK) ODDS" : "EXIT (LAY) ODDS"} value={exitOdds} onChange={setExitOdds} placeholder={isLay ? "e.g. 2.26" : "e.g. 1.30"} />}
+          </div>
+
+          {needsAmount && isLay && (
+            <CalcToggle value={amountType} onChange={setAmountType} options={[{ key: "liability", label: "Enter liability" }, { key: "stake", label: "Enter lay stake" }]} />
           )}
+          {needsAmount && (
+            <CalcField label={!isLay ? "INVESTMENT (₹)" : amountType === "liability" ? "LIABILITY (₹)" : "LAY STAKE (₹)"} value={amount} onChange={setAmount} placeholder="e.g. 1000" step="1" />
+          )}
+          {needsTarget && (
+            <CalcField label={mode === "exit" ? "TARGET PROFIT (₹, use − for stop-loss)" : "DESIRED PROFIT (₹)"} value={target} onChange={setTarget} placeholder="e.g. 500" step="1" />
+          )}
+          <CalcField label="PLATFORM MARGIN % (optional)" value={marginPct} onChange={setMarginPct} placeholder="e.g. 0.55" />
 
-          {error && <p style={{ fontSize: "12px", color: "#B23B3B" }}>{error}</p>}
+          {error && <p role="alert" style={{ fontSize: "12px", color: "#B23B3B" }}>{error}</p>}
 
-          <div style={{ marginTop: "4px", padding: "16px", borderRadius: "10px", border: "1px solid rgba(27,23,16,0.06)", background: "rgba(27,23,16,0.03)", textAlign: "center" }}>
-            <p style={{ fontSize: "11px", color: "#A69C87", marginBottom: "4px", fontWeight: "700", letterSpacing: "1px" }}>
-              {mode === "profit" ? "GUARANTEED PROFIT" : "REQUIRED INVESTMENT"}
-            </p>
-            <p style={{ fontSize: "26px", fontWeight: "800", color: result === null ? "#A69C87" : result >= 0 ? "#1F7A4D" : "#9B2C2C", fontFamily: "DM Mono,monospace", letterSpacing: "-1px" }}>
-              {result === null ? "—" : fmt(result)}
-            </p>
-            {rawResult !== null && M_ > 0 && (
-              <p style={{ fontSize: "11px", color: "#8A8270", marginTop: "6px" }}>
-                Without platform margin: {fmt(rawResult)}
-              </p>
+          <div aria-live="polite" style={{ padding: "16px", borderRadius: "10px", border: "1px solid rgba(27,23,16,0.06)", background: "rgba(27,23,16,0.03)" }}>
+            <p style={{ fontSize: "11px", color: "#8A8270", marginBottom: "4px", fontWeight: "700", letterSpacing: "1px", textAlign: "center" }}>{headingLabel}</p>
+            <p style={{ fontSize: "26px", fontWeight: "800", color: !trade ? "#A69C87" : mode === "profit" ? tone : "#1B1710", fontFamily: "DM Mono,monospace", textAlign: "center", overflowWrap: "anywhere" }}>{headingValue}</p>
+            {rows.length > 0 && (
+              <div style={{ marginTop: "10px", borderTop: "1px solid rgba(27,23,16,0.08)", paddingTop: "6px" }}>
+                {rows.map(([name, value, color]) => (
+                  <div key={name} style={{ display: "flex", justifyContent: "space-between", gap: "12px", padding: "4px 0", fontSize: "12px" }}>
+                    <span style={{ color: "#6B6252" }}>{name}</span>
+                    <span style={{ color: color || "#1B1710", fontWeight: "700", fontFamily: "DM Mono,monospace" }}>{value}</span>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
 
