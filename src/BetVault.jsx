@@ -26,7 +26,7 @@ import {
   LogIn,
   UserPlus,
 } from "lucide-react";
-import { tradeFromInvestment, investmentForProfit, exitOddsForProfit, safeExitOdds, backOddsFromOpposite } from "./tradingMath.js";
+import { tradeFromInvestment, investmentForProfit, exitOddsForProfit, safeExitOdds, backOddsFromOpposite, averageBackOdds } from "./tradingMath.js";
 
 const SPORT_ICONS = {
   Cricket: "🏏",
@@ -1135,6 +1135,9 @@ function CalcField({ label, value, onChange, placeholder, step = "0.01" }) {
 function TradingCalculatorModal({ onClose }) {
   const [mode, setMode] = useState("profit"); // "profit" | "investment" | "exit"
   const [oppositeOdds, setOppositeOdds] = useState("");
+  const [showAverage, setShowAverage] = useState(false);
+  const [totalStake, setTotalStake] = useState("");
+  const [totalProfit, setTotalProfit] = useState("");
   const [entryOdds, setEntryOdds] = useState("");
   const [exitOdds, setExitOdds] = useState("");
   const [amount, setAmount] = useState("");
@@ -1147,13 +1150,32 @@ function TradingCalculatorModal({ onClose }) {
     const odds = parseFloat(value);
     return odds > 1 ? backOddsFromOpposite(odds).toFixed(2) : "";
   };
+  const clearAverage = () => {
+    setTotalStake("");
+    setTotalProfit("");
+  };
   const changeOpposite = (value) => {
+    clearAverage();
     setOppositeOdds(value);
     setEntryOdds(otherOdds(value));
   };
   const changeEntry = (value) => {
+    clearAverage();
     setEntryOdds(value);
     setOppositeOdds(otherOdds(value));
+  };
+
+  // Several entries: total stake and total profit give the average back odds
+  const changeAverage = (stake, profit) => {
+    setTotalStake(stake);
+    setTotalProfit(profit);
+    setAmount(stake);
+    const total = parseFloat(stake);
+    const win = parseFloat(profit);
+    const odds = total > 0 && win > 0 ? averageBackOdds(total, win) : null;
+    const text = odds === null ? "" : String(Number(odds.toFixed(4)));
+    setEntryOdds(text);
+    setOppositeOdds(otherOdds(text));
   };
 
   const entry = parseFloat(entryOdds);
@@ -1231,6 +1253,7 @@ function TradingCalculatorModal({ onClose }) {
     : `${mode === "exit" && !capped ? `${signed(trade.profit, fmt2)} · ` : ""}${signed(trade.returnPct, pct)} return`;
 
   const reset = () => {
+    clearAverage();
     setOppositeOdds("");
     setEntryOdds("");
     setExitOdds("");
@@ -1258,6 +1281,21 @@ function TradingCalculatorModal({ onClose }) {
         <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
           <CalcToggle value={mode} onChange={setMode} options={[{ key: "profit", label: "Find profit" }, { key: "investment", label: "Find investment" }, { key: "exit", label: "Find exit odds" }]} />
 
+
+          <button
+            type="button"
+            aria-expanded={showAverage}
+            onClick={() => setShowAverage(!showAverage)}
+            style={{ alignSelf: "flex-start", background: "none", border: "none", padding: 0, cursor: "pointer", color: "#8A6508", fontSize: "12px", fontWeight: "700", fontFamily: "inherit" }}
+          >
+            {showAverage ? "− Hide average odds" : "+ Multiple entries? Find average odds"}
+          </button>
+          {showAverage && (
+            <div style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "12px", borderRadius: "10px", border: "1px dashed rgba(184,134,11,0.35)" }}>
+              <CalcField label="TOTAL INVESTMENT (₹)" value={totalStake} onChange={(v) => changeAverage(v, totalProfit)} placeholder="e.g. 1000" step="1" />
+              <CalcField label="TOTAL PROFIT IF TEAM WINS (₹)" value={totalProfit} onChange={(v) => changeAverage(totalStake, v)} placeholder="e.g. 1500" step="1" />
+            </div>
+          )}
 
           <CalcField label="OPPOSITE TEAM LAY ODDS" value={oppositeOdds} onChange={changeOpposite} placeholder="e.g. 1.30" />
 

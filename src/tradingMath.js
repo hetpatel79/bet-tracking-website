@@ -35,3 +35,7 @@ export const safeExitOdds = (odds) => Math.floor(odds * 100 + 1e-7) / 100;
 // Two-team match (no draw): back odds from the opposite team's lay odds, and the reverse.
 // Opposite team's chance is 1 / lay, this team's is the rest, odds are 1 / that.
 export const backOddsFromOpposite = (layOdds) => 1 / (1 - 1 / layOdds);
+
+// Average back odds across several entries, from the total stake and the total
+// profit shown if the team wins
+export const averageBackOdds = (investment, profit) => 1 + profit / investment;
