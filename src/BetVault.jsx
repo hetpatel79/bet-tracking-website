@@ -26,7 +26,7 @@ import {
   LogIn,
   UserPlus,
 } from "lucide-react";
-import { tradeFromInvestment, investmentForProfit, exitOddsForProfit, safeExitOdds, flipOdds } from "./tradingMath.js";
+import { tradeFromInvestment, investmentForProfit, exitOddsForProfit, safeExitOdds, backOddsFromOpposite } from "./tradingMath.js";
 
 const SPORT_ICONS = {
   Cricket: "🏏",
@@ -1133,8 +1133,8 @@ function CalcField({ label, value, onChange, placeholder, step = "0.01" }) {
 }
 
 function TradingCalculatorModal({ onClose }) {
-  const [side, setSide] = useState("back"); // "back" | "lay": which bet opens the trade
   const [mode, setMode] = useState("profit"); // "profit" | "investment" | "exit"
+  const [oppositeOdds, setOppositeOdds] = useState("");
   const [entryOdds, setEntryOdds] = useState("");
   const [exitOdds, setExitOdds] = useState("");
   const [amount, setAmount] = useState("");
@@ -1142,12 +1142,19 @@ function TradingCalculatorModal({ onClose }) {
   const [marginPct, setMarginPct] = useState("");
 
 
-  const isLay = side === "lay";
-  // Lay trade: lay Team A, cash out by laying Team B (two-team match).
-  // Back trade: back a team, cash out by laying the same team.
+  // Typing the opposite team's lay odds fills in the back odds
+  const changeOpposite = (value) => {
+    setOppositeOdds(value);
+    const lay = parseFloat(value);
+    setEntryOdds(lay > 1 ? backOddsFromOpposite(lay).toFixed(2) : "");
+  };
+  const changeEntry = (value) => {
+    setEntryOdds(value);
+    setOppositeOdds("");
+  };
+
   const entry = parseFloat(entryOdds);
-  const typedExit = parseFloat(exitOdds);
-  const exit = isLay ? flipOdds(typedExit) : typedExit; // always as odds on the team you opened on
+  const exit = parseFloat(exitOdds);
   const amt = parseFloat(amount);
   const goal = parseFloat(target);
   const margin = marginPct === "" ? 0 : parseFloat(marginPct);
@@ -1157,8 +1164,8 @@ function TradingCalculatorModal({ onClose }) {
   const needsTarget = mode !== "profit";
 
   let error = "";
-  if (entryOdds !== "" && !(entry > 1)) error = "Odds must be greater than 1";
-  else if (needsExit && exitOdds !== "" && !(typedExit > 1)) error = "Odds must be greater than 1";
+  if ((oppositeOdds !== "" && !(parseFloat(oppositeOdds) > 1)) || (entryOdds !== "" && !(entry > 1))) error = "Odds must be greater than 1";
+  else if (needsExit && exitOdds !== "" && !(exit > 1)) error = "Odds must be greater than 1";
   else if (!(margin >= 0 && margin < 100)) error = "Platform margin must be from 0 to less than 100";
   else if (needsAmount && amount !== "" && !(amt > 0)) error = "Enter an amount greater than 0";
   else if (mode === "investment" && target !== "" && !(goal > 0)) error = "Enter a target profit greater than 0";
@@ -1175,8 +1182,8 @@ function TradingCalculatorModal({ onClose }) {
   let capped = false; // target is beyond what any price can give
 
   if (ready) {
-    const investment = amt; // money at risk (the liability, for a lay)
-    const base = { side, entry, marginPct: margin };
+    const investment = amt;
+    const base = { entry, marginPct: margin };
 
     if (mode === "profit") {
       trade = tradeFromInvestment({ ...base, exit, investment });
@@ -1187,17 +1194,15 @@ function TradingCalculatorModal({ onClose }) {
       }
     } else {
       const odds = exitOddsForProfit({ ...base, investment, profit: goal });
-      // In both trades the odds you watch must fall to this number or lower, so round down
-      const asExit = (watched) => (isLay ? flipOdds(watched) : watched);
-      const rounded = odds === null ? null : safeExitOdds("back", asExit(odds));
+      const rounded = odds === null ? null : safeExitOdds(odds); // cash out at this or lower
       if (rounded >= 1.01) {
         neededOdds = rounded;
-        trade = tradeFromInvestment({ ...base, exit: asExit(rounded), investment });
+        trade = tradeFromInvestment({ ...base, exit: rounded, investment });
       } else if (goal > 0) {
         // Best case is the lowest price an exchange offers
         capped = true;
         neededOdds = 1.01;
-        trade = tradeFromInvestment({ ...base, exit: asExit(neededOdds), investment });
+        trade = tradeFromInvestment({ ...base, exit: neededOdds, investment });
       } else {
         error = `The most you can lose is ${fmt2(investment)}.`;
       }
@@ -1209,20 +1214,21 @@ function TradingCalculatorModal({ onClose }) {
   const outcome = !trade ? "PROFIT" : flat ? "BREAK-EVEN" : trade.profit > 0 ? "PROFIT" : "LOSS";
 
   const headingLabel = capped
-    ? `MAX PROFIT AT ${isLay ? "TEAM B " : ""}ODDS ${neededOdds.toFixed(2)}`
+    ? `MAX PROFIT AT ODDS ${neededOdds.toFixed(2)}`
     : mode === "profit"
       ? `GUARANTEED ${outcome}`
       : mode === "investment"
         ? "REQUIRED INVESTMENT"
-        : isLay ? "LAY TEAM B AT OR BELOW" : "LAY AT THESE ODDS OR LOWER";
+        : "LAY AT THESE ODDS OR LOWER";
   const headingValue = !trade ? "—" : mode === "profit" || capped ? signed(trade.profit, fmt2) : mode === "investment" ? fmt2(trade.investment) : neededOdds.toFixed(2);
 
   // Only the answer and its return; the exit-odds mode also needs the money amount
   const summary = !trade
     ? ""
-    : `${isLay && mode !== "exit" ? `Lay Team B at ${typedExit.toFixed(2)} · ` : ""}${mode === "exit" && !capped ? `${signed(trade.profit, fmt2)} · ` : ""}${signed(trade.returnPct, pct)} return`;
+    : `${mode === "exit" && !capped ? `${signed(trade.profit, fmt2)} · ` : ""}${signed(trade.returnPct, pct)} return`;
 
   const reset = () => {
+    setOppositeOdds("");
     setEntryOdds("");
     setExitOdds("");
     setAmount("");
@@ -1247,13 +1253,14 @@ function TradingCalculatorModal({ onClose }) {
         </p>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-          <CalcToggle value={side} onChange={setSide} options={[{ key: "back", label: "Back first" }, { key: "lay", label: "Lay first" }]} />
           <CalcToggle value={mode} onChange={setMode} options={[{ key: "profit", label: "Find profit" }, { key: "investment", label: "Find investment" }, { key: "exit", label: "Find exit odds" }]} />
 
 
+          <CalcField label="OPPOSITE TEAM LAY ODDS (optional)" value={oppositeOdds} onChange={changeOpposite} placeholder="e.g. 1.30 — fills in back odds" />
+
           <div style={{ display: "flex", gap: "10px" }}>
-            <CalcField label={isLay ? "TEAM A LAY ODDS" : "BACK ODDS"} value={entryOdds} onChange={setEntryOdds} placeholder={isLay ? "e.g. 1.26" : "e.g. 2.26"} />
-            {needsExit && <CalcField label={isLay ? "TEAM B LAY ODDS" : "CASHOUT ODDS"} value={exitOdds} onChange={setExitOdds} placeholder="e.g. 1.30" />}
+            <CalcField label="BACK ODDS" value={entryOdds} onChange={changeEntry} placeholder="e.g. 2.26" />
+            {needsExit && <CalcField label="CASHOUT ODDS" value={exitOdds} onChange={setExitOdds} placeholder="e.g. 1.30" />}
           </div>
 
           {needsAmount && (
