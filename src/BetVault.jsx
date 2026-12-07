@@ -1142,14 +1142,13 @@ function TradingCalculatorModal({ onClose }) {
   const [target, setTarget] = useState("");
   const [marginPct, setMarginPct] = useState("");
 
-  const [exitTeam, setExitTeam] = useState("other"); // lay only: "same" | "other"
 
   const isLay = side === "lay";
-  // Lay traders usually watch the other team's price; a back always exits on its own team
-  const otherTeam = isLay && exitTeam === "other";
+  // Lay trade: lay Team A, cash out by laying Team B (two-team match).
+  // Back trade: back a team, cash out by laying the same team.
   const entry = parseFloat(entryOdds);
   const typedExit = parseFloat(exitOdds);
-  const exit = otherTeam ? flipOdds(typedExit) : typedExit; // always as odds on your team
+  const exit = isLay ? flipOdds(typedExit) : typedExit; // always as odds on the team you opened on
   const amt = parseFloat(amount);
   const goal = parseFloat(target);
   const margin = marginPct === "" ? 0 : parseFloat(marginPct);
@@ -1189,17 +1188,16 @@ function TradingCalculatorModal({ onClose }) {
       }
     } else {
       const odds = exitOddsForProfit({ ...base, investment, profit: goal });
-      // Round the number the user will watch, in the direction that still meets the target
-      const roundSide = otherTeam ? (isLay ? "back" : "lay") : side;
-      const rounded = odds === null ? null : safeExitOdds(roundSide, otherTeam ? flipOdds(odds) : odds);
-      const asExit = (watched) => (otherTeam ? flipOdds(watched) : watched);
-      if (rounded >= 1.01 && rounded <= 1000) {
+      // In both trades the odds you watch must fall to this number or lower, so round down
+      const asExit = (watched) => (isLay ? flipOdds(watched) : watched);
+      const rounded = odds === null ? null : safeExitOdds("back", asExit(odds));
+      if (rounded >= 1.01) {
         neededOdds = rounded;
         trade = tradeFromInvestment({ ...base, exit: asExit(rounded), investment });
       } else if (goal > 0) {
-        // Best case is the furthest price an exchange offers: 1.01 or 1000
+        // Best case is the lowest price an exchange offers
         capped = true;
-        neededOdds = isLay !== otherTeam ? 1000 : 1.01;
+        neededOdds = 1.01;
         trade = tradeFromInvestment({ ...base, exit: asExit(neededOdds), investment });
       } else {
         error = `The most you can lose is ${fmt2(investment)}.`;
@@ -1212,18 +1210,18 @@ function TradingCalculatorModal({ onClose }) {
   const outcome = !trade ? "PROFIT" : flat ? "BREAK-EVEN" : trade.profit > 0 ? "PROFIT" : "LOSS";
 
   const headingLabel = capped
-    ? `MAX PROFIT AT ODDS ${neededOdds.toFixed(2)}`
+    ? `MAX PROFIT AT ${isLay ? "TEAM B " : ""}ODDS ${neededOdds.toFixed(2)}`
     : mode === "profit"
       ? `GUARANTEED ${outcome}`
       : mode === "investment"
         ? isLay ? "REQUIRED LIABILITY" : "REQUIRED INVESTMENT"
-        : `CASH OUT WHEN ${otherTeam ? "OTHER" : "SAME"} TEAM IS ${isLay !== otherTeam ? "AT OR ABOVE" : "AT OR BELOW"}`;
+        : isLay ? "LAY TEAM B AT OR BELOW" : "LAY AT THESE ODDS OR LOWER";
   const headingValue = !trade ? "—" : mode === "profit" || capped ? signed(trade.profit, fmt2) : mode === "investment" ? fmt2(trade.investment) : neededOdds.toFixed(2);
 
   // Only the answer and its return; the exit-odds mode also needs the money amount
   const summary = !trade
     ? ""
-    : `${mode === "exit" && !capped ? `${signed(trade.profit, fmt2)} · ` : ""}${signed(trade.returnPct, pct)} return`;
+    : `${isLay && mode !== "exit" ? `Lay Team B at ${typedExit.toFixed(2)} · ` : ""}${mode === "exit" && !capped ? `${signed(trade.profit, fmt2)} · ` : ""}${signed(trade.returnPct, pct)} return`;
 
   const reset = () => {
     setEntryOdds("");
@@ -1253,18 +1251,12 @@ function TradingCalculatorModal({ onClose }) {
           <CalcToggle value={side} onChange={setSide} options={[{ key: "back", label: "Back first" }, { key: "lay", label: "Lay first" }]} />
           <CalcToggle value={mode} onChange={setMode} options={[{ key: "profit", label: "Find profit" }, { key: "investment", label: "Find investment" }, { key: "exit", label: "Find exit odds" }]} />
 
-          {isLay && (
-            <div>
-              <span style={S.label}>CASHOUT ODDS ARE FOR</span>
-              <CalcToggle value={exitTeam} onChange={setExitTeam} options={[{ key: "same", label: "Same team" }, { key: "other", label: "Other team" }]} />
-            </div>
-          )}
 
           <div style={{ display: "flex", gap: "10px" }}>
-            <CalcField label={isLay ? "LAY ODDS" : "BACK ODDS"} value={entryOdds} onChange={setEntryOdds} placeholder={isLay ? "e.g. 1.26" : "e.g. 2.26"} />
-            {needsExit && <CalcField label="CASHOUT ODDS" value={exitOdds} onChange={setExitOdds} placeholder="e.g. 1.30" />}
+            <CalcField label={isLay ? "TEAM A LAY ODDS" : "BACK ODDS"} value={entryOdds} onChange={setEntryOdds} placeholder={isLay ? "e.g. 1.26" : "e.g. 2.26"} />
+            {needsExit && <CalcField label={isLay ? "TEAM B LAY ODDS" : "CASHOUT ODDS"} value={exitOdds} onChange={setExitOdds} placeholder="e.g. 1.30" />}
           </div>
-          {otherTeam && <p style={{ fontSize: "11px", color: "#8A8270" }}>For two-team matches with no draw. Actual cashout may differ slightly.</p>}
+          {isLay && <p style={{ fontSize: "11px", color: "#8A8270" }}>Lay Team A, then cash out by laying Team B. Two-team matches with no draw only.</p>}
 
           {needsAmount && isLay && (
             <CalcToggle value={amountType} onChange={setAmountType} options={[{ key: "liability", label: "Enter liability" }, { key: "stake", label: "Enter lay stake" }]} />
