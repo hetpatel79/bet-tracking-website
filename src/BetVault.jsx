@@ -1298,11 +1298,13 @@ function TradingCalculatorModal({ onClose }) {
           )}
 
           <CalcField label="OPPOSITE TEAM LAY ODDS" value={oppositeOdds} onChange={changeOpposite} placeholder="e.g. 1.30" />
-
-          <div style={{ display: "flex", gap: "10px" }}>
-            <CalcField label="BACK ODDS" value={entryOdds} onChange={changeEntry} placeholder="e.g. 2.26" />
-            {needsExit && <CalcField label="CASHOUT ODDS" value={exitOdds} onChange={setExitOdds} placeholder="e.g. 1.30" />}
+          <div style={{ display: "flex", alignItems: "center", gap: "10px", fontSize: "11px", fontWeight: "800", color: "#8A6508" }}>
+            <span style={{ flex: 1, height: "1px", background: "rgba(184,134,11,0.25)" }} />
+            OR
+            <span style={{ flex: 1, height: "1px", background: "rgba(184,134,11,0.25)" }} />
           </div>
+          <CalcField label="BACK ODDS" value={entryOdds} onChange={changeEntry} placeholder="e.g. 2.26" />
+          {needsExit && <CalcField label="CASHOUT ODDS" value={exitOdds} onChange={setExitOdds} placeholder="e.g. 1.30" />}
 
           {needsAmount && (
             <CalcField label="INVESTMENT (₹)" value={amount} onChange={setAmount} placeholder="e.g. 1000" step="1" />
