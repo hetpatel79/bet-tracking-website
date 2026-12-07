@@ -1135,7 +1135,6 @@ function CalcField({ label, value, onChange, placeholder, step = "0.01" }) {
 function TradingCalculatorModal({ onClose }) {
   const [side, setSide] = useState("back"); // "back" | "lay": which bet opens the trade
   const [mode, setMode] = useState("profit"); // "profit" | "investment" | "exit"
-  const [amountType, setAmountType] = useState("liability"); // lay only: "liability" | "stake"
   const [entryOdds, setEntryOdds] = useState("");
   const [exitOdds, setExitOdds] = useState("");
   const [amount, setAmount] = useState("");
@@ -1176,7 +1175,7 @@ function TradingCalculatorModal({ onClose }) {
   let capped = false; // target is beyond what any price can give
 
   if (ready) {
-    const investment = isLay && amountType === "stake" ? amt * (entry - 1) : amt;
+    const investment = amt; // money at risk (the liability, for a lay)
     const base = { side, entry, marginPct: margin };
 
     if (mode === "profit") {
@@ -1214,7 +1213,7 @@ function TradingCalculatorModal({ onClose }) {
     : mode === "profit"
       ? `GUARANTEED ${outcome}`
       : mode === "investment"
-        ? isLay ? "REQUIRED LIABILITY" : "REQUIRED INVESTMENT"
+        ? "REQUIRED INVESTMENT"
         : isLay ? "LAY TEAM B AT OR BELOW" : "LAY AT THESE ODDS OR LOWER";
   const headingValue = !trade ? "—" : mode === "profit" || capped ? signed(trade.profit, fmt2) : mode === "investment" ? fmt2(trade.investment) : neededOdds.toFixed(2);
 
@@ -1258,11 +1257,8 @@ function TradingCalculatorModal({ onClose }) {
           </div>
           {isLay && <p style={{ fontSize: "11px", color: "#8A8270" }}>Lay Team A, then cash out by laying Team B. Two-team matches with no draw only.</p>}
 
-          {needsAmount && isLay && (
-            <CalcToggle value={amountType} onChange={setAmountType} options={[{ key: "liability", label: "Enter liability" }, { key: "stake", label: "Enter lay stake" }]} />
-          )}
           {needsAmount && (
-            <CalcField label={!isLay ? "INVESTMENT (₹)" : amountType === "liability" ? "LIABILITY (₹)" : "LAY STAKE (₹)"} value={amount} onChange={setAmount} placeholder="e.g. 1000" step="1" />
+            <CalcField label="INVESTMENT (₹)" value={amount} onChange={setAmount} placeholder="e.g. 1000" step="1" />
           )}
           {needsTarget && (
             <CalcField label={mode === "exit" ? "TARGET PROFIT (₹, use − for stop-loss)" : "DESIRED PROFIT (₹)"} value={target} onChange={setTarget} placeholder="e.g. 500" step="1" />
