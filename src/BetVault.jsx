@@ -1174,6 +1174,7 @@ function TradingCalculatorModal({ onClose }) {
 
   let trade = null;
   let neededOdds = null;
+  let capped = false; // target is beyond what any price can give
 
   if (ready) {
     const investment = isLay && amountType === "stake" ? amt * (entry - 1) : amt;
@@ -1191,11 +1192,17 @@ function TradingCalculatorModal({ onClose }) {
       // Round the number the user will watch, in the direction that still meets the target
       const roundSide = otherTeam ? (isLay ? "back" : "lay") : side;
       const rounded = odds === null ? null : safeExitOdds(roundSide, otherTeam ? flipOdds(odds) : odds);
-      if (rounded > 1) {
+      const asExit = (watched) => (otherTeam ? flipOdds(watched) : watched);
+      if (rounded >= 1.01 && rounded <= 1000) {
         neededOdds = rounded;
-        trade = tradeFromInvestment({ ...base, exit: otherTeam ? flipOdds(rounded) : rounded, investment });
+        trade = tradeFromInvestment({ ...base, exit: asExit(rounded), investment });
+      } else if (goal > 0) {
+        // Best case is the furthest price an exchange offers: 1.01 or 1000
+        capped = true;
+        neededOdds = isLay !== otherTeam ? 1000 : 1.01;
+        trade = tradeFromInvestment({ ...base, exit: asExit(neededOdds), investment });
       } else {
-        error = "No exit odds can give this result with this amount. Try a smaller target or a bigger amount.";
+        error = `The most you can lose is ${fmt2(investment)}.`;
       }
     }
   }
@@ -1204,18 +1211,19 @@ function TradingCalculatorModal({ onClose }) {
   const tone = flat ? "#1B1710" : trade.profit > 0 ? "#1F7A4D" : "#9B2C2C";
   const outcome = !trade ? "PROFIT" : flat ? "BREAK-EVEN" : trade.profit > 0 ? "PROFIT" : "LOSS";
 
-  const headingLabel =
-    mode === "profit"
+  const headingLabel = capped
+    ? `MAX PROFIT AT ODDS ${neededOdds.toFixed(2)}`
+    : mode === "profit"
       ? `GUARANTEED ${outcome}`
       : mode === "investment"
         ? isLay ? "REQUIRED LIABILITY" : "REQUIRED INVESTMENT"
         : `CASH OUT WHEN ${otherTeam ? "OTHER" : "SAME"} TEAM IS ${isLay !== otherTeam ? "AT OR ABOVE" : "AT OR BELOW"}`;
-  const headingValue = !trade ? "—" : mode === "profit" ? signed(trade.profit, fmt2) : mode === "investment" ? fmt2(trade.investment) : neededOdds.toFixed(2);
+  const headingValue = !trade ? "—" : mode === "profit" || capped ? signed(trade.profit, fmt2) : mode === "investment" ? fmt2(trade.investment) : neededOdds.toFixed(2);
 
   // Only the answer and its return; the exit-odds mode also needs the money amount
   const summary = !trade
     ? ""
-    : `${mode === "exit" ? `${signed(trade.profit, fmt2)} · ` : ""}${signed(trade.returnPct, pct)} return`;
+    : `${mode === "exit" && !capped ? `${signed(trade.profit, fmt2)} · ` : ""}${signed(trade.returnPct, pct)} return`;
 
   const reset = () => {
     setEntryOdds("");
@@ -1271,7 +1279,7 @@ function TradingCalculatorModal({ onClose }) {
 
           <div aria-live="polite" style={{ padding: "16px", borderRadius: "10px", border: "1px solid rgba(27,23,16,0.06)", background: "rgba(27,23,16,0.03)" }}>
             <p style={{ fontSize: "11px", color: "#8A8270", marginBottom: "4px", fontWeight: "700", letterSpacing: "1px", textAlign: "center" }}>{headingLabel}</p>
-            <p style={{ fontSize: "26px", fontWeight: "800", color: !trade ? "#A69C87" : mode === "profit" ? tone : "#1B1710", fontFamily: "DM Mono,monospace", textAlign: "center", overflowWrap: "anywhere" }}>{headingValue}</p>
+            <p style={{ fontSize: "26px", fontWeight: "800", color: !trade ? "#A69C87" : mode === "profit" || capped ? tone : "#1B1710", fontFamily: "DM Mono,monospace", textAlign: "center", overflowWrap: "anywhere" }}>{headingValue}</p>
             {summary && (
               <p style={{ marginTop: "4px", fontSize: "13px", fontWeight: "700", color: tone, textAlign: "center" }}>{summary}</p>
             )}
