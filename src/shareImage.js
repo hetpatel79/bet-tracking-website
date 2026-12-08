@@ -1,0 +1,154 @@
+// Draws the calculator result as a picture and downloads it as a PNG.
+const WIDTH = 720;
+const PAD = 40;
+const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+
+const font = (ctx, size, weight = 400) => {
+  ctx.font = `${weight} ${size}px ${FONT}`;
+};
+
+function text(ctx, value, x, y, { size = 22, weight = 400, color = "#1B1710", align = "left", max } = {}) {
+  font(ctx, size, weight);
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  let shown = String(value);
+  if (max && ctx.measureText(shown).width > max) {
+    const chars = [...shown];
+    while (chars.length && ctx.measureText(`${chars.join("")}…`).width > max) chars.pop();
+    shown = `${chars.join("")}…`;
+  }
+  ctx.fillText(shown, x, y);
+}
+
+function box(ctx, x, y, w, h, radius, fill, stroke) {
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+}
+
+function wrap(ctx, value, max) {
+  const lines = [""];
+  for (const word of value.split(" ")) {
+    const next = lines[lines.length - 1] ? `${lines[lines.length - 1]} ${word}` : word;
+    if (ctx.measureText(next).width > max && lines[lines.length - 1]) lines.push(word);
+    else lines[lines.length - 1] = next;
+  }
+  return lines;
+}
+
+// Returns the height used, so the same code can first measure and then draw.
+function paint(ctx, { date, match, team, opponent, entries, total, fee, rows, note }) {
+  const inner = WIDTH - PAD * 2;
+  let y = 60;
+
+  text(ctx, "BetVault", PAD, y, { size: 24, weight: 800, color: "#8A6508" });
+  text(ctx, date, WIDTH - PAD, y, { size: 20, weight: 600, color: "#6B6252", align: "right" });
+  y += 22;
+
+  const title = /^\d+$/.test(match) ? `Match ${match}` : match;
+  const versus = team && opponent ? `${team} vs ${opponent}` : "";
+  if (title) {
+    y += 36;
+    text(ctx, title, PAD, y, { size: 22, weight: 600, color: "#6B6252", max: inner });
+  }
+  if (versus) {
+    y += 44;
+    text(ctx, versus, PAD, y, { size: 34, weight: 800, color: "#0B1530", max: inner });
+  }
+  if (team || opponent) {
+    y += 36;
+    text(ctx, team ? `Your team: ${team}` : `Opposite team: ${opponent}`, PAD, y, { size: 21, weight: 700, color: "#17603A", max: inner });
+  }
+
+  y += 30;
+  const entriesHeight = entries.length * 52 + (total ? 52 : 0) + 8;
+  box(ctx, PAD, y, inner, entriesHeight, 18, "#FFFFFF", "rgba(27,23,16,0.08)");
+  let line = y + 38;
+  for (const e of entries) {
+    text(ctx, e.label, PAD + 22, line, { size: 21, weight: 800, color: "#8A6508" });
+    text(ctx, e.bet, PAD + 76, line, { size: 21, weight: 600, max: 360 });
+    text(ctx, e.cashout, WIDTH - PAD - 22, line, { size: 21, weight: 600, color: "#6B6252", align: "right" });
+    line += 52;
+  }
+  if (total) {
+    text(ctx, "Total invested", PAD + 22, line, { size: 21, weight: 700, color: "#6B6252" });
+    text(ctx, total, WIDTH - PAD - 22, line, { size: 22, weight: 800, align: "right" });
+  }
+  y += entriesHeight + 56;
+
+  text(ctx, "Result", WIDTH / 2, y, { size: 30, weight: 800, color: "#0B1530", align: "center" });
+  y += 24;
+  box(ctx, PAD, y, inner, rows.length * 80, 18, "#FFFFFF", "rgba(27,23,16,0.08)");
+  rows.forEach((r, i) => {
+    const top = y + i * 80;
+    if (i) {
+      ctx.fillStyle = "rgba(27,23,16,0.08)";
+      ctx.fillRect(PAD + 18, top, inner - 36, 1.5);
+    }
+    box(ctx, PAD + 18, top + 16, 6, 48, 3, r.loss ? "#E01010" : "#17803D");
+    text(ctx, r.label, PAD + 40, top + 49, { size: 24, weight: 700, color: "#0B0F1A", max: 270 });
+    const tint = r.loss ? "rgba(200,30,30,0.10)" : "rgba(31,122,77,0.12)";
+    const ink = r.loss ? "#B01212" : "#17603A";
+    box(ctx, 360, top + 16, 112, 48, 10, tint);
+    text(ctx, r.percent, 416, top + 49, { size: 22, weight: 800, color: ink, align: "center", max: 104 });
+    box(ctx, 484, top + 16, 180, 48, 10, tint);
+    text(ctx, r.amount, 574, top + 49, { size: 22, weight: 800, color: ink, align: "center", max: 170 });
+  });
+  y += rows.length * 80;
+
+  if (note) {
+    font(ctx, 21, 500);
+    const lines = wrap(ctx, `Note: ${note}`, inner - 44);
+    const height = lines.length * 32 + 30;
+    y += 18;
+    box(ctx, PAD, y, inner, height, 16, "#FFF6E9", "rgba(214,140,40,0.35)");
+    lines.forEach((l, i) => text(ctx, l, PAD + 22, y + 40 + i * 32, { size: 21, weight: 500, color: "#0B0F1A" }));
+    y += height;
+  }
+
+  y += 40;
+  const footer = `${fee ? `Includes ${fee}% platform fee. ` : ""}Figures are rounded.`;
+  text(ctx, footer, WIDTH / 2, y, { size: 17, color: "#8A8270", align: "center" });
+  return y + 32;
+}
+
+export function downloadResultImage(data) {
+  const canvas = document.createElement("canvas");
+  const height = paint(canvas.getContext("2d"), data);
+  const scale = 2;
+  canvas.width = WIDTH * scale;
+  canvas.height = height * scale;
+  const ctx = canvas.getContext("2d");
+  ctx.scale(scale, scale);
+  ctx.fillStyle = "#FBF8F0";
+  ctx.fillRect(0, 0, WIDTH, height);
+  paint(ctx, data);
+
+  const name = [data.team && data.opponent ? `${data.team} vs ${data.opponent}` : data.match, data.fileDate]
+    .join(" ")
+    .replace(/[^\p{L}\p{M}\p{N} ._-]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  canvas.toBlob((blob) => {
+    if (!blob) return;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = `BetVault ${name}.png`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+  }, "image/png");
+}

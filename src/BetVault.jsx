@@ -24,10 +24,12 @@ import {
   Flame,
   Calculator,
   Info,
+  Download,
   LogIn,
   UserPlus,
 } from "lucide-react";
 import { tradeFromInvestment, investmentForProfit, exitOddsForProfit, safeExitOdds, backOddsFromOpposite, averageBackOdds, layeredProfit, LIMITS, oddsError, amountError, targetError, marginError, cashoutError, layeredLevels } from "./tradingMath.js";
+import { downloadResultImage } from "./shareImage.js";
 
 const SPORT_ICONS = {
   Cricket: "🏏",
@@ -1179,6 +1181,70 @@ const exactBackOdds = (back, opp, fromOpp) =>
 
 const money = (n) => (n > 0.005 ? "#1F7A4D" : n < -0.005 ? "#9B2C2C" : "#1B1710");
 
+const levelLabel = (level) =>
+  level === null ? "No Level Reached" : level === "all" ? "All Cashed Out" : `Reach ${level.toFixed(2)}`;
+
+const EMPTY_MATCH = { match: "", team: "", opponent: "" };
+
+// Small optional section under the result: name the match and save it as a PNG.
+function ShareResult({ info, onChange, entries, margin, rows, note }) {
+  const [open, setOpen] = useState(false);
+  const button = { display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", padding: "9px", borderRadius: "8px", border: "1px solid rgba(184,134,11,0.35)", cursor: "pointer", fontSize: "12px", fontWeight: "700", fontFamily: "inherit" };
+
+  const field = (key, label, placeholder) => (
+    <label style={{ display: "block", flex: 1, minWidth: 0 }}>
+      <span style={S.label}>{label}</span>
+      <input type="text" maxLength={40} value={info[key]} onChange={(e) => onChange({ ...info, [key]: e.target.value })} placeholder={placeholder} style={S.input} />
+    </label>
+  );
+
+  const download = () => {
+    const now = new Date();
+    const two = (n) => String(n).padStart(2, "0");
+    downloadResultImage({
+      date: now.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
+      fileDate: `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`,
+      match: info.match.trim(),
+      team: info.team.trim(),
+      opponent: info.opponent.trim(),
+      entries: entries.map((e, i) => ({
+        label: `L${i + 1}`,
+        bet: `${rupees(e.investment)} at ${e.entry.toFixed(2)}`,
+        cashout: `Cashout ${e.exit.toFixed(2)}`,
+      })),
+      total: entries.length > 1 ? rupees(entries.reduce((sum, e) => sum + e.investment, 0)) : "",
+      fee: margin,
+      rows: rows.map((r) => ({ label: levelLabel(r.level), loss: r.profit < 0, percent: signed(r.returnPct, pct), amount: signedMoney(r.profit) })),
+      note: note
+        ? `${note.reached ? `If ${note.rate} was reached, then the layered profit will be` : `Compared with cashing out all at ${note.rate}, the layered profit is`} ${note.difference}.`
+        : "",
+    });
+  };
+
+  if (!open) {
+    return (
+      <button onClick={() => setOpen(true)} style={{ ...button, background: "transparent", color: "#8A6508" }}>
+        <Download size={13} aria-hidden="true" />
+        Download as image
+      </button>
+    );
+  }
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "10px", borderRadius: "10px", border: "1px solid rgba(184,134,11,0.25)" }}>
+      {field("match", "MATCH NO. OR NAME", "e.g. 12 or World Cup Final")}
+      <div style={{ display: "flex", gap: "10px" }}>
+        {field("team", "YOUR TEAM", "e.g. SA")}
+        {field("opponent", "OPPOSITE TEAM", "e.g. BAN")}
+      </div>
+      <button onClick={download} style={{ ...button, background: "rgba(184,134,11,0.14)", color: "#8A6508" }}>
+        <Download size={13} aria-hidden="true" />
+        Download PNG
+      </button>
+    </div>
+  );
+}
+
 // Result of a layered trade if the team loses, one line per odds level, with an
 // optional note comparing against cashing out everything at once.
 function LayeredResult({ rows, note }) {
@@ -1198,7 +1264,7 @@ function LayeredResult({ rows, note }) {
           <li key={String(r.level)} style={{ display: "grid", gridTemplateColumns: "3px minmax(0,1fr) minmax(56px,auto) minmax(80px,auto)", alignItems: "center", gap: "8px", padding: "12px 0", borderTop: i ? "1px solid rgba(27,23,16,0.08)" : "none" }}>
             <span aria-hidden="true" style={{ alignSelf: "stretch", borderRadius: "3px", background: r.profit < 0 ? "#E01010" : "#17803D" }} />
             <span style={{ fontSize: "clamp(12px, 3.6vw, 14px)", fontWeight: "700", color: "#0B0F1A" }}>
-              {r.level === null ? "No Level Reached" : r.level === "all" ? "All Cashed Out" : `Reach ${r.level.toFixed(2)}`}
+              {levelLabel(r.level)}
             </span>
             {pill(r.profit, signed(r.returnPct, pct))}
             {pill(r.profit, signedMoney(r.profit))}
@@ -1234,6 +1300,7 @@ function TradingCalculatorModal({ onClose }) {
   const [amount, setAmount] = useState("");
   const [target, setTarget] = useState("");
   const [marginPct, setMarginPct] = useState("");
+  const [matchInfo, setMatchInfo] = useState(EMPTY_MATCH); // only used in the downloaded image
 
 
   const changeOpposite = (value) => {
@@ -1332,6 +1399,15 @@ function TradingCalculatorModal({ onClose }) {
     ? ""
     : `${mode === "exit" && !capped ? `${signedMoney(trade.profit)} · ` : ""}${signed(trade.returnPct, pct)} return`;
 
+  // Result rows for a single entry. A cashout above the back odds is a stop-loss,
+  // so there is no full-loss row to show.
+  const singleRows = mode === "profit" && trade
+    ? [
+        ...(exit > entry ? [] : [{ level: null, profit: -trade.investment, returnPct: -100 }]),
+        { level: exit, profit: trade.profit, returnPct: trade.returnPct },
+      ]
+    : null;
+
   // Layered entries (profit tab with 2 or 3 entries)
   const layered = mode === "profit" && entryCount !== "1";
   const count = Number(entryCount);
@@ -1398,6 +1474,7 @@ function TradingCalculatorModal({ onClose }) {
     setAmount("");
     setTarget("");
     setMarginPct("");
+    setMatchInfo(EMPTY_MATCH);
   };
 
   return (
@@ -1475,15 +1552,11 @@ function TradingCalculatorModal({ onClose }) {
           {!layered && mode === "profit" && (
             <>
               {error && <p role="alert" style={{ fontSize: "12px", color: "#B23B3B" }}>{error}</p>}
-              {trade ? (
-                <LayeredResult
-                  rows={[
-                    // A cashout above the back odds is a stop-loss, so there is no full-loss row to show.
-                    ...(exit > entry ? [] : [{ level: null, profit: -trade.investment, returnPct: -100 }]),
-                    { level: exit, profit: trade.profit, returnPct: trade.returnPct },
-                  ]}
-                  note={null}
-                />
+              {singleRows ? (
+                <>
+                  <LayeredResult rows={singleRows} note={null} />
+                  <ShareResult info={matchInfo} onChange={setMatchInfo} entries={[{ entry, exit, investment: amt }]} margin={margin} rows={singleRows} note={null} />
+                </>
               ) : !error && (
                 <p style={{ fontSize: "12px", color: "#8A8270", textAlign: "center" }}>Fill odds, investment and cashout odds to see the result.</p>
               )}
@@ -1508,7 +1581,10 @@ function TradingCalculatorModal({ onClose }) {
             <>
               {layerError && <p role="alert" style={{ fontSize: "12px", color: "#B23B3B" }}>{layerError}</p>}
               {levelRows ? (
-                <LayeredResult rows={levelRows} note={note} />
+                <>
+                  <LayeredResult rows={levelRows} note={note} />
+                  <ShareResult info={matchInfo} onChange={setMatchInfo} entries={parsed} margin={margin} rows={levelRows} note={note} />
+                </>
               ) : (
                 !layerError && <p style={{ fontSize: "12px", color: "#8A8270", textAlign: "center" }}>Fill odds, investment and cashout odds for every entry to see the result.</p>
               )}
