@@ -1264,13 +1264,11 @@ function TradingCalculatorModal({ onClose }) {
 
   const separate = !layerError && parsed.every((e) => hasBet(e) && e.exit > 1) ? layeredProfit(parsed, margin) : null;
 
-  // S1 closes entries 1+2; with three entries, S2 closes all three
+  // Each common rate cashes out every entry: S1 for two entries, S1 and S2 for three
   const common = rates.slice(0, count - 1).map((value, i) => {
     const rate = parseFloat(value);
-    const group = parsed.slice(0, i + 2);
-    const label = group.length === count ? `all ${count}` : "1 + 2";
-    const result = !layerError && rate > 1 && group.every(hasBet) ? layeredProfit(group.map((e) => ({ ...e, exit: rate })), margin) : null;
-    return { name: `S${i + 1}`, label, rate, result };
+    const result = !layerError && rate > 1 && parsed.every(hasBet) ? layeredProfit(parsed.map((e) => ({ ...e, exit: rate })), margin) : null;
+    return { name: `S${i + 1}`, rate, result };
   });
 
   const averageOfLayers = parsed.every(hasBet)
@@ -1341,7 +1339,7 @@ function TradingCalculatorModal({ onClose }) {
               ))}
               <div style={{ display: "flex", gap: "10px" }}>
                 {common.map((c, i) => (
-                  <CalcField key={c.name} label={`${c.name} · ${c.label.toUpperCase()} (optional)`} value={rates[i]} onChange={(v) => setRates(rates.map((r, j) => (j === i ? v : r)))} placeholder="Same cashout" />
+                  <CalcField key={c.name} label={`${c.name} · ALL ${count} (optional)`} value={rates[i]} onChange={(v) => setRates(rates.map((r, j) => (j === i ? v : r)))} placeholder="Same cashout" />
                 ))}
               </div>
             </>
@@ -1391,7 +1389,7 @@ function TradingCalculatorModal({ onClose }) {
                 {separate && <p style={{ fontSize: "13px", fontWeight: "700", color: money(separate.profit) }}>{signed(separate.returnPct, pct)} return</p>}
                 {common.filter((c) => c.result).map((c) => (
                   <p key={c.name} style={{ marginTop: "8px", fontSize: "13px", color: "#6B6252" }}>
-                    {c.name} at {c.rate.toFixed(2)} ({c.label}):{" "}
+                    {c.name}: all {count} at {c.rate.toFixed(2)}:{" "}
                     <strong style={{ color: money(c.result.profit) }}>{signed(c.result.profit, fmt2)} · {signed(c.result.returnPct, pct)}</strong>
                   </p>
                 ))}
