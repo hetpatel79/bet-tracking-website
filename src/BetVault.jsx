@@ -1143,9 +1143,8 @@ const EMPTY_LAYER = { opp: "", back: "", stake: "", cashout: "" };
 const money = (n) => (n > 0.005 ? "#1F7A4D" : n < -0.005 ? "#9B2C2C" : "#1B1710");
 
 function TradingCalculatorModal({ onClose }) {
-  const [mode, setMode] = useState("profit"); // "profit" | "investment" | "exit"
+  const [mode, setMode] = useState("profit"); // "profit" | "investment" | "exit" | "average"
   const [oppositeOdds, setOppositeOdds] = useState("");
-  const [showAverage, setShowAverage] = useState(false);
   const [totalStake, setTotalStake] = useState("");
   const [totalProfit, setTotalProfit] = useState("");
   const [entryCount, setEntryCount] = useState("1"); // profit tab: "1" | "2" | "3"
@@ -1191,6 +1190,7 @@ function TradingCalculatorModal({ onClose }) {
   else if (mode === "investment" && target !== "" && !(goal > 0)) error = "Enter a target profit greater than 0";
 
   const ready =
+    mode !== "average" &&
     !error &&
     entryOdds !== "" &&
     (!needsExit || exitOdds !== "") &&
@@ -1279,11 +1279,6 @@ function TradingCalculatorModal({ onClose }) {
   const stakeSum = parseFloat(totalStake);
   const winSum = parseFloat(totalProfit);
   const average = stakeSum > 0 && winSum > 0 ? averageBackOdds(stakeSum, winSum) : null;
-  const applyAverage = () => {
-    changeEntry(String(Number(average.toFixed(4))));
-    setAmount(totalStake);
-  };
-
   const reset = () => {
     setLayers([EMPTY_LAYER, EMPTY_LAYER, EMPTY_LAYER]);
     setRates(["", ""]);
@@ -1315,6 +1310,7 @@ function TradingCalculatorModal({ onClose }) {
 
         <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
           <CalcToggle value={mode} onChange={setMode} options={[{ key: "profit", label: "Find profit" }, { key: "investment", label: "Find investment" }, { key: "exit", label: "Find exit odds" }]} />
+          <CalcToggle value={mode} onChange={setMode} options={[{ key: "average", label: "Know your average odds" }]} />
 
 
           {mode === "profit" && (
@@ -1345,7 +1341,7 @@ function TradingCalculatorModal({ onClose }) {
             </>
           )}
 
-          {!layered && (
+          {!layered && mode !== "average" && (
             <>
           <CalcField label="OPPOSITE TEAM LAY ODDS" value={oppositeOdds} onChange={changeOpposite} placeholder="e.g. 1.30" />
           <div style={{ display: "flex", alignItems: "center", gap: "10px", fontSize: "11px", fontWeight: "800", color: "#8A6508" }}>
@@ -1364,9 +1360,11 @@ function TradingCalculatorModal({ onClose }) {
           )}
             </>
           )}
-          <CalcField label="PLATFORM MARGIN % (optional)" value={marginPct} onChange={setMarginPct} placeholder="e.g. 0.55" />
+          {mode !== "average" && (
+            <CalcField label="PLATFORM MARGIN % (optional)" value={marginPct} onChange={setMarginPct} placeholder="e.g. 0.55" />
+          )}
 
-          {!layered && (
+          {!layered && mode !== "average" && (
             <>
             {error && <p role="alert" style={{ fontSize: "12px", color: "#B23B3B" }}>{error}</p>}
 
@@ -1398,33 +1396,15 @@ function TradingCalculatorModal({ onClose }) {
             </>
           )}
 
-          {needsAmount && (
-            <div style={{ borderTop: "1px solid rgba(27,23,16,0.08)", paddingTop: "12px", display: "flex", flexDirection: "column", gap: "10px" }}>
-              <button
-                type="button"
-                aria-expanded={showAverage}
-                onClick={() => setShowAverage(!showAverage)}
-                style={{ alignSelf: "flex-start", background: "none", border: "none", padding: 0, cursor: "pointer", color: "#8A6508", fontSize: "12px", fontWeight: "700", fontFamily: "inherit" }}
-              >
-                {showAverage ? "− Know your average odds" : "+ Know your average odds"}
-              </button>
-              {showAverage && (
-                <>
-                  <CalcField label="TOTAL INVESTMENT (₹)" value={totalStake} onChange={setTotalStake} placeholder="e.g. 1000" step="1" />
-                  <CalcField label="TOTAL PROFIT IF TEAM WINS (₹)" value={totalProfit} onChange={setTotalProfit} placeholder="e.g. 1500" step="1" />
-                  {average && (
-                    <p style={{ fontSize: "13px", color: "#6B6252", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px" }}>
-                      <span>Average back odds: <strong style={{ color: "#1B1710" }}>{average.toFixed(2)}</strong></span>
-                      {!layered && (
-                        <button type="button" onClick={applyAverage} style={{ border: "1px solid rgba(184,134,11,0.4)", background: "rgba(184,134,11,0.1)", color: "#8A6508", borderRadius: "8px", padding: "6px 10px", cursor: "pointer", fontSize: "12px", fontWeight: "700", fontFamily: "inherit" }}>
-                          Use as back odds
-                        </button>
-                      )}
-                    </p>
-                  )}
-                </>
-              )}
-            </div>
+          {mode === "average" && (
+            <>
+              <CalcField label="TOTAL INVESTMENT (₹)" value={totalStake} onChange={setTotalStake} placeholder="e.g. 1000" step="1" />
+              <CalcField label="TOTAL PROFIT IF TEAM WINS (₹)" value={totalProfit} onChange={setTotalProfit} placeholder="e.g. 1500" step="1" />
+              <div aria-live="polite" style={{ padding: "16px", borderRadius: "10px", border: "1px solid rgba(27,23,16,0.06)", background: "rgba(27,23,16,0.03)", textAlign: "center" }}>
+                <p style={{ fontSize: "11px", color: "#8A8270", marginBottom: "4px", fontWeight: "700", letterSpacing: "1px" }}>AVERAGE BACK ODDS</p>
+                <p style={{ fontSize: "26px", fontWeight: "800", color: average ? "#1B1710" : "#A69C87", fontFamily: "DM Mono,monospace" }}>{average ? average.toFixed(2) : "—"}</p>
+              </div>
+            </>
           )}
 
           <button onClick={reset} className="nav-btn" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", padding: "9px", borderRadius: "8px", border: "1px solid rgba(27,23,16,0.07)", background: "rgba(27,23,16,0.03)", color: "#6B6252", cursor: "pointer", fontSize: "12px", fontWeight: "600", fontFamily: "inherit" }}>
