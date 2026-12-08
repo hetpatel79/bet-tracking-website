@@ -1181,8 +1181,11 @@ const exactBackOdds = (back, opp, fromOpp) =>
 
 const money = (n) => (n > 0.005 ? "#1F7A4D" : n < -0.005 ? "#9B2C2C" : "#1B1710");
 
-const levelLabel = (level) =>
-  level === null ? "No Level Reached" : level === "all" ? "All Cashed Out" : `Reach ${level.toFixed(2)}`;
+const capitals = (name) => name.trim().toUpperCase();
+
+// With a team name the odds rows read "SA Odds Reach 1.30"
+const levelLabel = (level, team) =>
+  level === null ? "No Level Reached" : level === "all" ? "All Cashed Out" : `${team ? `${team} Odds ` : ""}Reach ${level.toFixed(2)}`;
 
 const EMPTY_MATCH = { match: "", team: "", opponent: "" };
 
@@ -1194,7 +1197,7 @@ function ShareResult({ info, onChange, entries, margin, rows, note }) {
   const field = (key, label, placeholder) => (
     <label style={{ display: "block", flex: 1, minWidth: 0 }}>
       <span style={S.label}>{label}</span>
-      <input type="text" maxLength={40} value={info[key]} onChange={(e) => onChange({ ...info, [key]: e.target.value })} placeholder={placeholder} style={S.input} />
+      <input type="text" maxLength={40} autoCapitalize="characters" value={info[key]} onChange={(e) => onChange({ ...info, [key]: e.target.value })} placeholder={placeholder} style={{ ...S.input, textTransform: "uppercase" }} />
     </label>
   );
 
@@ -1204,9 +1207,9 @@ function ShareResult({ info, onChange, entries, margin, rows, note }) {
     downloadResultImage({
       date: now.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
       fileDate: `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`,
-      match: info.match.trim(),
-      team: info.team.trim(),
-      opponent: info.opponent.trim(),
+      match: capitals(info.match),
+      team: capitals(info.team),
+      opponent: capitals(info.opponent),
       entries: entries.map((e, i) => ({
         label: `L${i + 1}`,
         bet: `${rupees(e.investment)} at ${e.entry.toFixed(2)}`,
@@ -1214,7 +1217,7 @@ function ShareResult({ info, onChange, entries, margin, rows, note }) {
       })),
       total: entries.length > 1 ? rupees(entries.reduce((sum, e) => sum + e.investment, 0)) : "",
       fee: margin,
-      rows: rows.map((r) => ({ label: levelLabel(r.level), loss: r.profit < 0, percent: signed(r.returnPct, pct), amount: signedMoney(r.profit) })),
+      rows: rows.map((r) => ({ label: levelLabel(r.level, capitals(info.team)), loss: r.profit < 0, percent: signed(r.returnPct, pct), amount: signedMoney(r.profit) })),
       note: note
         ? `${note.reached ? `If ${note.rate} was reached, then the layered profit will be` : `Compared with cashing out all at ${note.rate}, the layered profit is`} ${note.difference}.`
         : "",
@@ -1232,7 +1235,7 @@ function ShareResult({ info, onChange, entries, margin, rows, note }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "10px", borderRadius: "10px", border: "1px solid rgba(184,134,11,0.25)" }}>
-      {field("match", "MATCH NO. OR NAME", "e.g. 12 or World Cup Final")}
+      {field("match", "MATCH NAME", "e.g. World Cup Final")}
       <div style={{ display: "flex", gap: "10px" }}>
         {field("team", "YOUR TEAM", "e.g. SA")}
         {field("opponent", "OPPOSITE TEAM", "e.g. BAN")}
@@ -1247,7 +1250,7 @@ function ShareResult({ info, onChange, entries, margin, rows, note }) {
 
 // Result of a layered trade if the team loses, one line per odds level, with an
 // optional note comparing against cashing out everything at once.
-function LayeredResult({ rows, note }) {
+function LayeredResult({ rows, note, team }) {
   const pill = (value, text) => (
     <span style={{ padding: "8px 4px", borderRadius: "8px", textAlign: "center", fontSize: "clamp(12px, 3.6vw, 14px)", fontWeight: "800", whiteSpace: "nowrap", background: value < 0 ? "rgba(200,30,30,0.10)" : "rgba(31,122,77,0.12)", color: value < 0 ? "#B01212" : "#17603A" }}>{text}</span>
   );
@@ -1263,8 +1266,14 @@ function LayeredResult({ rows, note }) {
         {rows.map((r, i) => (
           <li key={String(r.level)} style={{ display: "grid", gridTemplateColumns: "3px minmax(0,1fr) minmax(56px,auto) minmax(80px,auto)", alignItems: "center", gap: "8px", padding: "12px 0", borderTop: i ? "1px solid rgba(27,23,16,0.08)" : "none" }}>
             <span aria-hidden="true" style={{ alignSelf: "stretch", borderRadius: "3px", background: r.profit < 0 ? "#E01010" : "#17803D" }} />
-            <span style={{ fontSize: "clamp(12px, 3.6vw, 14px)", fontWeight: "700", color: "#0B0F1A" }}>
-              {levelLabel(r.level)}
+            <span style={{ fontSize: "clamp(12px, 3.6vw, 14px)", fontWeight: "700", color: "#0B0F1A", overflowWrap: "anywhere" }}>
+              {team && typeof r.level === "number" ? (
+                // Wraps as "SA Odds" / "Reach 1.30", never splitting off the number
+                <>
+                  <span style={{ display: "inline-block" }}>{team} Odds</span>{" "}
+                  <span style={{ display: "inline-block", whiteSpace: "nowrap" }}>Reach {r.level.toFixed(2)}</span>
+                </>
+              ) : levelLabel(r.level)}
             </span>
             {pill(r.profit, signed(r.returnPct, pct))}
             {pill(r.profit, signedMoney(r.profit))}
@@ -1554,7 +1563,7 @@ function TradingCalculatorModal({ onClose }) {
               {error && <p role="alert" style={{ fontSize: "12px", color: "#B23B3B" }}>{error}</p>}
               {singleRows ? (
                 <>
-                  <LayeredResult rows={singleRows} note={null} />
+                  <LayeredResult rows={singleRows} note={null} team={capitals(matchInfo.team)} />
                   <ShareResult info={matchInfo} onChange={setMatchInfo} entries={[{ entry, exit, investment: amt }]} margin={margin} rows={singleRows} note={null} />
                 </>
               ) : !error && (
@@ -1582,7 +1591,7 @@ function TradingCalculatorModal({ onClose }) {
               {layerError && <p role="alert" style={{ fontSize: "12px", color: "#B23B3B" }}>{layerError}</p>}
               {levelRows ? (
                 <>
-                  <LayeredResult rows={levelRows} note={note} />
+                  <LayeredResult rows={levelRows} note={note} team={capitals(matchInfo.team)} />
                   <ShareResult info={matchInfo} onChange={setMatchInfo} entries={parsed} margin={margin} rows={levelRows} note={note} />
                 </>
               ) : (

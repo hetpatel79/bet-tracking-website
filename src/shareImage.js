@@ -56,15 +56,18 @@ function paint(ctx, { date, match, team, opponent, entries, total, fee, rows, no
   text(ctx, date, WIDTH - PAD, y, { size: 20, weight: 600, color: "#6B6252", align: "right" });
   y += 22;
 
-  const title = /^\d+$/.test(match) ? `Match ${match}` : match;
   const versus = team && opponent ? `${team} vs ${opponent}` : "";
-  if (title) {
+  if (match) {
     y += 36;
-    text(ctx, title, PAD, y, { size: 22, weight: 600, color: "#6B6252", max: inner });
+    text(ctx, match, PAD, y, { size: 22, weight: 600, color: "#6B6252", max: inner });
   }
   if (versus) {
     y += 44;
-    text(ctx, versus, PAD, y, { size: 34, weight: 800, color: "#0B1530", max: inner });
+    // Long team names get a smaller title so both stay readable
+    let size = 34;
+    font(ctx, size, 800);
+    while (size > 18 && ctx.measureText(versus).width > inner) font(ctx, --size, 800);
+    text(ctx, versus, PAD, y, { size, weight: 800, color: "#0B1530", max: inner });
   }
   if (team || opponent) {
     y += 36;
@@ -97,7 +100,11 @@ function paint(ctx, { date, match, team, opponent, entries, total, fee, rows, no
       ctx.fillRect(PAD + 18, top, inner - 36, 1.5);
     }
     box(ctx, PAD + 18, top + 16, 6, 48, 3, r.loss ? "#E01010" : "#17803D");
-    text(ctx, r.label, PAD + 40, top + 49, { size: 24, weight: 700, color: "#0B0F1A", max: 270 });
+    // A long team name moves the odds to a second line instead of cutting them off
+    font(ctx, 22, 700);
+    const labelLines = wrap(ctx, r.label, 270);
+    const parts = labelLines.length > 1 ? [labelLines[0], labelLines.slice(1).join(" ")] : labelLines;
+    parts.forEach((part, n) => text(ctx, part, PAD + 40, top + (parts.length > 1 ? 36 + n * 28 : 48), { size: 22, weight: 700, color: "#0B0F1A", max: 270 }));
     const tint = r.loss ? "rgba(200,30,30,0.10)" : "rgba(31,122,77,0.12)";
     const ink = r.loss ? "#B01212" : "#17603A";
     box(ctx, 360, top + 16, 112, 48, 10, tint);
