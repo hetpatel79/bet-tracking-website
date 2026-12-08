@@ -1472,7 +1472,25 @@ function TradingCalculatorModal({ onClose }) {
             <CalcField kind="margin" label="PLATFORM MARGIN % (optional)" value={marginPct} onChange={setMarginPct} placeholder="e.g. 0.55" />
           )}
 
-          {!layered && mode !== "average" && (
+          {!layered && mode === "profit" && (
+            <>
+              {error && <p role="alert" style={{ fontSize: "12px", color: "#B23B3B" }}>{error}</p>}
+              {trade ? (
+                <LayeredResult
+                  rows={[
+                    // A cashout above the back odds is a stop-loss, so there is no full-loss row to show.
+                    ...(exit > entry ? [] : [{ level: null, profit: -trade.investment, returnPct: -100 }]),
+                    { level: exit, profit: trade.profit, returnPct: trade.returnPct },
+                  ]}
+                  note={null}
+                />
+              ) : !error && (
+                <p style={{ fontSize: "12px", color: "#8A8270", textAlign: "center" }}>Fill odds, investment and cashout odds to see the result.</p>
+              )}
+            </>
+          )}
+
+          {!layered && mode !== "average" && mode !== "profit" && (
             <>
             {error && <p role="alert" style={{ fontSize: "12px", color: "#B23B3B" }}>{error}</p>}
 
@@ -1509,7 +1527,7 @@ function TradingCalculatorModal({ onClose }) {
             </>
           )}
 
-          {!layered && mode !== "average" && (
+          {!layered && mode !== "average" && mode !== "profit" && (
             <p style={{ fontSize: "11px", lineHeight: 1.5, color: "#8A8270", textAlign: "center", textWrap: "balance" }}>
               Figures are rounded and may differ slightly from your platform.
             </p>
