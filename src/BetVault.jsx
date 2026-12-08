@@ -1205,6 +1205,15 @@ function LayeredResult({ entries, scenarios, averageOdds }) {
                   <td key={sc.title} style={num}>{cell(sc.total.profit)}</td>
                 ))}
               </tr>
+              <tr style={{ borderBottom: line }}>
+                <th scope="row" style={name}>
+                  Odds captured
+                  <span style={small}>(profit + inv.) ÷ inv.</span>
+                </th>
+                {shown.map((sc) => (
+                  <td key={sc.title} style={{ ...num, color: "#1B1710", fontWeight: "800" }}>{((sc.total.profit + sc.total.investment) / sc.total.investment).toFixed(2)}</td>
+                ))}
+              </tr>
               <tr>
                 <th scope="row" style={name}>Return</th>
                 {shown.map((sc) => (
