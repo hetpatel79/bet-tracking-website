@@ -1192,7 +1192,6 @@ function LayeredResult({ rows, note }) {
         <Target size={20} color="#17603A" aria-hidden="true" />
         Result
       </h3>
-      <p style={{ fontSize: "11px", color: "#8A8270", textAlign: "center", marginTop: "-6px" }}>If your team loses</p>
 
       <ul style={{ listStyle: "none", border: "1px solid rgba(27,23,16,0.08)", borderRadius: "14px", background: "#FFFFFF", padding: "2px 10px", boxShadow: "0 6px 18px rgba(27,23,16,0.05)" }}>
         {rows.map((r, i) => (
