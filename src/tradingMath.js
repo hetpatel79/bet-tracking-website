@@ -46,5 +46,5 @@ export function layeredProfit(entries, marginPct = 0) {
   const investment = entries.reduce((sum, e) => sum + e.investment, 0);
   const gross = entries.reduce((sum, e) => sum + e.investment * (e.entry / e.exit - 1), 0);
   const profit = gross > 0 ? gross * keepRate(marginPct) : gross;
-  return { investment, profit, returnPct: (profit / investment) * 100 };
+  return { investment, gross, profit, returnPct: (profit / investment) * 100 };
 }
