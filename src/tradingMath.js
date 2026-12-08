@@ -71,17 +71,18 @@ export const targetError = (text) =>
 export const marginError = (text) =>
   range(text, 0, LIMITS.maxMargin, `Platform margin must be between 0 and ${LIMITS.maxMargin}`);
 
-// How a layered plan compares with waiting to cash out everything at the lowest
-// level, for each point the odds may fall to. Null when there is nothing to
-// compare: only one level, or a cashout above its back odds (that is a stop-loss).
-export function compareLayered(entries, marginPct = 0) {
-  if (entries.some((e) => e.exit > e.entry + 0.005)) return null;
-  const levels = [...new Set(entries.map((e) => e.exit))].sort((a, b) => b - a);
-  if (levels.length < 2) return null;
-  const lowest = levels[levels.length - 1];
+// How a layered plan compares with cashing out everything at once at `rate`, for
+// each point the odds may fall to. Null when there is nothing to compare: the two
+// plans are the same, or a cashout is above its back odds (that is a stop-loss).
+export function compareLayered(entries, rate, marginPct = 0) {
+  if (entries.some((e) => e.exit > e.entry + 0.005 || rate > e.entry + 0.005)) return null;
+  if (entries.every((e) => e.exit === rate)) return null;
+  const levels = [...new Set([...entries.map((e) => e.exit), rate])].sort((a, b) => b - a);
+  const capital = entries.reduce((sum, e) => sum + e.investment, 0);
   const net = (gross) => (gross > 0 ? gross * keepRate(marginPct) : gross);
 
-  // exitFor returns the odds an entry was cashed out at, or null if still open
+  // exitFor returns the odds an entry was cashed out at, or null if still open.
+  // Results are percentages of the total investment.
   const results = (exitFor) => {
     let lose = 0;
     let win = 0;
@@ -91,12 +92,12 @@ export function compareLayered(entries, marginPct = 0) {
       lose += locked === null ? -e.investment : locked;
       win += locked === null ? e.investment * (e.entry - 1) : locked;
     }
-    return { lose: net(lose), win: net(win) };
+    return { lose: (net(lose) / capital) * 100, win: (net(win) / capital) * 100 };
   };
 
   return [null, ...levels].map((level) => ({
     level,
     layered: results((e) => (level !== null && e.exit >= level ? e.exit : null)),
-    waiting: results(() => (level === lowest ? lowest : null)),
+    atOnce: results(() => (level !== null && level <= rate ? rate : null)),
   }));
 }
