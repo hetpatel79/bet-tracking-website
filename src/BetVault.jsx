@@ -1549,8 +1549,8 @@ function TradingCalculatorModal({ onClose }) {
           )}
 
           {mode !== "average" && (
-            <p style={{ fontSize: "11px", lineHeight: 1.5, color: "#6B6252" }}>
-              Note: amounts are rounded to whole rupees (profit down, investment needed up) and return to a whole %{layered ? ", so rows may not add up exactly" : ""}. Your platform's final figure may differ slightly.
+            <p style={{ fontSize: "11px", lineHeight: 1.5, color: "#8A8270", textAlign: "center", textWrap: "balance" }}>
+              Figures are rounded and may differ slightly from your platform.
             </p>
           )}
 
