@@ -26,7 +26,7 @@ import {
   LogIn,
   UserPlus,
 } from "lucide-react";
-import { tradeFromInvestment, investmentForProfit, exitOddsForProfit, safeExitOdds, backOddsFromOpposite, averageBackOdds, layeredProfit, LIMITS, oddsError, amountError, targetError, marginError, cashoutError } from "./tradingMath.js";
+import { tradeFromInvestment, investmentForProfit, exitOddsForProfit, safeExitOdds, backOddsFromOpposite, averageBackOdds, layeredProfit, LIMITS, oddsError, amountError, targetError, marginError, cashoutError, compareLayered } from "./tradingMath.js";
 
 const SPORT_ICONS = {
   Cricket: "🏏",
@@ -1265,6 +1265,52 @@ function LayeredResult({ entries, scenarios, averageOdds }) {
   );
 }
 
+// Chart of the result if the team loses, layered against waiting for the lowest odds
+function LayeredChart({ rows, capital }) {
+  const lowest = rows[rows.length - 1].level.toFixed(2);
+  const last = rows[rows.length - 1];
+  const nearly = rows[rows.length - 2];
+  const given = roundDown(last.waiting.lose) - roundDown(last.layered.lose); // matches the figures shown
+  const values = rows.flatMap((r) => [r.layered.lose, r.waiting.lose]);
+  const min = Math.min(0, ...values);
+  const span = Math.max(0, ...values) - min || 1;
+  const zero = (-min / span) * 100;
+
+  const bar = (label, value, color) => (
+    <div style={{ display: "grid", gridTemplateColumns: "52px 1fr 62px", alignItems: "center", gap: "6px", marginTop: "3px" }}>
+      <span style={{ fontSize: "10px", color: "#6B6252" }}>{label}</span>
+      <span aria-hidden="true" style={{ position: "relative", height: "10px" }}>
+        <span style={{ position: "absolute", top: 0, bottom: 0, borderRadius: "3px", background: color, left: `${value < 0 ? zero - (-value / span) * 100 : zero}%`, width: `${(Math.abs(value) / span) * 100}%` }} />
+        <span style={{ position: "absolute", top: "-2px", bottom: "-2px", left: `${zero}%`, width: "1px", background: "#6B6252" }} />
+      </span>
+      <span style={{ fontSize: "10.5px", fontWeight: "700", textAlign: "right", fontFamily: "DM Mono,monospace", color: money(value) }}>{signedMoney(value)}</span>
+    </div>
+  );
+
+  return (
+    <figure style={{ padding: "14px 12px", borderRadius: "10px", border: "1px solid rgba(184,134,11,0.3)" }}>
+      <figcaption style={{ fontSize: "11px", fontWeight: "800", letterSpacing: "0.5px", color: "#8A6508", textAlign: "center" }}>
+        IF YOUR TEAM LOSES: LAYERED vs WAITING FOR {lowest}
+      </figcaption>
+      {rows.map((r) => (
+        <div key={String(r.level)} style={{ marginTop: "10px" }}>
+          <p style={{ fontSize: "11px", fontWeight: "700", color: "#1B1710" }}>{r.level === null ? "Odds reach no level" : `Odds reach ${r.level.toFixed(2)}`}</p>
+          {bar("Layered", r.layered.lose, "#B8860B")}
+          {bar("Waiting", r.waiting.lose, "#A69C87")}
+          <p style={{ fontSize: "10px", color: "#8A8270", marginTop: "2px" }}>
+            If team wins: layered {signedMoney(r.layered.win)}, waiting {signedMoney(r.waiting.win)}
+          </p>
+        </div>
+      ))}
+      <ul style={{ marginTop: "12px", paddingLeft: "16px", fontSize: "11.5px", lineHeight: 1.6, color: "#3A3323" }}>
+        <li>If odds stop at {nearly.level === null ? "the start" : nearly.level.toFixed(2)} and the team loses: layered {signedMoney(nearly.layered.lose)}, waiting {signedMoney(nearly.waiting.lose)}.</li>
+        <li>If odds reach {lowest}: layered earns {rupees(given)} less ({pct((given / capital) * 100)} of capital).</li>
+        <li>If odds reach no level and the team loses, both lose {rupees(capital)}.</li>
+      </ul>
+    </figure>
+  );
+}
+
 function TradingCalculatorModal({ onClose }) {
   const [mode, setMode] = useState("profit"); // "profit" | "investment" | "exit" | "average"
   const [oppositeOdds, setOppositeOdds] = useState("");
@@ -1416,6 +1462,8 @@ function TradingCalculatorModal({ onClose }) {
   });
   const scenarios = [scenario("SEPARATE", "separate cashouts", parsed.map((e) => e.exit)), ...common];
 
+  const comparison = scenarios[0].total ? compareLayered(parsed, margin) : null;
+
   const averageOfLayers = parsed.every(hasBet)
     ? parsed.reduce((sum, e) => sum + e.entry * e.investment, 0) / parsed.reduce((sum, e) => sum + e.investment, 0)
     : null;
@@ -1533,6 +1581,7 @@ function TradingCalculatorModal({ onClose }) {
             <>
               {layerError && <p role="alert" style={{ fontSize: "12px", color: "#B23B3B" }}>{layerError}</p>}
               <LayeredResult entries={parsed} scenarios={scenarios} averageOdds={averageOfLayers} />
+              {comparison && <LayeredChart rows={comparison} capital={scenarios[0].total.investment} />}
             </>
           )}
 
