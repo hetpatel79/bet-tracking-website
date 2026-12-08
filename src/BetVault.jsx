@@ -1074,13 +1074,18 @@ function ManualBetModal({ onAdd, onClose, tournaments, onAddTournament, customSp
   );
 }
 
-const fmt2 = (n) =>
-  new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(n);
+// Money is shown in whole rupees. Profit rounds down (a loss rounds up in size) and
+// a required investment rounds up, so the screen never promises more than you get.
+// The tiny offset stops 1362.9999999 from showing as 1362.
+const rupees = (n) =>
+  new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: Number.isInteger(n) ? 0 : 2, maximumFractionDigits: Number.isInteger(n) ? 0 : 2 }).format(n);
+const roundDown = (n) => Math.floor(n + 1e-6);
+const roundUp = (n) => Math.ceil(n - 1e-6);
+
+const signedMoney = (n) => {
+  const v = roundDown(n);
+  return `${v > 0 ? "+" : ""}${rupees(v)}`;
+};
 
 const signed = (n, format) => {
   const v = Math.abs(n) < 0.005 ? 0 : n;
@@ -1182,13 +1187,13 @@ function LayeredResult({ entries, scenarios, averageOdds }) {
   const name = { padding: "7px 0", textAlign: "left", color: "#1B1710", fontWeight: "700", verticalAlign: "top" };
   const small = { display: "block", fontSize: "clamp(8.5px, 2.5vw, 10px)", fontWeight: "500", color: "#8A8270" };
   const line = "1px solid rgba(27,23,16,0.08)";
-  const cell = (value) => (value === null ? <span style={{ color: "#A69C87" }}>—</span> : <span style={{ color: money(value) }}>{signed(value, fmt2)}</span>);
+  const cell = (value) => (value === null ? <span style={{ color: "#A69C87" }}>—</span> : <span style={{ color: money(value) }}>{signedMoney(value)}</span>);
 
   return (
     <div aria-live="polite" style={{ padding: "16px clamp(6px, 2vw, 12px)", borderRadius: "10px", border: "1px solid rgba(27,23,16,0.06)", background: "rgba(27,23,16,0.03)" }}>
       <div style={{ textAlign: "center" }}>
         <p style={{ fontSize: "11px", color: "#8A8270", marginBottom: "4px", fontWeight: "700", letterSpacing: "1px" }}>LAYERED STRATEGY PROFIT</p>
-        <p style={{ fontSize: "26px", fontWeight: "800", color: main ? money(main.total.profit) : "#A69C87", fontFamily: "DM Mono,monospace", overflowWrap: "anywhere" }}>{main ? signed(main.total.profit, fmt2) : "—"}</p>
+        <p style={{ fontSize: "26px", fontWeight: "800", color: main ? money(main.total.profit) : "#A69C87", fontFamily: "DM Mono,monospace", overflowWrap: "anywhere" }}>{main ? signedMoney(main.total.profit) : "—"}</p>
         {main && <p style={{ fontSize: "12px", fontWeight: "700", color: money(main.total.profit) }}>{signed(main.total.returnPct, pct)} return · {main.caption}</p>}
       </div>
 
@@ -1208,7 +1213,7 @@ function LayeredResult({ entries, scenarios, averageOdds }) {
                 <tr key={i} style={{ borderBottom: line }}>
                   <th scope="row" style={name}>
                     Entry {i + 1}
-                    <span style={small}>{fmt2(e.investment)} @ {e.entry.toFixed(2)}</span>
+                    <span style={small}>{rupees(e.investment)} @ {e.entry.toFixed(2)}</span>
                   </th>
                   {shown.map((sc) => (
                     <td key={sc.title} style={num}>
@@ -1229,7 +1234,7 @@ function LayeredResult({ entries, scenarios, averageOdds }) {
               <tr style={{ borderBottom: line, fontWeight: "800" }}>
                 <th scope="row" style={name}>
                   Net profit
-                  <span style={small}>on {fmt2(main.total.investment)}</span>
+                  <span style={small}>on {rupees(main.total.investment)}</span>
                 </th>
                 {shown.map((sc) => (
                   <td key={sc.title} style={num}>{cell(sc.total.profit)}</td>
@@ -1348,7 +1353,7 @@ function TradingCalculatorModal({ onClose }) {
         neededOdds = LIMITS.minCashout;
         trade = tradeFromInvestment({ ...base, exit: neededOdds, investment });
       } else {
-        error = `The most you can lose is ${fmt2(investment)}.`;
+        error = `The most you can lose is ${rupees(investment)}.`;
       }
     }
   }
@@ -1364,12 +1369,12 @@ function TradingCalculatorModal({ onClose }) {
       : mode === "investment"
         ? "INVESTMENT NEEDED"
         : "CASHOUT ODDS NEEDED (OR LOWER)";
-  const headingValue = !trade ? "—" : mode === "profit" || capped ? signed(trade.profit, fmt2) : mode === "investment" ? fmt2(trade.investment) : neededOdds.toFixed(2);
+  const headingValue = !trade ? "—" : mode === "profit" || capped ? signedMoney(trade.profit) : mode === "investment" ? rupees(roundUp(trade.investment)) : neededOdds.toFixed(2);
 
   // Only the answer and its return; the exit-odds mode also needs the money amount
   const summary = !trade
     ? ""
-    : `${mode === "exit" && !capped ? `${signed(trade.profit, fmt2)} · ` : ""}${signed(trade.returnPct, pct)} return`;
+    : `${mode === "exit" && !capped ? `${signedMoney(trade.profit)} · ` : ""}${signed(trade.returnPct, pct)} return`;
 
   // Layered entries (profit tab with 2 or 3 entries)
   const layered = mode === "profit" && entryCount !== "1";
@@ -1540,6 +1545,12 @@ function TradingCalculatorModal({ onClose }) {
                 <p style={{ fontSize: "26px", fontWeight: "800", color: average ? "#1B1710" : "#A69C87", fontFamily: "DM Mono,monospace" }}>{average ? average.toFixed(2) : "—"}</p>
               </div>
             </>
+          )}
+
+          {mode !== "average" && (
+            <p style={{ fontSize: "11px", lineHeight: 1.5, color: "#6B6252" }}>
+              Note: amounts are rounded to whole rupees (profit down, investment needed up){layered ? ", so rows may not add up exactly" : ""}. Your platform's final figure may differ slightly.
+            </p>
           )}
 
           <button onClick={reset} className="nav-btn" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", padding: "9px", borderRadius: "8px", border: "1px solid rgba(27,23,16,0.07)", background: "rgba(27,23,16,0.03)", color: "#6B6252", cursor: "pointer", fontSize: "12px", fontWeight: "600", fontFamily: "inherit" }}>
