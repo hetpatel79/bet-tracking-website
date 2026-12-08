@@ -1282,15 +1282,17 @@ function TradingCalculatorModal({ onClose }) {
           <CalcToggle value={mode} onChange={setMode} options={[{ key: "profit", label: "Find profit" }, { key: "investment", label: "Find investment" }, { key: "exit", label: "Find exit odds" }]} />
 
 
-          <button
-            type="button"
-            aria-expanded={showAverage}
-            onClick={() => setShowAverage(!showAverage)}
-            style={{ alignSelf: "flex-start", background: "none", border: "none", padding: 0, cursor: "pointer", color: "#8A6508", fontSize: "12px", fontWeight: "700", fontFamily: "inherit" }}
-          >
-            {showAverage ? "− Hide average odds" : "+ Multiple entries? Find average odds"}
-          </button>
-          {showAverage && (
+          {needsAmount && (
+            <button
+              type="button"
+              aria-expanded={showAverage}
+              onClick={() => setShowAverage(!showAverage)}
+              style={{ alignSelf: "flex-start", background: "none", border: "none", padding: 0, cursor: "pointer", color: "#8A6508", fontSize: "12px", fontWeight: "700", fontFamily: "inherit" }}
+            >
+              {showAverage ? "− Hide average odds" : "+ Multiple entries? Find average odds"}
+            </button>
+          )}
+          {needsAmount && showAverage && (
             <div style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "12px", borderRadius: "10px", border: "1px dashed rgba(184,134,11,0.35)" }}>
               <CalcField label="TOTAL INVESTMENT (₹)" value={totalStake} onChange={(v) => changeAverage(v, totalProfit)} placeholder="e.g. 1000" step="1" />
               <CalcField label="TOTAL PROFIT IF TEAM WINS (₹)" value={totalProfit} onChange={(v) => changeAverage(totalStake, v)} placeholder="e.g. 1500" step="1" />
