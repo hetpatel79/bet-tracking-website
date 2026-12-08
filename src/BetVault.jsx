@@ -26,7 +26,7 @@ import {
   LogIn,
   UserPlus,
 } from "lucide-react";
-import { tradeFromInvestment, investmentForProfit, exitOddsForProfit, safeExitOdds, backOddsFromOpposite, averageBackOdds, layeredProfit } from "./tradingMath.js";
+import { tradeFromInvestment, investmentForProfit, exitOddsForProfit, safeExitOdds, backOddsFromOpposite, averageBackOdds, layeredProfit, LIMITS, oddsError, amountError, targetError, marginError } from "./tradingMath.js";
 
 const SPORT_ICONS = {
   Cricket: "🏏",
@@ -1123,19 +1123,44 @@ function CalcToggle({ options, value, onChange }) {
   );
 }
 
-function CalcField({ label, value, onChange, placeholder, step = "0.01" }) {
+// kind: "odds" | "opposite" | "amount" | "target" (may be negative) | "margin"
+function CalcField({ label, value, onChange, placeholder, kind = "odds" }) {
+  const signedValue = kind === "target";
+  const limits = {
+    odds: [LIMITS.minOdds, LIMITS.maxOdds],
+    opposite: [LIMITS.minOdds, LIMITS.maxOpposite],
+    amount: [0, LIMITS.maxAmount],
+    target: [-LIMITS.maxAmount, LIMITS.maxAmount],
+    margin: [0, LIMITS.maxMargin],
+  }[kind];
+  const blocked = signedValue ? ["e", "E", "+"] : ["e", "E", "+", "-"];
+
   return (
     <label style={{ display: "block", flex: 1, minWidth: 0 }}>
       <span style={S.label}>{label}</span>
-      <input type="number" inputMode={step === "1" ? "text" : "decimal"} step={step} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} style={S.input} />
+      <input
+        type="number"
+        inputMode={signedValue ? "text" : "decimal"}
+        step="any"
+        min={limits[0]}
+        max={limits[1]}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => blocked.includes(e.key) && e.preventDefault()}
+        onWheel={(e) => e.currentTarget.blur()} // scrolling must not change a typed value
+        placeholder={placeholder}
+        style={S.input}
+      />
     </label>
   );
 }
 
 // Back odds and the opposite team's lay odds fill in each other
-const otherOdds = (value) => {
+const otherOdds = (value, max) => {
   const odds = parseFloat(value);
-  return odds > 1 ? backOddsFromOpposite(odds).toFixed(2) : "";
+  if (!(odds > 1)) return "";
+  const result = backOddsFromOpposite(odds).toFixed(2);
+  return result >= LIMITS.minOdds && result <= max ? result : "";
 };
 
 const EMPTY_LAYER = { opp: "", back: "", stake: "", cashout: "" };
@@ -1246,16 +1271,16 @@ function TradingCalculatorModal({ onClose }) {
 
   const changeOpposite = (value) => {
     setOppositeOdds(value);
-    setEntryOdds(otherOdds(value));
+    setEntryOdds(otherOdds(value, LIMITS.maxOdds));
   };
   const changeEntry = (value) => {
     setEntryOdds(value);
-    setOppositeOdds(otherOdds(value));
+    setOppositeOdds(otherOdds(value, LIMITS.maxOpposite));
   };
   const changeLayer = (index, field, value) => {
     const patch = { [field]: value };
-    if (field === "opp") patch.back = otherOdds(value);
-    if (field === "back") patch.opp = otherOdds(value);
+    if (field === "opp") patch.back = otherOdds(value, LIMITS.maxOdds);
+    if (field === "back") patch.opp = otherOdds(value, LIMITS.maxOpposite);
     setLayers(layers.map((l, i) => (i === index ? { ...l, ...patch } : l)));
   };
 
@@ -1269,12 +1294,14 @@ function TradingCalculatorModal({ onClose }) {
   const needsAmount = mode !== "investment";
   const needsTarget = mode !== "profit";
 
-  let error = "";
-  if ((oppositeOdds !== "" && !(parseFloat(oppositeOdds) > 1)) || (entryOdds !== "" && !(entry > 1))) error = "Odds must be greater than 1";
-  else if (needsExit && exitOdds !== "" && !(exit > 1)) error = "Odds must be greater than 1";
-  else if (!(margin >= 0 && margin < 100)) error = "Platform margin must be from 0 to less than 100";
-  else if (needsAmount && amount !== "" && !(amt > 0)) error = "Enter an amount greater than 0";
-  else if (mode === "investment" && target !== "" && !(goal > 0)) error = "Enter a target profit greater than 0";
+  let error =
+    oddsError(oppositeOdds, "Opposite team odds", LIMITS.maxOpposite) ||
+    oddsError(entryOdds, "Back odds") ||
+    (needsExit ? oddsError(exitOdds, "Cashout odds") : "") ||
+    (needsAmount ? amountError(amount, "Investment") : "") ||
+    (mode === "investment" ? amountError(target, "Desired profit") : "") ||
+    (mode === "exit" ? targetError(target) : "") ||
+    marginError(marginPct);
 
   const ready =
     mode !== "average" &&
@@ -1302,13 +1329,15 @@ function TradingCalculatorModal({ onClose }) {
     } else {
       const odds = exitOddsForProfit({ ...base, investment, profit: goal });
       const rounded = odds === null ? null : safeExitOdds(odds); // cash out at this or lower
-      if (rounded >= 1.01) {
+      if (rounded > LIMITS.maxOdds) {
+        error = `That loss needs cashout odds above ${LIMITS.maxOdds}. Enter a smaller loss.`;
+      } else if (rounded >= LIMITS.minOdds) {
         neededOdds = rounded;
         trade = tradeFromInvestment({ ...base, exit: rounded, investment });
       } else if (goal > 0) {
         // Best case is the lowest price an exchange offers
         capped = true;
-        neededOdds = 1.01;
+        neededOdds = LIMITS.minOdds;
         trade = tradeFromInvestment({ ...base, exit: neededOdds, investment });
       } else {
         error = `The most you can lose is ${fmt2(investment)}.`;
@@ -1342,12 +1371,22 @@ function TradingCalculatorModal({ onClose }) {
     investment: parseFloat(l.stake),
     exit: parseFloat(l.cashout),
   }));
-  const hasBet = (e) => e.entry > 1 && e.investment > 0;
+  const hasBet = (e) => e.entry >= LIMITS.minOdds && e.investment > 0;
 
-  let layerError = "";
-  if (layers.slice(0, count).some((l) => [l.opp, l.back, l.cashout].some((v) => v !== "" && !(parseFloat(v) > 1))) || rates.slice(0, count - 1).some((v) => v !== "" && !(parseFloat(v) > 1))) layerError = "Odds must be greater than 1";
-  else if (!(margin >= 0 && margin < 100)) layerError = "Platform margin must be from 0 to less than 100";
-  else if (layers.slice(0, count).some((l) => l.stake !== "" && !(parseFloat(l.stake) > 0))) layerError = "Enter an amount greater than 0";
+  const layerError =
+    layers
+      .slice(0, count)
+      .map((l, i) => {
+        const found =
+          oddsError(l.opp, "opposite team odds", LIMITS.maxOpposite) ||
+          oddsError(l.back, "back odds") ||
+          amountError(l.stake, "investment") ||
+          oddsError(l.cashout, "cashout odds");
+        return found && `Entry ${i + 1}: ${found}`;
+      })
+      .find(Boolean) ||
+    rates.slice(0, count - 1).map((v, i) => oddsError(v, `S${i + 1}`)).find(Boolean) ||
+    marginError(marginPct);
 
   // Ways of cashing out, compared side by side: each entry at its own odds,
   // then every entry together at S1 (and S2 with three entries)
@@ -1370,7 +1409,13 @@ function TradingCalculatorModal({ onClose }) {
   // Know your average odds: from total investment and total profit
   const stakeSum = parseFloat(totalStake);
   const winSum = parseFloat(totalProfit);
-  const average = stakeSum > 0 && winSum > 0 ? averageBackOdds(stakeSum, winSum) : null;
+  let averageError = amountError(totalStake, "Total investment") || amountError(totalProfit, "Total profit");
+  let average = !averageError && stakeSum > 0 && winSum > 0 ? averageBackOdds(stakeSum, winSum) : null;
+  if (average !== null && !(average >= LIMITS.minOdds && average <= LIMITS.maxOdds)) {
+    averageError = `These amounts give odds outside ${LIMITS.minOdds} to ${LIMITS.maxOdds}. Check them.`;
+    average = null;
+  }
+
   const reset = () => {
     setLayers([EMPTY_LAYER, EMPTY_LAYER, EMPTY_LAYER]);
     setRates(["", ""]);
@@ -1415,12 +1460,12 @@ function TradingCalculatorModal({ onClose }) {
                 <fieldset key={i} style={{ border: "1px solid rgba(184,134,11,0.25)", borderRadius: "10px", padding: "10px", display: "flex", flexDirection: "column", gap: "10px", minWidth: 0 }}>
                   <legend style={{ padding: "0 6px", fontSize: "11px", fontWeight: "800", color: "#8A6508" }}>ENTRY {i + 1}</legend>
                   <div style={{ display: "flex", alignItems: "flex-end", gap: "8px" }}>
-                    <CalcField label="OPP. LAY ODDS" value={l.opp} onChange={(v) => changeLayer(i, "opp", v)} placeholder="e.g. 1.30" />
+                    <CalcField kind="opposite" label="OPP. LAY ODDS" value={l.opp} onChange={(v) => changeLayer(i, "opp", v)} placeholder="e.g. 1.30" />
                     <span style={{ fontSize: "11px", fontWeight: "800", color: "#8A6508", paddingBottom: "14px" }}>OR</span>
                     <CalcField label="BACK ODDS" value={l.back} onChange={(v) => changeLayer(i, "back", v)} placeholder="e.g. 2.26" />
                   </div>
                   <div style={{ display: "flex", gap: "10px" }}>
-                    <CalcField label="INVESTMENT (₹)" value={l.stake} onChange={(v) => changeLayer(i, "stake", v)} placeholder="e.g. 1000" step="1" />
+                    <CalcField label="INVESTMENT (₹)" value={l.stake} onChange={(v) => changeLayer(i, "stake", v)} placeholder="e.g. 1000" kind="amount" />
                     <CalcField label="CASHOUT ODDS" value={l.cashout} onChange={(v) => changeLayer(i, "cashout", v)} placeholder="e.g. 1.30" />
                   </div>
                 </fieldset>
@@ -1435,7 +1480,7 @@ function TradingCalculatorModal({ onClose }) {
 
           {!layered && mode !== "average" && (
             <>
-          <CalcField label="OPPOSITE TEAM LAY ODDS" value={oppositeOdds} onChange={changeOpposite} placeholder="e.g. 1.30" />
+          <CalcField kind="opposite" label="OPPOSITE TEAM LAY ODDS" value={oppositeOdds} onChange={changeOpposite} placeholder="e.g. 1.30" />
           <div style={{ display: "flex", alignItems: "center", gap: "10px", fontSize: "11px", fontWeight: "800", color: "#8A6508" }}>
             <span style={{ flex: 1, height: "1px", background: "rgba(184,134,11,0.25)" }} />
             OR
@@ -1445,15 +1490,15 @@ function TradingCalculatorModal({ onClose }) {
           {needsExit && <CalcField label="CASHOUT ODDS" value={exitOdds} onChange={setExitOdds} placeholder="e.g. 1.30" />}
 
           {needsAmount && (
-            <CalcField label="INVESTMENT (₹)" value={amount} onChange={setAmount} placeholder="e.g. 1000" step="1" />
+            <CalcField label="INVESTMENT (₹)" value={amount} onChange={setAmount} placeholder="e.g. 1000" kind="amount" />
           )}
           {needsTarget && (
-            <CalcField label={mode === "exit" ? "TARGET PROFIT (₹, use − for stop-loss)" : "DESIRED PROFIT (₹)"} value={target} onChange={setTarget} placeholder="e.g. 500" step="1" />
+            <CalcField label={mode === "exit" ? "TARGET PROFIT (₹, use − for stop-loss)" : "DESIRED PROFIT (₹)"} value={target} onChange={setTarget} placeholder="e.g. 500" kind={mode === "exit" ? "target" : "amount"} />
           )}
             </>
           )}
           {mode !== "average" && (
-            <CalcField label="PLATFORM MARGIN % (optional)" value={marginPct} onChange={setMarginPct} placeholder="e.g. 0.55" />
+            <CalcField kind="margin" label="PLATFORM MARGIN % (optional)" value={marginPct} onChange={setMarginPct} placeholder="e.g. 0.55" />
           )}
 
           {!layered && mode !== "average" && (
@@ -1479,8 +1524,9 @@ function TradingCalculatorModal({ onClose }) {
 
           {mode === "average" && (
             <>
-              <CalcField label="TOTAL INVESTMENT (₹)" value={totalStake} onChange={setTotalStake} placeholder="e.g. 1000" step="1" />
-              <CalcField label="TOTAL PROFIT IF TEAM WINS (₹)" value={totalProfit} onChange={setTotalProfit} placeholder="e.g. 1500" step="1" />
+              <CalcField label="TOTAL INVESTMENT (₹)" value={totalStake} onChange={setTotalStake} placeholder="e.g. 1000" kind="amount" />
+              <CalcField label="TOTAL PROFIT IF TEAM WINS (₹)" value={totalProfit} onChange={setTotalProfit} placeholder="e.g. 1500" kind="amount" />
+              {averageError && <p role="alert" style={{ fontSize: "12px", color: "#B23B3B" }}>{averageError}</p>}
               <div aria-live="polite" style={{ padding: "16px", borderRadius: "10px", border: "1px solid rgba(27,23,16,0.06)", background: "rgba(27,23,16,0.03)", textAlign: "center" }}>
                 <p style={{ fontSize: "11px", color: "#8A8270", marginBottom: "4px", fontWeight: "700", letterSpacing: "1px" }}>AVERAGE BACK ODDS</p>
                 <p style={{ fontSize: "26px", fontWeight: "800", color: average ? "#1B1710" : "#A69C87", fontFamily: "DM Mono,monospace" }}>{average ? average.toFixed(2) : "—"}</p>

@@ -48,3 +48,22 @@ export function layeredProfit(entries, marginPct = 0) {
   const profit = gross > 0 ? gross * keepRate(marginPct) : gross;
   return { investment, gross, profit, returnPct: (profit / investment) * 100 };
 }
+
+// Input limits. Odds use the usual exchange range; the opposite team's odds stop
+// at 101 because anything higher means back odds below 1.01.
+export const LIMITS = { minOdds: 1.01, maxOdds: 1000, maxOpposite: 101, maxAmount: 100000000, maxMargin: 99.99 };
+
+// Each check returns an error message, or "" when the box is empty or valid
+const range = (text, min, max, message) => {
+  if (text === "") return "";
+  const n = Number(text);
+  return n >= min && n <= max ? "" : message;
+};
+export const oddsError = (text, name, max = LIMITS.maxOdds) =>
+  range(text, LIMITS.minOdds, max, `${name} must be between ${LIMITS.minOdds} and ${max}`);
+export const amountError = (text, name) =>
+  range(text, 0.01, LIMITS.maxAmount, `${name} must be more than 0 and at most ₹10 crore`);
+export const targetError = (text) =>
+  range(text, -LIMITS.maxAmount, LIMITS.maxAmount, "Target must be within ₹10 crore");
+export const marginError = (text) =>
+  range(text, 0, LIMITS.maxMargin, `Platform margin must be between 0 and ${LIMITS.maxMargin}`);
