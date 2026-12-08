@@ -64,6 +64,6 @@ export const oddsError = (text, name, max = LIMITS.maxOdds) =>
 export const amountError = (text, name) =>
   range(text, 0.01, LIMITS.maxAmount, `${name} must be more than 0 and at most ₹10 crore`);
 export const targetError = (text) =>
-  range(text, -LIMITS.maxAmount, LIMITS.maxAmount, "Target must be within ₹10 crore");
+  range(text, -LIMITS.maxAmount, LIMITS.maxAmount, "Target profit must be within ₹10 crore");
 export const marginError = (text) =>
   range(text, 0, LIMITS.maxMargin, `Platform margin must be between 0 and ${LIMITS.maxMargin}`);

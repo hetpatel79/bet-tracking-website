@@ -1208,7 +1208,7 @@ function LayeredResult({ entries, scenarios, averageOdds }) {
                   {shown.map((sc) => (
                     <td key={sc.title} style={num}>
                       {cell(e.investment * (e.entry / sc.exits[i] - 1))}
-                      <span style={small}>out @ {sc.exits[i].toFixed(2)}</span>
+                      <span style={small}>cashout {sc.exits[i].toFixed(2)}</span>
                     </td>
                   ))}
                 </tr>
@@ -1295,11 +1295,11 @@ function TradingCalculatorModal({ onClose }) {
   const needsTarget = mode !== "profit";
 
   let error =
-    oddsError(oppositeOdds, "Opposite team odds", LIMITS.maxOpposite) ||
+    oddsError(oppositeOdds, "Opposite team lay odds", LIMITS.maxOpposite) ||
     oddsError(entryOdds, "Back odds") ||
     (needsExit ? oddsError(exitOdds, "Cashout odds") : "") ||
     (needsAmount ? amountError(amount, "Investment") : "") ||
-    (mode === "investment" ? amountError(target, "Desired profit") : "") ||
+    (mode === "investment" ? amountError(target, "Target profit") : "") ||
     (mode === "exit" ? targetError(target) : "") ||
     marginError(marginPct);
 
@@ -1324,7 +1324,7 @@ function TradingCalculatorModal({ onClose }) {
     } else if (mode === "investment") {
       trade = investmentForProfit({ ...base, exit, profit: goal });
       if (!trade) {
-        error = "No profit at these odds. The price has not moved your way yet.";
+        error = "No profit at these odds. Cashout odds must be lower than back odds.";
       }
     } else {
       const odds = exitOddsForProfit({ ...base, investment, profit: goal });
@@ -1350,12 +1350,12 @@ function TradingCalculatorModal({ onClose }) {
   const outcome = !trade ? "PROFIT" : flat ? "BREAK-EVEN" : trade.profit > 0 ? "PROFIT" : "LOSS";
 
   const headingLabel = capped
-    ? `MAX PROFIT AT ODDS ${neededOdds.toFixed(2)}`
+    ? `MAXIMUM PROFIT AT CASHOUT ODDS ${neededOdds.toFixed(2)}`
     : mode === "profit"
       ? `GUARANTEED ${outcome}`
       : mode === "investment"
-        ? "REQUIRED INVESTMENT"
-        : "LAY AT THESE ODDS OR LOWER";
+        ? "INVESTMENT NEEDED"
+        : "CASHOUT ODDS NEEDED (OR LOWER)";
   const headingValue = !trade ? "—" : mode === "profit" || capped ? signed(trade.profit, fmt2) : mode === "investment" ? fmt2(trade.investment) : neededOdds.toFixed(2);
 
   // Only the answer and its return; the exit-odds mode also needs the money amount
@@ -1378,14 +1378,14 @@ function TradingCalculatorModal({ onClose }) {
       .slice(0, count)
       .map((l, i) => {
         const found =
-          oddsError(l.opp, "opposite team odds", LIMITS.maxOpposite) ||
+          oddsError(l.opp, "opposite lay odds", LIMITS.maxOpposite) ||
           oddsError(l.back, "back odds") ||
           amountError(l.stake, "investment") ||
           oddsError(l.cashout, "cashout odds");
         return found && `Entry ${i + 1}: ${found}`;
       })
       .find(Boolean) ||
-    rates.slice(0, count - 1).map((v, i) => oddsError(v, `S${i + 1}`)).find(Boolean) ||
+    rates.slice(0, count - 1).map((v, i) => oddsError(v, count === 2 ? "Cashout both at" : `Cashout all at ${i + 1}`)).find(Boolean) ||
     marginError(marginPct);
 
   // Ways of cashing out, compared side by side: each entry at its own odds,
@@ -1398,9 +1398,9 @@ function TradingCalculatorModal({ onClose }) {
   });
   const common = rates.slice(0, count - 1).map((value, i) => {
     const rate = parseFloat(value);
-    return scenario(`ALL AT S${i + 1}`, `all at S${i + 1}`, parsed.map(() => rate));
+    return scenario(count === 2 ? "BOTH AT ONCE" : `ALL AT ONCE ${i + 1}`, count === 2 ? "both at once" : `all at once ${i + 1}`, parsed.map(() => rate));
   });
-  const scenarios = [scenario("LAYERED", "separate cashouts", parsed.map((e) => e.exit)), ...common];
+  const scenarios = [scenario("SEPARATE", "separate cashouts", parsed.map((e) => e.exit)), ...common];
 
   const averageOfLayers = parsed.every(hasBet)
     ? parsed.reduce((sum, e) => sum + e.entry * e.investment, 0) / parsed.reduce((sum, e) => sum + e.investment, 0)
@@ -1409,7 +1409,7 @@ function TradingCalculatorModal({ onClose }) {
   // Know your average odds: from total investment and total profit
   const stakeSum = parseFloat(totalStake);
   const winSum = parseFloat(totalProfit);
-  let averageError = amountError(totalStake, "Total investment") || amountError(totalProfit, "Total profit");
+  let averageError = amountError(totalStake, "Total investment") || amountError(totalProfit, "Total profit if team wins");
   let average = !averageError && stakeSum > 0 && winSum > 0 ? averageBackOdds(stakeSum, winSum) : null;
   if (average !== null && !(average >= LIMITS.minOdds && average <= LIMITS.maxOdds)) {
     averageError = `These amounts give odds outside ${LIMITS.minOdds} to ${LIMITS.maxOdds}. Check them.`;
@@ -1446,8 +1446,8 @@ function TradingCalculatorModal({ onClose }) {
         </p>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-          <CalcToggle value={mode} onChange={setMode} options={[{ key: "profit", label: "Find profit" }, { key: "investment", label: "Find investment" }, { key: "exit", label: "Find exit odds" }]} />
-          <CalcToggle value={mode} onChange={setMode} options={[{ key: "average", label: "Know your average odds" }]} />
+          <CalcToggle value={mode} onChange={setMode} options={[{ key: "profit", label: "Find profit" }, { key: "investment", label: "Find investment" }, { key: "exit", label: "Find cashout odds" }]} />
+          <CalcToggle value={mode} onChange={setMode} options={[{ key: "average", label: "Find average odds" }]} />
 
 
           {mode === "profit" && (
@@ -1460,7 +1460,7 @@ function TradingCalculatorModal({ onClose }) {
                 <fieldset key={i} style={{ border: "1px solid rgba(184,134,11,0.25)", borderRadius: "10px", padding: "10px", display: "flex", flexDirection: "column", gap: "10px", minWidth: 0 }}>
                   <legend style={{ padding: "0 6px", fontSize: "11px", fontWeight: "800", color: "#8A6508" }}>ENTRY {i + 1}</legend>
                   <div style={{ display: "flex", alignItems: "flex-end", gap: "8px" }}>
-                    <CalcField kind="opposite" label="OPP. LAY ODDS" value={l.opp} onChange={(v) => changeLayer(i, "opp", v)} placeholder="e.g. 1.30" />
+                    <CalcField kind="opposite" label="OPPOSITE LAY ODDS" value={l.opp} onChange={(v) => changeLayer(i, "opp", v)} placeholder="e.g. 1.30" />
                     <span style={{ fontSize: "11px", fontWeight: "800", color: "#8A6508", paddingBottom: "14px" }}>OR</span>
                     <CalcField label="BACK ODDS" value={l.back} onChange={(v) => changeLayer(i, "back", v)} placeholder="e.g. 2.26" />
                   </div>
@@ -1472,7 +1472,7 @@ function TradingCalculatorModal({ onClose }) {
               ))}
               <div style={{ display: "flex", gap: "10px" }}>
                 {common.map((c, i) => (
-                  <CalcField key={c.title} label={`S${i + 1} · ALL ${count} (optional)`} value={rates[i]} onChange={(v) => setRates(rates.map((r, j) => (j === i ? v : r)))} placeholder="Same cashout" />
+                  <CalcField key={c.title} label={count === 2 ? "CASHOUT BOTH AT (optional)" : `CASHOUT ALL AT · ${i + 1} (optional)`} value={rates[i]} onChange={(v) => setRates(rates.map((r, j) => (j === i ? v : r)))} placeholder="e.g. 1.30" />
                 ))}
               </div>
             </>
@@ -1493,7 +1493,7 @@ function TradingCalculatorModal({ onClose }) {
             <CalcField label="INVESTMENT (₹)" value={amount} onChange={setAmount} placeholder="e.g. 1000" kind="amount" />
           )}
           {needsTarget && (
-            <CalcField label={mode === "exit" ? "TARGET PROFIT (₹, use − for stop-loss)" : "DESIRED PROFIT (₹)"} value={target} onChange={setTarget} placeholder="e.g. 500" kind={mode === "exit" ? "target" : "amount"} />
+            <CalcField label={mode === "exit" ? "TARGET PROFIT (₹, minus for loss)" : "TARGET PROFIT (₹)"} value={target} onChange={setTarget} placeholder="e.g. 500" kind={mode === "exit" ? "target" : "amount"} />
           )}
             </>
           )}
