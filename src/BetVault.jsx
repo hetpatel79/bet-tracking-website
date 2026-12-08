@@ -26,7 +26,7 @@ import {
   LogIn,
   UserPlus,
 } from "lucide-react";
-import { tradeFromInvestment, investmentForProfit, exitOddsForProfit, safeExitOdds, backOddsFromOpposite, averageBackOdds } from "./tradingMath.js";
+import { tradeFromInvestment, investmentForProfit, exitOddsForProfit, safeExitOdds, backOddsFromOpposite, averageBackOdds, layeredProfit } from "./tradingMath.js";
 
 const SPORT_ICONS = {
   Cricket: "🏏",
@@ -1132,12 +1132,25 @@ function CalcField({ label, value, onChange, placeholder, step = "0.01" }) {
   );
 }
 
+// Back odds and the opposite team's lay odds fill in each other
+const otherOdds = (value) => {
+  const odds = parseFloat(value);
+  return odds > 1 ? backOddsFromOpposite(odds).toFixed(2) : "";
+};
+
+const EMPTY_LAYER = { opp: "", back: "", stake: "", cashout: "" };
+
+const money = (n) => (n > 0.005 ? "#1F7A4D" : n < -0.005 ? "#9B2C2C" : "#1B1710");
+
 function TradingCalculatorModal({ onClose }) {
   const [mode, setMode] = useState("profit"); // "profit" | "investment" | "exit"
   const [oppositeOdds, setOppositeOdds] = useState("");
   const [showAverage, setShowAverage] = useState(false);
   const [totalStake, setTotalStake] = useState("");
   const [totalProfit, setTotalProfit] = useState("");
+  const [entryCount, setEntryCount] = useState("1"); // profit tab: "1" | "2" | "3"
+  const [layers, setLayers] = useState([EMPTY_LAYER, EMPTY_LAYER, EMPTY_LAYER]);
+  const [rates, setRates] = useState(["", ""]); // optional common cashout rates S1, S2
   const [entryOdds, setEntryOdds] = useState("");
   const [exitOdds, setExitOdds] = useState("");
   const [amount, setAmount] = useState("");
@@ -1145,37 +1158,19 @@ function TradingCalculatorModal({ onClose }) {
   const [marginPct, setMarginPct] = useState("");
 
 
-  // Back odds and the opposite team's lay odds fill in each other
-  const otherOdds = (value) => {
-    const odds = parseFloat(value);
-    return odds > 1 ? backOddsFromOpposite(odds).toFixed(2) : "";
-  };
-  const clearAverage = () => {
-    setTotalStake("");
-    setTotalProfit("");
-  };
   const changeOpposite = (value) => {
-    clearAverage();
     setOppositeOdds(value);
     setEntryOdds(otherOdds(value));
   };
   const changeEntry = (value) => {
-    clearAverage();
     setEntryOdds(value);
     setOppositeOdds(otherOdds(value));
   };
-
-  // Several entries: total stake and total profit give the average back odds
-  const changeAverage = (stake, profit) => {
-    setTotalStake(stake);
-    setTotalProfit(profit);
-    setAmount(stake);
-    const total = parseFloat(stake);
-    const win = parseFloat(profit);
-    const odds = total > 0 && win > 0 ? averageBackOdds(total, win) : null;
-    const text = odds === null ? "" : String(Number(odds.toFixed(4)));
-    setEntryOdds(text);
-    setOppositeOdds(otherOdds(text));
+  const changeLayer = (index, field, value) => {
+    const patch = { [field]: value };
+    if (field === "opp") patch.back = otherOdds(value);
+    if (field === "back") patch.opp = otherOdds(value);
+    setLayers(layers.map((l, i) => (i === index ? { ...l, ...patch } : l)));
   };
 
   const entry = parseFloat(entryOdds);
@@ -1252,8 +1247,50 @@ function TradingCalculatorModal({ onClose }) {
     ? ""
     : `${mode === "exit" && !capped ? `${signed(trade.profit, fmt2)} · ` : ""}${signed(trade.returnPct, pct)} return`;
 
+  // Layered entries (profit tab with 2 or 3 entries)
+  const layered = mode === "profit" && entryCount !== "1";
+  const count = Number(entryCount);
+  const parsed = layers.slice(0, count).map((l) => ({
+    entry: parseFloat(l.back),
+    investment: parseFloat(l.stake),
+    exit: parseFloat(l.cashout),
+  }));
+  const hasBet = (e) => e.entry > 1 && e.investment > 0;
+
+  let layerError = "";
+  if (layers.slice(0, count).some((l) => [l.opp, l.back, l.cashout].some((v) => v !== "" && !(parseFloat(v) > 1))) || rates.slice(0, count - 1).some((v) => v !== "" && !(parseFloat(v) > 1))) layerError = "Odds must be greater than 1";
+  else if (!(margin >= 0 && margin < 100)) layerError = "Platform margin must be from 0 to less than 100";
+  else if (layers.slice(0, count).some((l) => l.stake !== "" && !(parseFloat(l.stake) > 0))) layerError = "Enter an amount greater than 0";
+
+  const separate = !layerError && parsed.every((e) => hasBet(e) && e.exit > 1) ? layeredProfit(parsed, margin) : null;
+
+  // S1 closes entries 1+2; with three entries, S2 closes all three
+  const common = rates.slice(0, count - 1).map((value, i) => {
+    const rate = parseFloat(value);
+    const group = parsed.slice(0, i + 2);
+    const label = group.length === count ? `all ${count}` : "1 + 2";
+    const result = !layerError && rate > 1 && group.every(hasBet) ? layeredProfit(group.map((e) => ({ ...e, exit: rate })), margin) : null;
+    return { name: `S${i + 1}`, label, rate, result };
+  });
+
+  const averageOfLayers = parsed.every(hasBet)
+    ? parsed.reduce((sum, e) => sum + e.entry * e.investment, 0) / parsed.reduce((sum, e) => sum + e.investment, 0)
+    : null;
+
+  // Know your average odds: from total investment and total profit
+  const stakeSum = parseFloat(totalStake);
+  const winSum = parseFloat(totalProfit);
+  const average = stakeSum > 0 && winSum > 0 ? averageBackOdds(stakeSum, winSum) : null;
+  const applyAverage = () => {
+    changeEntry(String(Number(average.toFixed(4))));
+    setAmount(totalStake);
+  };
+
   const reset = () => {
-    clearAverage();
+    setLayers([EMPTY_LAYER, EMPTY_LAYER, EMPTY_LAYER]);
+    setRates(["", ""]);
+    setTotalStake("");
+    setTotalProfit("");
     setOppositeOdds("");
     setEntryOdds("");
     setExitOdds("");
@@ -1282,23 +1319,36 @@ function TradingCalculatorModal({ onClose }) {
           <CalcToggle value={mode} onChange={setMode} options={[{ key: "profit", label: "Find profit" }, { key: "investment", label: "Find investment" }, { key: "exit", label: "Find exit odds" }]} />
 
 
-          {needsAmount && (
-            <button
-              type="button"
-              aria-expanded={showAverage}
-              onClick={() => setShowAverage(!showAverage)}
-              style={{ alignSelf: "flex-start", background: "none", border: "none", padding: 0, cursor: "pointer", color: "#8A6508", fontSize: "12px", fontWeight: "700", fontFamily: "inherit" }}
-            >
-              {showAverage ? "− Hide average odds" : "+ Multiple entries? Find average odds"}
-            </button>
-          )}
-          {needsAmount && showAverage && (
-            <div style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "12px", borderRadius: "10px", border: "1px dashed rgba(184,134,11,0.35)" }}>
-              <CalcField label="TOTAL INVESTMENT (₹)" value={totalStake} onChange={(v) => changeAverage(v, totalProfit)} placeholder="e.g. 1000" step="1" />
-              <CalcField label="TOTAL PROFIT IF TEAM WINS (₹)" value={totalProfit} onChange={(v) => changeAverage(totalStake, v)} placeholder="e.g. 1500" step="1" />
-            </div>
+          {mode === "profit" && (
+            <CalcToggle value={entryCount} onChange={setEntryCount} options={[{ key: "1", label: "1 entry" }, { key: "2", label: "2 entries" }, { key: "3", label: "3 entries" }]} />
           )}
 
+          {layered && (
+            <>
+              {layers.slice(0, count).map((l, i) => (
+                <fieldset key={i} style={{ border: "1px solid rgba(184,134,11,0.25)", borderRadius: "10px", padding: "10px", display: "flex", flexDirection: "column", gap: "10px", minWidth: 0 }}>
+                  <legend style={{ padding: "0 6px", fontSize: "11px", fontWeight: "800", color: "#8A6508" }}>ENTRY {i + 1}</legend>
+                  <div style={{ display: "flex", alignItems: "flex-end", gap: "8px" }}>
+                    <CalcField label="OPP. LAY ODDS" value={l.opp} onChange={(v) => changeLayer(i, "opp", v)} placeholder="e.g. 1.30" />
+                    <span style={{ fontSize: "11px", fontWeight: "800", color: "#8A6508", paddingBottom: "14px" }}>OR</span>
+                    <CalcField label="BACK ODDS" value={l.back} onChange={(v) => changeLayer(i, "back", v)} placeholder="e.g. 2.26" />
+                  </div>
+                  <div style={{ display: "flex", gap: "10px" }}>
+                    <CalcField label="INVESTMENT (₹)" value={l.stake} onChange={(v) => changeLayer(i, "stake", v)} placeholder="e.g. 1000" step="1" />
+                    <CalcField label="CASHOUT ODDS" value={l.cashout} onChange={(v) => changeLayer(i, "cashout", v)} placeholder="e.g. 1.30" />
+                  </div>
+                </fieldset>
+              ))}
+              <div style={{ display: "flex", gap: "10px" }}>
+                {common.map((c, i) => (
+                  <CalcField key={c.name} label={`${c.name} · ${c.label.toUpperCase()} (optional)`} value={rates[i]} onChange={(v) => setRates(rates.map((r, j) => (j === i ? v : r)))} placeholder="Same cashout" />
+                ))}
+              </div>
+            </>
+          )}
+
+          {!layered && (
+            <>
           <CalcField label="OPPOSITE TEAM LAY ODDS" value={oppositeOdds} onChange={changeOpposite} placeholder="e.g. 1.30" />
           <div style={{ display: "flex", alignItems: "center", gap: "10px", fontSize: "11px", fontWeight: "800", color: "#8A6508" }}>
             <span style={{ flex: 1, height: "1px", background: "rgba(184,134,11,0.25)" }} />
@@ -1314,17 +1364,70 @@ function TradingCalculatorModal({ onClose }) {
           {needsTarget && (
             <CalcField label={mode === "exit" ? "TARGET PROFIT (₹, use − for stop-loss)" : "DESIRED PROFIT (₹)"} value={target} onChange={setTarget} placeholder="e.g. 500" step="1" />
           )}
+            </>
+          )}
           <CalcField label="PLATFORM MARGIN % (optional)" value={marginPct} onChange={setMarginPct} placeholder="e.g. 0.55" />
 
-          {error && <p role="alert" style={{ fontSize: "12px", color: "#B23B3B" }}>{error}</p>}
+          {!layered && (
+            <>
+            {error && <p role="alert" style={{ fontSize: "12px", color: "#B23B3B" }}>{error}</p>}
 
-          <div aria-live="polite" style={{ padding: "16px", borderRadius: "10px", border: "1px solid rgba(27,23,16,0.06)", background: "rgba(27,23,16,0.03)" }}>
-            <p style={{ fontSize: "11px", color: "#8A8270", marginBottom: "4px", fontWeight: "700", letterSpacing: "1px", textAlign: "center" }}>{headingLabel}</p>
-            <p style={{ fontSize: "26px", fontWeight: "800", color: !trade ? "#A69C87" : mode === "profit" || capped ? tone : "#1B1710", fontFamily: "DM Mono,monospace", textAlign: "center", overflowWrap: "anywhere" }}>{headingValue}</p>
-            {summary && (
-              <p style={{ marginTop: "4px", fontSize: "13px", fontWeight: "700", color: tone, textAlign: "center" }}>{summary}</p>
-            )}
-          </div>
+            <div aria-live="polite" style={{ padding: "16px", borderRadius: "10px", border: "1px solid rgba(27,23,16,0.06)", background: "rgba(27,23,16,0.03)" }}>
+              <p style={{ fontSize: "11px", color: "#8A8270", marginBottom: "4px", fontWeight: "700", letterSpacing: "1px", textAlign: "center" }}>{headingLabel}</p>
+              <p style={{ fontSize: "26px", fontWeight: "800", color: !trade ? "#A69C87" : mode === "profit" || capped ? tone : "#1B1710", fontFamily: "DM Mono,monospace", textAlign: "center", overflowWrap: "anywhere" }}>{headingValue}</p>
+              {summary && (
+                <p style={{ marginTop: "4px", fontSize: "13px", fontWeight: "700", color: tone, textAlign: "center" }}>{summary}</p>
+              )}
+            </div>
+            </>
+          )}
+
+          {layered && (
+            <>
+              {layerError && <p role="alert" style={{ fontSize: "12px", color: "#B23B3B" }}>{layerError}</p>}
+              <div aria-live="polite" style={{ padding: "16px", borderRadius: "10px", border: "1px solid rgba(27,23,16,0.06)", background: "rgba(27,23,16,0.03)", textAlign: "center" }}>
+                <p style={{ fontSize: "11px", color: "#8A8270", marginBottom: "4px", fontWeight: "700", letterSpacing: "1px" }}>TOTAL AT EACH ENTRY'S CASHOUT</p>
+                <p style={{ fontSize: "26px", fontWeight: "800", color: separate ? money(separate.profit) : "#A69C87", fontFamily: "DM Mono,monospace", overflowWrap: "anywhere" }}>{separate ? signed(separate.profit, fmt2) : "—"}</p>
+                {separate && <p style={{ fontSize: "13px", fontWeight: "700", color: money(separate.profit) }}>{signed(separate.returnPct, pct)} return</p>}
+                {common.filter((c) => c.result).map((c) => (
+                  <p key={c.name} style={{ marginTop: "8px", fontSize: "13px", color: "#6B6252" }}>
+                    {c.name} at {c.rate.toFixed(2)} ({c.label}):{" "}
+                    <strong style={{ color: money(c.result.profit) }}>{signed(c.result.profit, fmt2)} · {signed(c.result.returnPct, pct)}</strong>
+                  </p>
+                ))}
+                {averageOfLayers && <p style={{ marginTop: "8px", fontSize: "12px", color: "#8A8270" }}>Average back odds: {averageOfLayers.toFixed(2)}</p>}
+              </div>
+            </>
+          )}
+
+          {needsAmount && (
+            <div style={{ borderTop: "1px solid rgba(27,23,16,0.08)", paddingTop: "12px", display: "flex", flexDirection: "column", gap: "10px" }}>
+              <button
+                type="button"
+                aria-expanded={showAverage}
+                onClick={() => setShowAverage(!showAverage)}
+                style={{ alignSelf: "flex-start", background: "none", border: "none", padding: 0, cursor: "pointer", color: "#8A6508", fontSize: "12px", fontWeight: "700", fontFamily: "inherit" }}
+              >
+                {showAverage ? "− Know your average odds" : "+ Know your average odds"}
+              </button>
+              {showAverage && (
+                <>
+                  <CalcField label="TOTAL INVESTMENT (₹)" value={totalStake} onChange={setTotalStake} placeholder="e.g. 1000" step="1" />
+                  <CalcField label="TOTAL PROFIT IF TEAM WINS (₹)" value={totalProfit} onChange={setTotalProfit} placeholder="e.g. 1500" step="1" />
+                  {average && (
+                    <p style={{ fontSize: "13px", color: "#6B6252", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px" }}>
+                      <span>Average back odds: <strong style={{ color: "#1B1710" }}>{average.toFixed(2)}</strong></span>
+                      {!layered && (
+                        <button type="button" onClick={applyAverage} style={{ border: "1px solid rgba(184,134,11,0.4)", background: "rgba(184,134,11,0.1)", color: "#8A6508", borderRadius: "8px", padding: "6px 10px", cursor: "pointer", fontSize: "12px", fontWeight: "700", fontFamily: "inherit" }}>
+                          Use as back odds
+                        </button>
+                      )}
+                    </p>
+                  )}
+                </>
+              )}
+            </div>
+          )}
 
           <button onClick={reset} className="nav-btn" style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", padding: "9px", borderRadius: "8px", border: "1px solid rgba(27,23,16,0.07)", background: "rgba(27,23,16,0.03)", color: "#6B6252", cursor: "pointer", fontSize: "12px", fontWeight: "600", fontFamily: "inherit" }}>
             <RotateCcw size={12} />

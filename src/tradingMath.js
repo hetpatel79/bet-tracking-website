@@ -39,3 +39,12 @@ export const backOddsFromOpposite = (layOdds) => 1 / (1 - 1 / layOdds);
 // Average back odds across several entries, from the total stake and the total
 // profit shown if the team wins
 export const averageBackOdds = (investment, profit) => 1 + profit / investment;
+
+// Several back entries, each closed at its own `exit` odds. The platform margin
+// is charged once, on the combined profit.
+export function layeredProfit(entries, marginPct = 0) {
+  const investment = entries.reduce((sum, e) => sum + e.investment, 0);
+  const gross = entries.reduce((sum, e) => sum + e.investment * (e.entry / e.exit - 1), 0);
+  const profit = gross > 0 ? gross * keepRate(marginPct) : gross;
+  return { investment, profit, returnPct: (profit / investment) * 100 };
+}
