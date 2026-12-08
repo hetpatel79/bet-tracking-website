@@ -1092,7 +1092,8 @@ const signed = (n, format) => {
   return `${v > 0 ? "+" : ""}${format(v)}`;
 };
 
-const pct = (n) => `${n.toFixed(2)}%`;
+// Whole percent: up only when the part after the point is more than .5
+const pct = (n) => `${Math.sign(n) * Math.ceil(Math.abs(n) - 0.5 - 1e-9)}%`;
 
 function CalcToggle({ options, value, onChange }) {
   return (
@@ -1549,7 +1550,7 @@ function TradingCalculatorModal({ onClose }) {
 
           {mode !== "average" && (
             <p style={{ fontSize: "11px", lineHeight: 1.5, color: "#6B6252" }}>
-              Note: amounts are rounded to whole rupees (profit down, investment needed up){layered ? ", so rows may not add up exactly" : ""}. Your platform's final figure may differ slightly.
+              Note: amounts are rounded to whole rupees (profit down, investment needed up) and return to a whole %{layered ? ", so rows may not add up exactly" : ""}. Your platform's final figure may differ slightly.
             </p>
           )}
 
