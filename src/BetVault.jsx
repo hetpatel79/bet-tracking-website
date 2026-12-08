@@ -23,10 +23,11 @@ import {
   UserCircle2,
   Flame,
   Calculator,
+  Info,
   LogIn,
   UserPlus,
 } from "lucide-react";
-import { tradeFromInvestment, investmentForProfit, exitOddsForProfit, safeExitOdds, backOddsFromOpposite, averageBackOdds, layeredProfit, LIMITS, oddsError, amountError, targetError, marginError, cashoutError, compareLayered } from "./tradingMath.js";
+import { tradeFromInvestment, investmentForProfit, exitOddsForProfit, safeExitOdds, backOddsFromOpposite, averageBackOdds, layeredProfit, LIMITS, oddsError, amountError, targetError, marginError, cashoutError, layeredLevels } from "./tradingMath.js";
 
 const SPORT_ICONS = {
   Cricket: "🏏",
@@ -1178,146 +1179,45 @@ const exactBackOdds = (back, opp, fromOpp) =>
 
 const money = (n) => (n > 0.005 ? "#1F7A4D" : n < -0.005 ? "#9B2C2C" : "#1B1710");
 
-// Side-by-side result of a layered trade. Each scenario is one way of cashing out:
-// `exits` holds the cashout odds per entry, `total` is null until all are known.
-function LayeredResult({ entries, scenarios, averageOdds }) {
-  const shown = scenarios.filter((sc) => sc.total);
-  const main = shown[0];
-  const withMargin = shown.some((sc) => sc.total.gross - sc.total.profit > 0.005);
-  const num = { padding: "7px 0 7px 5px", textAlign: "right", fontFamily: "DM Mono,monospace", whiteSpace: "nowrap", verticalAlign: "top" };
-  const name = { padding: "7px 0", textAlign: "left", color: "#1B1710", fontWeight: "700", verticalAlign: "top" };
-  const small = { display: "block", fontSize: "clamp(8.5px, 2.5vw, 10px)", fontWeight: "500", color: "#8A8270" };
-  const line = "1px solid rgba(27,23,16,0.08)";
-  const cell = (value) => (value === null ? <span style={{ color: "#A69C87" }}>—</span> : <span style={{ color: money(value) }}>{signedMoney(value)}</span>);
+// Result of a layered trade if the team loses, one line per odds level, with an
+// optional note comparing against cashing out everything at once.
+function LayeredResult({ rows, note }) {
+  const pill = (value, text) => (
+    <span style={{ padding: "8px 4px", borderRadius: "8px", textAlign: "center", fontSize: "clamp(12px, 3.6vw, 14px)", fontWeight: "800", whiteSpace: "nowrap", background: value < 0 ? "rgba(200,30,30,0.10)" : "rgba(31,122,77,0.12)", color: value < 0 ? "#B01212" : "#17603A" }}>{text}</span>
+  );
 
   return (
-    <div aria-live="polite" style={{ padding: "16px clamp(6px, 2vw, 12px)", borderRadius: "10px", border: "1px solid rgba(27,23,16,0.06)", background: "rgba(27,23,16,0.03)" }}>
-      <div style={{ textAlign: "center" }}>
-        <p style={{ fontSize: "11px", color: "#8A8270", marginBottom: "4px", fontWeight: "700", letterSpacing: "1px" }}>LAYERED STRATEGY PROFIT</p>
-        <p style={{ fontSize: "26px", fontWeight: "800", color: main ? money(main.total.profit) : "#A69C87", fontFamily: "DM Mono,monospace", overflowWrap: "anywhere" }}>{main ? signedMoney(main.total.profit) : "—"}</p>
-        {main && <p style={{ fontSize: "12px", fontWeight: "700", color: money(main.total.profit) }}>{signed(main.total.returnPct, pct)} return · {main.caption}</p>}
-      </div>
+    <div aria-live="polite" style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+      <h3 style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", fontSize: "20px", fontWeight: "800", color: "#0B1530" }}>
+        <Target size={20} color="#17603A" aria-hidden="true" />
+        Result
+      </h3>
+      <p style={{ fontSize: "11px", color: "#8A8270", textAlign: "center", marginTop: "-6px" }}>If your team loses</p>
 
-      {shown.length > 0 && (
-        <div style={{ overflowX: "auto", marginTop: "12px" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "clamp(9.5px, 2.75vw, 11.5px)" }}>
-            <thead>
-              <tr style={{ borderBottom: line, color: "#8A8270", fontSize: "clamp(8.5px, 2.5vw, 10px)" }}>
-                <th scope="col" style={{ ...name, color: "#8A8270" }}>ENTRY</th>
-                {shown.map((sc) => (
-                  <th scope="col" key={sc.title} style={{ ...num, fontFamily: "inherit" }}>{sc.title}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {entries.map((e, i) => (
-                <tr key={i} style={{ borderBottom: line }}>
-                  <th scope="row" style={name}>
-                    Entry {i + 1}
-                    <span style={small}>{rupees(e.investment)} @ {e.entry.toFixed(2)}</span>
-                  </th>
-                  {shown.map((sc) => (
-                    <td key={sc.title} style={num}>
-                      {cell(e.investment * (e.entry / sc.exits[i] - 1))}
-                      <span style={small}>cashout {sc.exits[i].toFixed(2)}</span>
-                    </td>
-                  ))}
-                </tr>
-              ))}
-              {withMargin && (
-                <tr style={{ borderBottom: line }}>
-                  <th scope="row" style={{ ...name, fontWeight: "500", color: "#6B6252" }}>Platform margin</th>
-                  {shown.map((sc) => (
-                    <td key={sc.title} style={num}>{cell(sc.total.profit - sc.total.gross)}</td>
-                  ))}
-                </tr>
-              )}
-              <tr style={{ borderBottom: line, fontWeight: "800" }}>
-                <th scope="row" style={name}>
-                  Net profit
-                  <span style={small}>on {rupees(main.total.investment)}</span>
-                </th>
-                {shown.map((sc) => (
-                  <td key={sc.title} style={num}>{cell(sc.total.profit)}</td>
-                ))}
-              </tr>
-              <tr style={{ borderBottom: line }}>
-                <th scope="row" style={name}>
-                  Odds captured
-                  <span style={small}>(profit + inv.) ÷ inv.</span>
-                </th>
-                {shown.map((sc) => (
-                  <td key={sc.title} style={{ ...num, color: "#1B1710", fontWeight: "800" }}>{((sc.total.profit + sc.total.investment) / sc.total.investment).toFixed(2)}</td>
-                ))}
-              </tr>
-              <tr>
-                <th scope="row" style={name}>Return</th>
-                {shown.map((sc) => (
-                  <td key={sc.title} style={{ ...num, color: money(sc.total.profit), fontWeight: "700" }}>{signed(sc.total.returnPct, pct)}</td>
-                ))}
-              </tr>
-            </tbody>
-          </table>
-        </div>
+      <ul style={{ listStyle: "none", border: "1px solid rgba(27,23,16,0.08)", borderRadius: "14px", background: "#FFFFFF", padding: "2px 10px", boxShadow: "0 6px 18px rgba(27,23,16,0.05)" }}>
+        {rows.map((r, i) => (
+          <li key={String(r.level)} style={{ display: "grid", gridTemplateColumns: "3px minmax(0,1fr) minmax(56px,auto) minmax(80px,auto)", alignItems: "center", gap: "8px", padding: "12px 0", borderTop: i ? "1px solid rgba(27,23,16,0.08)" : "none" }}>
+            <span aria-hidden="true" style={{ alignSelf: "stretch", borderRadius: "3px", background: r.profit < 0 ? "#E01010" : "#17803D" }} />
+            <span style={{ fontSize: "clamp(12px, 3.6vw, 14px)", fontWeight: "700", color: "#0B0F1A" }}>
+              {r.level === null ? "No Level Reached" : r.level === "all" ? "All Cashed Out" : `Reach ${r.level.toFixed(2)}`}
+            </span>
+            {pill(r.profit, signed(r.returnPct, pct))}
+            {pill(r.profit, signedMoney(r.profit))}
+          </li>
+        ))}
+      </ul>
+
+      {note && (
+        <p style={{ display: "flex", alignItems: "center", gap: "10px", padding: "12px", borderRadius: "14px", border: "1px solid rgba(214,140,40,0.35)", background: "#FFF6E9", fontSize: "13px", lineHeight: 1.5, color: "#0B0F1A" }}>
+          <Info size={20} color="#A86B00" aria-hidden="true" style={{ flexShrink: 0 }} />
+          <span>
+            <strong style={{ color: "#A86B00" }}>Note: </strong>
+            {note.reached ? <>If <strong>{note.rate}</strong> was reached, then the layered profit will be </> : <>Compared with cashing out all at <strong>{note.rate}</strong>, the layered profit is </>}
+            <strong>{note.difference}</strong>.
+          </span>
+        </p>
       )}
-      {averageOdds && <p style={{ marginTop: "10px", fontSize: "12px", color: "#8A8270", textAlign: "center" }}>Average back odds: {averageOdds.toFixed(2)}</p>}
     </div>
-  );
-}
-
-// Layered against cashing out everything at once, as % of the total investment.
-// Bars show the result if the team loses; the small line under them, if it wins.
-function LayeredChart({ rows, rate }) {
-  const values = rows.flatMap((r) => [r.layered.lose, r.atOnce.lose]);
-  const min = Math.min(0, ...values);
-  const span = Math.max(0, ...values) - min || 1;
-  const zero = (-min / span) * 100;
-  const atOnce = `All at ${rate.toFixed(2)}`;
-  const gold = "#B8860B";
-  const grey = "#C9C0AC";
-  const whole = (n) => parseInt(pct(n), 10);
-  const last = rows[rows.length - 1];
-  const gap = whole(last.layered.lose) - whole(last.atOnce.lose);
-
-  const bar = (name, value, color) => (
-    <div style={{ display: "grid", gridTemplateColumns: "1fr 48px", alignItems: "center", gap: "10px", height: "15px" }}>
-      <span aria-hidden="true" style={{ position: "relative", height: "5px" }}>
-        <span style={{ position: "absolute", top: 0, bottom: 0, borderRadius: "5px", background: color, left: `${value < 0 ? zero - (-value / span) * 100 : zero}%`, width: `${(Math.abs(value) / span) * 100}%` }} />
-        <span style={{ position: "absolute", top: "-5px", bottom: "-5px", left: `${zero}%`, width: "1px", background: "rgba(27,23,16,0.18)" }} />
-      </span>
-      <span aria-label={`${name}: ${signed(value, pct)}`} style={{ fontSize: "11px", fontWeight: "700", textAlign: "right", fontFamily: "DM Mono,monospace", color: money(value) }}>{signed(value, pct)}</span>
-    </div>
-  );
-  const key = (color, text) => (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
-      <span style={{ width: "7px", height: "7px", borderRadius: "50%", background: color }} />
-      {text}
-    </span>
-  );
-
-  return (
-    <figure style={{ padding: "4px 2px" }}>
-      <figcaption style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "6px", fontSize: "11px", color: "#6B6252" }}>
-        <strong style={{ color: "#1B1710" }}>If your team loses</strong>
-        <span style={{ display: "inline-flex", gap: "12px" }}>{key(gold, "Layered")}{key(grey, atOnce)}</span>
-      </figcaption>
-      {rows.map((r) => (
-        <div key={String(r.level)} style={{ display: "grid", gridTemplateColumns: "54px 1fr", gap: "10px", padding: "10px 0", borderBottom: "1px solid rgba(27,23,16,0.07)" }}>
-          <span style={{ fontSize: "11px", color: "#8A8270" }}>{r.level === null ? "No level" : <>Reach<br /><strong style={{ color: "#1B1710", fontSize: "13px" }}>{r.level.toFixed(2)}</strong></>}</span>
-          <div style={{ minWidth: 0 }}>
-            {bar("Layered", r.layered.lose, gold)}
-            {bar(atOnce, r.atOnce.lose, grey)}
-            <p style={{ fontSize: "10px", color: "#A69C87", marginTop: "3px" }}>
-              If it wins: {signed(r.layered.win, pct)} vs {signed(r.atOnce.win, pct)}
-            </p>
-          </div>
-        </div>
-      ))}
-      <p style={{ marginTop: "10px", fontSize: "12px", color: "#3A3323", textAlign: "center" }}>
-        At {last.level.toFixed(2)}, layered returns{" "}
-        <strong>{gap === 0 ? "the same" : `${Math.abs(gap)}% ${gap < 0 ? "less" : "more"}`}</strong>
-      </p>
-    </figure>
   );
 }
 
@@ -1330,7 +1230,6 @@ function TradingCalculatorModal({ onClose }) {
   const [entryCount, setEntryCount] = useState("1"); // profit tab: "1" | "2" | "3"
   const [layers, setLayers] = useState([EMPTY_LAYER, EMPTY_LAYER, EMPTY_LAYER]);
   const [rates, setRates] = useState(["", ""]); // optional common cashout rates S1, S2
-  const [compareWith, setCompareWith] = useState("0"); // 3 entries: chart against S1 ("0") or S2 ("1")
   const [entryOdds, setEntryOdds] = useState("");
   const [exitOdds, setExitOdds] = useState("");
   const [amount, setAmount] = useState("");
@@ -1459,27 +1358,25 @@ function TradingCalculatorModal({ onClose }) {
     rates.slice(0, count - 1).map((v, i) => cashoutError(v, count === 2 ? "Cashout both at" : `Cashout all at ${i + 1}`)).find(Boolean) ||
     marginError(marginPct);
 
-  // Ways of cashing out, compared side by side: each entry at its own odds,
-  // then every entry together at S1 (and S2 with three entries)
-  const scenario = (title, caption, exits) => ({
-    title,
-    caption,
-    exits,
-    total: !layerError && parsed.every(hasBet) && exits.every((x) => x >= LIMITS.minCashout) ? layeredProfit(parsed.map((e, i) => ({ ...e, exit: exits[i] })), margin) : null,
-  });
-  const common = rates.slice(0, count - 1).map((value, i) => {
-    const rate = parseFloat(value);
-    return scenario(count === 2 ? "BOTH AT ONCE" : `ALL AT ONCE ${i + 1}`, count === 2 ? "both at once" : `all at once ${i + 1}`, parsed.map(() => rate));
-  });
-  const scenarios = [scenario("SEPARATE", "separate cashouts", parsed.map((e) => e.exit)), ...common];
+  const complete = !layerError && parsed.every((e) => hasBet(e) && e.exit >= LIMITS.minCashout);
+  const levelRows = complete ? layeredLevels(parsed, margin) : null;
 
-  // Chart: two entries compare with S1; three let the user choose S1 or S2
-  const compareRate = parseFloat(rates[count === 3 ? Number(compareWith) : 0]);
-  const comparison = scenarios[0].total && !layerError && compareRate >= LIMITS.minCashout ? compareLayered(parsed, compareRate, margin) : null;
-
-  const averageOfLayers = parsed.every(hasBet)
-    ? parsed.reduce((sum, e) => sum + e.entry * e.investment, 0) / parsed.reduce((sum, e) => sum + e.investment, 0)
-    : null;
+  // Note: layered against cashing out everything at the lowest of S1 / S2
+  const commonRates = rates.slice(0, count - 1).map(parseFloat).filter((r) => r >= LIMITS.minCashout);
+  let note = null;
+  if (complete && commonRates.length) {
+    const rate = Math.min(...commonRates);
+    const layeredTotal = layeredProfit(parsed, margin);
+    const atOnce = layeredProfit(parsed.map((e) => ({ ...e, exit: rate })), margin);
+    // Differences of the rounded figures, so they match what is on screen
+    const points = parseInt(pct(layeredTotal.returnPct), 10) - parseInt(pct(atOnce.returnPct), 10);
+    const amountGap = roundDown(layeredTotal.profit) - roundDown(atOnce.profit);
+    note = {
+      rate: rate.toFixed(2),
+      reached: parsed.every((e) => e.exit >= rate),
+      difference: amountGap === 0 ? "the same" : `${Math.abs(points)}% ${amountGap < 0 ? "less" : "more"} (${rupees(Math.abs(amountGap))})`,
+    };
+  }
 
   // Know your average odds: from total investment and total profit
   const stakeSum = parseFloat(totalStake);
@@ -1494,7 +1391,6 @@ function TradingCalculatorModal({ onClose }) {
   const reset = () => {
     setLayers([EMPTY_LAYER, EMPTY_LAYER, EMPTY_LAYER]);
     setRates(["", ""]);
-    setCompareWith("0");
     setTotalStake("");
     setTotalProfit("");
     setOppositeOdds("");
@@ -1547,8 +1443,8 @@ function TradingCalculatorModal({ onClose }) {
                 </fieldset>
               ))}
               <div style={{ display: "flex", gap: "10px" }}>
-                {common.map((c, i) => (
-                  <CalcField kind="cashout" key={c.title} label={count === 2 ? "CASHOUT BOTH AT (optional)" : `CASHOUT ALL AT · ${i + 1} (optional)`} value={rates[i]} onChange={(v) => setRates(rates.map((r, j) => (j === i ? v : r)))} placeholder="e.g. 1.30" />
+                {rates.slice(0, count - 1).map((_, i) => (
+                  <CalcField kind="cashout" key={i} label={count === 2 ? "CASHOUT BOTH AT (optional)" : `CASHOUT ALL AT · ${i + 1} (optional)`} value={rates[i]} onChange={(v) => setRates(rates.map((r, j) => (j === i ? v : r)))} placeholder="e.g. 1.30" />
                 ))}
               </div>
             </>
@@ -1594,19 +1490,11 @@ function TradingCalculatorModal({ onClose }) {
           {layered && (
             <>
               {layerError && <p role="alert" style={{ fontSize: "12px", color: "#B23B3B" }}>{layerError}</p>}
-              <LayeredResult entries={parsed} scenarios={scenarios} averageOdds={averageOfLayers} />
-              {scenarios[0].total && count === 3 && (
-                <div>
-                  <span style={S.label}>COMPARE LAYERED WITH</span>
-                  <CalcToggle value={compareWith} onChange={setCompareWith} options={rates.map((r, i) => ({ key: String(i), label: parseFloat(r) >= LIMITS.minCashout ? `All at ${parseFloat(r).toFixed(2)}` : `Cashout all · ${i + 1}` }))} />
-                </div>
+              {levelRows ? (
+                <LayeredResult rows={levelRows} note={note} />
+              ) : (
+                !layerError && <p style={{ fontSize: "12px", color: "#8A8270", textAlign: "center" }}>Fill odds, investment and cashout odds for every entry to see the result.</p>
               )}
-              {scenarios[0].total && !(compareRate >= LIMITS.minCashout) && (
-                <p style={{ fontSize: "11px", color: "#8A8270", textAlign: "center" }}>
-                  Enter “{count === 2 ? "Cashout both at" : `Cashout all at · ${Number(compareWith) + 1}`}” to see the comparison.
-                </p>
-              )}
-              {comparison && <LayeredChart rows={comparison} rate={compareRate} />}
             </>
           )}
 
@@ -1622,7 +1510,7 @@ function TradingCalculatorModal({ onClose }) {
             </>
           )}
 
-          {mode !== "average" && (
+          {!layered && mode !== "average" && (
             <p style={{ fontSize: "11px", lineHeight: 1.5, color: "#8A8270", textAlign: "center", textWrap: "balance" }}>
               Figures are rounded and may differ slightly from your platform.
             </p>

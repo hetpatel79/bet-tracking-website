@@ -40,13 +40,34 @@ export const backOddsFromOpposite = (layOdds) => 1 / (1 - 1 / layOdds);
 // profit shown if the team wins
 export const averageBackOdds = (investment, profit) => 1 + profit / investment;
 
-// Several back entries, each closed at its own `exit` odds. The platform margin
-// is charged once, on the combined profit.
+// Several back entries, each cashed out separately. The platform fee is charged
+// on each entry's own profit, so it applies even if later cashouts never happen.
+const entryProfit = (e, exit, marginPct) => {
+  const gross = e.investment * (e.entry / exit - 1);
+  return gross > 0 ? gross * keepRate(marginPct) : gross;
+};
+
 export function layeredProfit(entries, marginPct = 0) {
   const investment = entries.reduce((sum, e) => sum + e.investment, 0);
-  const gross = entries.reduce((sum, e) => sum + e.investment * (e.entry / e.exit - 1), 0);
-  const profit = gross > 0 ? gross * keepRate(marginPct) : gross;
-  return { investment, gross, profit, returnPct: (profit / investment) * 100 };
+  const profit = entries.reduce((sum, e) => sum + entryProfit(e, e.exit, marginPct), 0);
+  return { investment, profit, returnPct: (profit / investment) * 100 };
+}
+
+// Result if the team loses, for each level the odds may fall to: entries whose
+// cashout was reached are closed, the rest lose their stake. `level` null means
+// none was reached. A cashout above its back odds is a stop-loss, which has no
+// levels, so only the final result (`level` "all") is returned.
+export function layeredLevels(entries, marginPct = 0) {
+  const final = layeredProfit(entries, marginPct);
+  if (entries.some((e) => e.exit > e.entry + 0.005)) return [{ level: "all", ...final }];
+  const levels = [...new Set(entries.map((e) => e.exit))].sort((a, b) => b - a);
+  return [null, ...levels].map((level) => {
+    const profit = entries.reduce(
+      (sum, e) => sum + (level !== null && e.exit >= level ? entryProfit(e, e.exit, marginPct) : -e.investment),
+      0,
+    );
+    return { level, profit, returnPct: (profit / final.investment) * 100 };
+  });
 }
 
 // Input limits. Odds use the usual exchange range, except that cashout may be 1.00
@@ -70,34 +91,3 @@ export const targetError = (text) =>
   range(text, -LIMITS.maxAmount, LIMITS.maxAmount, "Target profit must be within ₹10 crore");
 export const marginError = (text) =>
   range(text, 0, LIMITS.maxMargin, `Platform margin must be between 0 and ${LIMITS.maxMargin}`);
-
-// How a layered plan compares with cashing out everything at once at `rate`, for
-// each point the odds may fall to. Null when there is nothing to compare: the two
-// plans are the same, or a cashout is above its back odds (that is a stop-loss).
-export function compareLayered(entries, rate, marginPct = 0) {
-  if (entries.some((e) => e.exit > e.entry + 0.005 || rate > e.entry + 0.005)) return null;
-  if (entries.every((e) => e.exit === rate)) return null;
-  const levels = [...new Set([...entries.map((e) => e.exit), rate])].sort((a, b) => b - a);
-  const capital = entries.reduce((sum, e) => sum + e.investment, 0);
-  const net = (gross) => (gross > 0 ? gross * keepRate(marginPct) : gross);
-
-  // exitFor returns the odds an entry was cashed out at, or null if still open.
-  // Results are percentages of the total investment.
-  const results = (exitFor) => {
-    let lose = 0;
-    let win = 0;
-    for (const e of entries) {
-      const exit = exitFor(e);
-      const locked = exit === null ? null : e.investment * (e.entry / exit - 1);
-      lose += locked === null ? -e.investment : locked;
-      win += locked === null ? e.investment * (e.entry - 1) : locked;
-    }
-    return { lose: (net(lose) / capital) * 100, win: (net(win) / capital) * 100 };
-  };
-
-  return [null, ...levels].map((level) => ({
-    level,
-    layered: results((e) => (level !== null && e.exit >= level ? e.exit : null)),
-    atOnce: results(() => (level !== null && level <= rate ? rate : null)),
-  }));
-}
