@@ -20,13 +20,13 @@ export function investmentForProfit({ entry, exit, profit, marginPct = 0 }) {
 }
 
 // Cashout odds needed to make `profit` (negative = the most you are willing to lose).
-// Null if no odds above 1 can produce it.
+// Null if no odds from 1.00 up can produce it.
 export function exitOddsForProfit({ entry, investment, profit, marginPct = 0 }) {
   const gross = profit > 0 ? profit / keepRate(marginPct) : profit;
   const denom = investment + gross;
   if (denom <= 0) return null;
   const exit = (investment * entry) / denom;
-  return exit > 1 ? exit : null;
+  return exit >= 1 - 1e-9 ? Math.max(exit, 1) : null;
 }
 
 // Round down to 2 decimals so the target is still met
@@ -49,9 +49,10 @@ export function layeredProfit(entries, marginPct = 0) {
   return { investment, gross, profit, returnPct: (profit / investment) * 100 };
 }
 
-// Input limits. Odds use the usual exchange range; the opposite team's odds stop
+// Input limits. Odds use the usual exchange range, except that cashout may be 1.00
+// (the full win, as if held to the end). The opposite team's odds stop
 // at 101 because anything higher means back odds below 1.01.
-export const LIMITS = { minOdds: 1.01, maxOdds: 1000, maxOpposite: 101, maxAmount: 100000000, maxMargin: 99.99 };
+export const LIMITS = { minCashout: 1, minOdds: 1.01, maxOdds: 1000, maxOpposite: 101, maxAmount: 100000000, maxMargin: 99.99 };
 
 // Each check returns an error message, or "" when the box is empty or valid
 const range = (text, min, max, message) => {
@@ -61,6 +62,8 @@ const range = (text, min, max, message) => {
 };
 export const oddsError = (text, name, max = LIMITS.maxOdds) =>
   range(text, LIMITS.minOdds, max, `${name} must be between ${LIMITS.minOdds} and ${max}`);
+export const cashoutError = (text, name) =>
+  range(text, LIMITS.minCashout, LIMITS.maxOdds, `${name} must be between 1.00 and ${LIMITS.maxOdds}`);
 export const amountError = (text, name) =>
   range(text, 0.01, LIMITS.maxAmount, `${name} must be more than 0 and at most ₹10 crore`);
 export const targetError = (text) =>

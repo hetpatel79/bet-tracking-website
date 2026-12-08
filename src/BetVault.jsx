@@ -26,7 +26,7 @@ import {
   LogIn,
   UserPlus,
 } from "lucide-react";
-import { tradeFromInvestment, investmentForProfit, exitOddsForProfit, safeExitOdds, backOddsFromOpposite, averageBackOdds, layeredProfit, LIMITS, oddsError, amountError, targetError, marginError } from "./tradingMath.js";
+import { tradeFromInvestment, investmentForProfit, exitOddsForProfit, safeExitOdds, backOddsFromOpposite, averageBackOdds, layeredProfit, LIMITS, oddsError, amountError, targetError, marginError, cashoutError } from "./tradingMath.js";
 
 const SPORT_ICONS = {
   Cricket: "🏏",
@@ -1123,11 +1123,12 @@ function CalcToggle({ options, value, onChange }) {
   );
 }
 
-// kind: "odds" | "opposite" | "amount" | "target" (may be negative) | "margin"
+// kind: "odds" | "cashout" | "opposite" | "amount" | "target" (may be negative) | "margin"
 function CalcField({ label, value, onChange, placeholder, kind = "odds" }) {
   const signedValue = kind === "target";
   const limits = {
     odds: [LIMITS.minOdds, LIMITS.maxOdds],
+    cashout: [LIMITS.minCashout, LIMITS.maxOdds],
     opposite: [LIMITS.minOdds, LIMITS.maxOpposite],
     amount: [0, LIMITS.maxAmount],
     target: [-LIMITS.maxAmount, LIMITS.maxAmount],
@@ -1163,7 +1164,11 @@ const otherOdds = (value, max) => {
   return result >= LIMITS.minOdds && result <= max ? result : "";
 };
 
-const EMPTY_LAYER = { opp: "", back: "", stake: "", cashout: "" };
+const EMPTY_LAYER = { opp: "", back: "", stake: "", cashout: "", fromOpp: false };
+
+// Odds used in the maths. Converted odds are kept exact, not the 2 decimals shown.
+const exactBackOdds = (back, opp, fromOpp) =>
+  fromOpp && back !== "" ? backOddsFromOpposite(parseFloat(opp)) : parseFloat(back);
 
 const money = (n) => (n > 0.005 ? "#1F7A4D" : n < -0.005 ? "#9B2C2C" : "#1B1710");
 
@@ -1257,6 +1262,7 @@ function LayeredResult({ entries, scenarios, averageOdds }) {
 function TradingCalculatorModal({ onClose }) {
   const [mode, setMode] = useState("profit"); // "profit" | "investment" | "exit" | "average"
   const [oppositeOdds, setOppositeOdds] = useState("");
+  const [fromOpposite, setFromOpposite] = useState(false); // which odds box was typed in
   const [totalStake, setTotalStake] = useState("");
   const [totalProfit, setTotalProfit] = useState("");
   const [entryCount, setEntryCount] = useState("1"); // profit tab: "1" | "2" | "3"
@@ -1270,21 +1276,23 @@ function TradingCalculatorModal({ onClose }) {
 
 
   const changeOpposite = (value) => {
+    setFromOpposite(true);
     setOppositeOdds(value);
     setEntryOdds(otherOdds(value, LIMITS.maxOdds));
   };
   const changeEntry = (value) => {
+    setFromOpposite(false);
     setEntryOdds(value);
     setOppositeOdds(otherOdds(value, LIMITS.maxOpposite));
   };
   const changeLayer = (index, field, value) => {
     const patch = { [field]: value };
-    if (field === "opp") patch.back = otherOdds(value, LIMITS.maxOdds);
-    if (field === "back") patch.opp = otherOdds(value, LIMITS.maxOpposite);
+    if (field === "opp") Object.assign(patch, { back: otherOdds(value, LIMITS.maxOdds), fromOpp: true });
+    if (field === "back") Object.assign(patch, { opp: otherOdds(value, LIMITS.maxOpposite), fromOpp: false });
     setLayers(layers.map((l, i) => (i === index ? { ...l, ...patch } : l)));
   };
 
-  const entry = parseFloat(entryOdds);
+  const entry = exactBackOdds(entryOdds, oppositeOdds, fromOpposite);
   const exit = parseFloat(exitOdds);
   const amt = parseFloat(amount);
   const goal = parseFloat(target);
@@ -1297,7 +1305,7 @@ function TradingCalculatorModal({ onClose }) {
   let error =
     oddsError(oppositeOdds, "Opposite team lay odds", LIMITS.maxOpposite) ||
     oddsError(entryOdds, "Back odds") ||
-    (needsExit ? oddsError(exitOdds, "Cashout odds") : "") ||
+    (needsExit ? cashoutError(exitOdds, "Cashout odds") : "") ||
     (needsAmount ? amountError(amount, "Investment") : "") ||
     (mode === "investment" ? amountError(target, "Target profit") : "") ||
     (mode === "exit" ? targetError(target) : "") ||
@@ -1331,13 +1339,13 @@ function TradingCalculatorModal({ onClose }) {
       const rounded = odds === null ? null : safeExitOdds(odds); // cash out at this or lower
       if (rounded > LIMITS.maxOdds) {
         error = `That loss needs cashout odds above ${LIMITS.maxOdds}. Enter a smaller loss.`;
-      } else if (rounded >= LIMITS.minOdds) {
+      } else if (rounded >= LIMITS.minCashout) {
         neededOdds = rounded;
         trade = tradeFromInvestment({ ...base, exit: rounded, investment });
       } else if (goal > 0) {
-        // Best case is the lowest price an exchange offers
+        // Best case: cashout at 1.00, the full win
         capped = true;
-        neededOdds = LIMITS.minOdds;
+        neededOdds = LIMITS.minCashout;
         trade = tradeFromInvestment({ ...base, exit: neededOdds, investment });
       } else {
         error = `The most you can lose is ${fmt2(investment)}.`;
@@ -1367,7 +1375,7 @@ function TradingCalculatorModal({ onClose }) {
   const layered = mode === "profit" && entryCount !== "1";
   const count = Number(entryCount);
   const parsed = layers.slice(0, count).map((l) => ({
-    entry: parseFloat(l.back),
+    entry: exactBackOdds(l.back, l.opp, l.fromOpp),
     investment: parseFloat(l.stake),
     exit: parseFloat(l.cashout),
   }));
@@ -1381,11 +1389,11 @@ function TradingCalculatorModal({ onClose }) {
           oddsError(l.opp, "opposite lay odds", LIMITS.maxOpposite) ||
           oddsError(l.back, "back odds") ||
           amountError(l.stake, "investment") ||
-          oddsError(l.cashout, "cashout odds");
+          cashoutError(l.cashout, "cashout odds");
         return found && `Entry ${i + 1}: ${found}`;
       })
       .find(Boolean) ||
-    rates.slice(0, count - 1).map((v, i) => oddsError(v, count === 2 ? "Cashout both at" : `Cashout all at ${i + 1}`)).find(Boolean) ||
+    rates.slice(0, count - 1).map((v, i) => cashoutError(v, count === 2 ? "Cashout both at" : `Cashout all at ${i + 1}`)).find(Boolean) ||
     marginError(marginPct);
 
   // Ways of cashing out, compared side by side: each entry at its own odds,
@@ -1394,7 +1402,7 @@ function TradingCalculatorModal({ onClose }) {
     title,
     caption,
     exits,
-    total: !layerError && parsed.every(hasBet) && exits.every((x) => x > 1) ? layeredProfit(parsed.map((e, i) => ({ ...e, exit: exits[i] })), margin) : null,
+    total: !layerError && parsed.every(hasBet) && exits.every((x) => x >= LIMITS.minCashout) ? layeredProfit(parsed.map((e, i) => ({ ...e, exit: exits[i] })), margin) : null,
   });
   const common = rates.slice(0, count - 1).map((value, i) => {
     const rate = parseFloat(value);
@@ -1466,13 +1474,13 @@ function TradingCalculatorModal({ onClose }) {
                   </div>
                   <div style={{ display: "flex", gap: "10px" }}>
                     <CalcField label="INVESTMENT (₹)" value={l.stake} onChange={(v) => changeLayer(i, "stake", v)} placeholder="e.g. 1000" kind="amount" />
-                    <CalcField label="CASHOUT ODDS" value={l.cashout} onChange={(v) => changeLayer(i, "cashout", v)} placeholder="e.g. 1.30" />
+                    <CalcField kind="cashout" label="CASHOUT ODDS" value={l.cashout} onChange={(v) => changeLayer(i, "cashout", v)} placeholder="e.g. 1.30" />
                   </div>
                 </fieldset>
               ))}
               <div style={{ display: "flex", gap: "10px" }}>
                 {common.map((c, i) => (
-                  <CalcField key={c.title} label={count === 2 ? "CASHOUT BOTH AT (optional)" : `CASHOUT ALL AT · ${i + 1} (optional)`} value={rates[i]} onChange={(v) => setRates(rates.map((r, j) => (j === i ? v : r)))} placeholder="e.g. 1.30" />
+                  <CalcField kind="cashout" key={c.title} label={count === 2 ? "CASHOUT BOTH AT (optional)" : `CASHOUT ALL AT · ${i + 1} (optional)`} value={rates[i]} onChange={(v) => setRates(rates.map((r, j) => (j === i ? v : r)))} placeholder="e.g. 1.30" />
                 ))}
               </div>
             </>
@@ -1487,7 +1495,7 @@ function TradingCalculatorModal({ onClose }) {
             <span style={{ flex: 1, height: "1px", background: "rgba(184,134,11,0.25)" }} />
           </div>
           <CalcField label="BACK ODDS" value={entryOdds} onChange={changeEntry} placeholder="e.g. 2.26" />
-          {needsExit && <CalcField label="CASHOUT ODDS" value={exitOdds} onChange={setExitOdds} placeholder="e.g. 1.30" />}
+          {needsExit && <CalcField kind="cashout" label="CASHOUT ODDS" value={exitOdds} onChange={setExitOdds} placeholder="e.g. 1.30" />}
 
           {needsAmount && (
             <CalcField label="INVESTMENT (₹)" value={amount} onChange={setAmount} placeholder="e.g. 1000" kind="amount" />
