@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { S, CalcToggle, primaryButton } from "./ui.jsx";
-import { EMPTY_PICK, capitals, shortFrom, seriesTitle, seriesError, emptySeries } from "./seriesData.js";
+import { EMPTY_PICK, startingPick, capitals, shortFrom, seriesTitle, seriesError, emptySeries } from "./seriesData.js";
 
 const MAX_TEAMS = 30;
 const upper = { ...S.input, textTransform: "uppercase" };
@@ -169,7 +169,7 @@ export function MatchFields({ series, onSaveSeries, value, onChange }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-      <CalcToggle value={value.type} onChange={(type) => choose("", type)} options={kinds} />
+      <CalcToggle value={value.type} onChange={(type) => onChange(startingPick(series.filter((s) => s.type === type).length ? series.filter((s) => s.type === type) : [{ type }]))} options={kinds} />
 
       <div>
         {options.length > 0 ? (
@@ -181,7 +181,7 @@ export function MatchFields({ series, onSaveSeries, value, onChange }) {
             </select>
           </label>
         ) : (
-          <p style={{ fontSize: "13px", color: "#8A8270" }}>No {word} added yet.</p>
+          <p style={{ fontSize: "13px", color: "#8A8270" }}>No {word} added yet.{series.length > 0 && ` Your saved ${tour ? "tournaments" : "tours"} are under ${tour ? "Tournament" : "Tour"}.`}</p>
         )}
         <button type="button" style={linkButton} onClick={() => setAdding(true)}>+ New {word}</button>
       </div>

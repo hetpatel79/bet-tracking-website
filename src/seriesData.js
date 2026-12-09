@@ -62,6 +62,13 @@ export function seriesError(series, others) {
 
 export const EMPTY_PICK = { type: "tournament", seriesId: "", mine: "", other: "", format: "", number: "" };
 
+// Where a new entry starts: the kind added last, already selected if it is the only one
+export function startingPick(list) {
+  const type = list[0]?.type || EMPTY_PICK.type;
+  const same = list.filter((s) => s.type === type);
+  return { ...EMPTY_PICK, type, seriesId: same.length === 1 ? same[0].id : "" };
+}
+
 // Turns the picked series and teams into the fields stored with a match
 export function matchFromPick(pick, list, bets = []) {
   const series = list.find((s) => s.id === pick.seriesId);

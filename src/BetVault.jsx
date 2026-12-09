@@ -33,7 +33,7 @@ import { tradeFromInvestment, investmentForProfit, exitOddsForProfit, safeExitOd
 import { shareResultImage, canShareImage } from "./shareImage.js";
 import { S, CalcToggle, Sheet, primaryButton } from "./ui.jsx";
 import { MatchFields, SeriesTab } from "./Series.jsx";
-import { loadSeries, saveSeries, matchFromPick, capitals, EMPTY_PICK } from "./seriesData.js";
+import { loadSeries, saveSeries, matchFromPick, capitals, startingPick } from "./seriesData.js";
 
 const SPORT_ICONS = {
   Cricket: "🏏",
@@ -511,7 +511,7 @@ function AuthPage({ onLogin }) {
 }
 
 function AddBetModal({ onAdd, onClose, series, onSaveSeries, matches, availableBalance, lockedAmount, totalWalletBalance }) {
-  const [pick, setPick] = useState(EMPTY_PICK);
+  const [pick, setPick] = useState(() => startingPick(series));
   const [matchRemark, setMatchRemark] = useState("");
   const [bets, setBets] = useState([{ type: "Back", selection: "", odds: "", stake: "", remark: "", learningRemark: "" }]);
   const [err, setErr] = useState("");
@@ -726,7 +726,7 @@ const today = () => {
 };
 
 function ManualBetModal({ onAdd, onClose, series, onSaveSeries, bets }) {
-  const [pick, setPick] = useState(EMPTY_PICK);
+  const [pick, setPick] = useState(() => startingPick(series));
   const [outcome, setOutcome] = useState("profit");
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(today);
