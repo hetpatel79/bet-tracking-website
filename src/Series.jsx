@@ -217,8 +217,8 @@ export function MatchFields({ series, onSaveSeries, value, onChange }) {
 
 // ---- Filters ----------------------------------------------------------------
 // Top of the tab: filter and order whole tournaments by their overall result
-const OVERALL = { search: "", result: "all", sort: "added" };
-const INSIDE = { result: "all", dateFrom: "", dateTo: "", sort: "newest" };
+const OVERALL = { search: "", result: "all", sort: "added", dir: "desc" };
+const INSIDE = { result: "all", dateFrom: "", dateTo: "", sort: "date", dir: "desc" };
 
 const chip = (on) => ({ padding: "6px 12px", borderRadius: "7px", border: `1px solid ${on ? "rgba(184,134,11,0.45)" : "rgba(27,23,16,0.07)"}`, background: on ? "rgba(184,134,11,0.16)" : "rgba(27,23,16,0.03)", color: on ? "#8A6508" : "#8A8270", fontSize: "12px", fontWeight: "600", cursor: "pointer", fontFamily: "inherit" });
 const small = { ...S.input, padding: "8px 10px", fontSize: "13px" };
@@ -236,10 +236,16 @@ function visibleSeries(series, matchesFor, f) {
       if (f.result === "loss") return found.length > 0 && net < 0;
       return true;
     });
-  if (f.sort === "profit") rows.sort((a, b) => b.net - a.net);
-  if (f.sort === "loss") rows.sort((a, b) => a.net - b.net);
-  if (f.sort === "name") rows.sort((a, b) => seriesTitle(a.s).localeCompare(seriesTitle(b.s)));
-  return rows;
+  const rate = (r) => {
+    const won = r.found.filter((m) => m.result === "Win").length;
+    const decided = won + r.found.filter((m) => m.result === "Loss").length;
+    return decided ? won / decided : -1;
+  };
+  const by = { pl: (a, b) => b.net - a.net, rate: (a, b) => rate(b) - rate(a), name: (a, b) => seriesTitle(a.s).localeCompare(seriesTitle(b.s)) };
+  if (by[f.sort]) rows.sort(by[f.sort]);
+  // "Descending" is the natural order: highest profit first, newest first, A to Z.
+  // The list is already newest first, so only the reversal is needed.
+  return f.dir === "asc" ? rows.reverse() : rows;
 }
 
 function OverallFilters({ value, onChange }) {
@@ -251,14 +257,28 @@ function OverallFilters({ value, onChange }) {
         {[["profit", "Profit tournaments"], ["loss", "Loss tournaments"]].map(([key, label]) => (
           <button key={key} type="button" aria-pressed={value.result === key} onClick={() => set({ result: value.result === key ? "all" : key })} style={chip(value.result === key)}>{label}</button>
         ))}
-        <select aria-label="Sort tournaments" value={value.sort} onChange={(e) => set({ sort: e.target.value })} style={{ ...small, flex: 1, minWidth: "140px", width: "auto" }}>
-          <option value="added">Recently added</option>
-          <option value="profit">Highest profit</option>
-          <option value="loss">Highest loss</option>
-          <option value="name">Name A–Z</option>
+      </div>
+      <div style={{ display: "flex", gap: "8px" }}>
+        <select aria-label="Sort tournaments by" value={value.sort} onChange={(e) => set({ sort: e.target.value })} style={{ ...small, flex: 1, width: "auto" }}>
+          <option value="added">Sort by: Date added</option>
+          <option value="pl">Sort by: Profit / loss</option>
+          <option value="rate">Sort by: Win %</option>
+          <option value="name">Sort by: Name</option>
         </select>
+        <OrderButton value={value} onChange={onChange} />
       </div>
     </div>
+  );
+}
+
+// Flips between highest-first and lowest-first, with wording that fits the chosen sort
+function OrderButton({ value, onChange }) {
+  const asc = value.dir === "asc";
+  const words = { pl: ["Highest profit first", "Highest loss first"], rate: ["Highest first", "Lowest first"], name: ["A to Z", "Z to A"], added: ["Newest first", "Oldest first"], date: ["Newest first", "Oldest first"] }[value.sort];
+  return (
+    <button type="button" aria-label={`Order: ${words[asc ? 1 : 0]}. Tap to reverse`} onClick={() => onChange({ ...value, dir: asc ? "desc" : "asc" })} style={{ ...chip(false), whiteSpace: "nowrap" }}>
+      {asc ? "↑" : "↓"} {words[asc ? 1 : 0]}
+    </button>
   );
 }
 
@@ -269,8 +289,9 @@ function applyInside(list, f) {
     if (f.dateTo && m.date > f.dateTo) return false;
     return true;
   });
-  const by = { newest: (a, b) => String(b.date).localeCompare(String(a.date)), oldest: (a, b) => String(a.date).localeCompare(String(b.date)), profit: (a, b) => b.netPL - a.netPL, loss: (a, b) => a.netPL - b.netPL };
-  return rows.sort(by[f.sort] || by.newest);
+  const by = { date: (a, b) => String(b.date).localeCompare(String(a.date)), pl: (a, b) => b.netPL - a.netPL };
+  rows.sort(by[f.sort] || by.date);
+  return f.dir === "asc" ? rows.reverse() : rows;
 }
 
 // Inside one tournament: filter and order its matches
@@ -291,12 +312,13 @@ function InsideFilters({ value, onChange }) {
           </label>
         ))}
       </div>
-      <select aria-label="Sort matches" value={value.sort} onChange={(e) => set({ sort: e.target.value })} style={small}>
-        <option value="newest">Newest first</option>
-        <option value="oldest">Oldest first</option>
-        <option value="profit">Highest profit</option>
-        <option value="loss">Highest loss</option>
-      </select>
+      <div style={{ display: "flex", gap: "8px" }}>
+        <select aria-label="Sort matches by" value={value.sort} onChange={(e) => set({ sort: e.target.value })} style={{ ...small, flex: 1, width: "auto" }}>
+          <option value="date">Sort by: Date</option>
+          <option value="pl">Sort by: Profit / loss</option>
+        </select>
+        <OrderButton value={value} onChange={onChange} />
+      </div>
     </div>
   );
 }
