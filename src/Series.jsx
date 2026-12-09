@@ -216,8 +216,9 @@ export function MatchFields({ series, onSaveSeries, value, onChange }) {
 }
 
 // The "Tournaments & Tours" tab
-export function SeriesTab({ series, onSaveSeries }) {
+export function SeriesTab({ series, onSaveSeries, toolbar, matchesFor, otherMatches, forceOpen }) {
   const [editing, setEditing] = useState(null); // series being added or edited
+  const [open, setOpen] = useState({}); // which cards show their matches
 
   if (editing) {
     return (
@@ -248,8 +249,13 @@ export function SeriesTab({ series, onSaveSeries }) {
         </p>
       )}
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(300px, 100%), 1fr))", gap: "12px" }}>
-        {series.map((s) => (
+      {toolbar}
+
+      <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+        {series.map((s) => {
+          const found = matchesFor(seriesTitle(s));
+          const shown = forceOpen || open[s.id];
+          return (
           <article key={s.id} style={{ ...S.card, padding: "14px", boxShadow: "0 4px 16px rgba(120,90,20,0.08)" }}>
             <p style={{ ...S.label, marginBottom: "4px" }}>{s.type === "tour" ? "TOUR" : "TOURNAMENT"} · {s.sport.toUpperCase()} · {s.teams.length} TEAMS</p>
             <h3 style={{ fontSize: "16px", fontWeight: "800", overflowWrap: "anywhere" }}>{seriesTitle(s)}</h3>
@@ -260,12 +266,24 @@ export function SeriesTab({ series, onSaveSeries }) {
                 </li>
               ))}
             </ul>
-            <div style={{ display: "flex", gap: "16px", borderTop: "1px solid rgba(27,23,16,0.07)", paddingTop: "6px" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "16px", borderTop: "1px solid rgba(27,23,16,0.07)", paddingTop: "6px" }}>
+              <button type="button" aria-expanded={!!shown} style={{ ...linkButton, flex: 1, textAlign: "left" }} onClick={() => setOpen({ ...open, [s.id]: !open[s.id] })}>
+                {shown ? "▾" : "▸"} Matches ({found.length})
+              </button>
               <button type="button" style={linkButton} onClick={() => setEditing(s)}>Edit</button>
               <button type="button" style={{ ...linkButton, color: "#9B2C2C" }} onClick={() => window.confirm(`Remove ${seriesTitle(s)}? Matches already entered are kept.`) && onSaveSeries(series.filter((x) => x.id !== s.id))}>Remove</button>
             </div>
+            {shown && <div style={{ marginTop: "12px" }}>{found.length ? matchesFor.render(found) : <p style={{ fontSize: "13px", color: "#8A8270" }}>No matches yet. Use Add Profit/Loss or Paper Trading.</p>}</div>}
           </article>
-        ))}
+          );
+        })}
+        {otherMatches.length > 0 && (
+          <article style={{ ...S.card, padding: "14px" }}>
+            <p style={{ ...S.label, marginBottom: "4px" }}>NOT IN A SAVED TOURNAMENT OR TOUR</p>
+            <h3 style={{ fontSize: "16px", fontWeight: "800", marginBottom: "10px" }}>Other matches ({otherMatches.length})</h3>
+            {matchesFor.render(otherMatches)}
+          </article>
+        )}
       </div>
     </div>
   );

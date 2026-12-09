@@ -33,7 +33,7 @@ import { tradeFromInvestment, investmentForProfit, exitOddsForProfit, safeExitOd
 import { shareResultImage, canShareImage } from "./shareImage.js";
 import { S, CalcToggle, Sheet, primaryButton } from "./ui.jsx";
 import { MatchFields, SeriesTab } from "./Series.jsx";
-import { loadSeries, saveSeries, matchFromPick, capitals, startingPick } from "./seriesData.js";
+import { loadSeries, saveSeries, matchFromPick, capitals, startingPick, seriesTitle } from "./seriesData.js";
 
 const SPORT_ICONS = {
   Cricket: "🏏",
@@ -2408,6 +2408,52 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
   const uniqueTournaments = useMemo(() => [...new Set(bets.map((b) => b.tournament))], [bets]);
   const isFiltered = Object.entries(filters).some(([k, v]) => k !== "sortBy" && k !== "sortDir" && v && v !== "all");
 
+  // Matches shown under a tournament or tour card, in the grid or table view
+  const matchesFor = (title) => filteredMatchSummaries.filter((m) => m.tournament === title);
+  matchesFor.render = (list) => {
+    const keys = new Set(list.map((m) => m.key));
+    return (
+      <>
+        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "10px" }}>
+          <div style={{ display: "flex", background: "#FFFFFF", borderRadius: "10px", padding: "3px", border: "1px solid rgba(27,23,16,0.08)" }}>
+            {[["grid", <LayoutGrid size={13} />, "Cards"], ["table", <AlignJustify size={13} />, "Table"]].map(([v, icon, name]) => (
+              <button key={v} aria-label={`${name} view`} onClick={() => setView(v)} style={{ padding: "6px 10px", borderRadius: "7px", border: "none", cursor: "pointer", background: view === v ? "rgba(184,134,11,0.18)" : "transparent", color: view === v ? "#B8860B" : "#A69C87", display: "flex", fontFamily: "inherit" }}>
+                {icon}
+              </button>
+            ))}
+          </div>
+        </div>
+        {view === "grid" ? (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(min(320px,100%),1fr))", gap: "16px" }}>
+            {list.map((summary) => (
+              <MatchCard key={summary.key} bets={summary.bets} onUpdateBet={updateBet} onAddBet={addBet} onDeleteBet={deleteBet} availableBalance={availableBalance} lockedAmount={lockedAmount} totalWalletBalance={user.walletBalance} />
+            ))}
+          </div>
+        ) : (
+          <div style={{ ...S.card, overflow: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+              <thead>
+                <tr style={{ borderBottom: "1px solid rgba(27,23,16,0.06)" }}>
+                  {["Date", "Sport", "Match", "Tournament", "Type", "Selection", "Odds", "Stake", "Result", "P/L", "Remark", "Learning"].map((h) => (
+                    <th key={h} style={{ padding: "10px 14px", textAlign: "left", fontSize: "11px", fontWeight: "700", color: "#A69C87", letterSpacing: "0.5px", whiteSpace: "nowrap" }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {filteredSorted.filter((b) => keys.has(getMatchKey(b))).map((b, i) => (
+                  <BetRow key={b.id} bet={b} i={i} matchResult={matchSummaryMap[getMatchKey(b)]?.result} />
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </>
+    );
+  };
+  const savedTitles = new Set(series.map(seriesTitle));
+  const otherMatches = filteredMatchSummaries.filter((m) => !savedTitles.has(m.tournament));
+
+
   return (
     <div style={{ minHeight: "100vh", background: "linear-gradient(160deg, #FFFFFF 0%, #FDF8EC 55%, #FAF2DC 100%)", fontFamily: "'Inter', system-ui, -apple-system, 'Segoe UI Emoji', sans-serif", color: "#1B1710" }}>
       <header style={{ borderBottom: "1px solid rgba(27,23,16,0.08)", background: "rgba(255,255,255,0.85)", backdropFilter: "blur(16px)", position: "sticky", top: 0, zIndex: 50 }}>
@@ -2461,68 +2507,25 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
 
       <main style={{ maxWidth: "1400px", margin: "0 auto", padding: "20px", display: "flex", flexDirection: "column", gap: "16px" }}>
         <div style={{ width: "100%", maxWidth: "420px", margin: "0 auto" }}>
-          <CalcToggle value={tab} onChange={setTab} options={[{ key: "matches", label: "Matches" }, { key: "series", label: "Tournaments & Tours" }]} />
+          <CalcToggle value={tab} onChange={setTab} options={[{ key: "matches", label: "Home" }, { key: "series", label: "Tournaments & Tours" }]} />
         </div>
 
-        {tab === "series" && <SeriesTab series={series} onSaveSeries={updateSeries} />}
+        {tab === "series" && (
+          <SeriesTab
+            series={series}
+            onSaveSeries={updateSeries}
+            forceOpen={isFiltered}
+            toolbar={<FiltersBar bets={bets} filters={filters} onChange={setFilters} />}
+            matchesFor={matchesFor}
+            otherMatches={otherMatches}
+          />
+        )}
 
         {tab === "matches" && (
-        <>
-        <StatsCards bets={bets} statsFilters={statsFilters} onStatsFilterChange={setStatsFilters} />
-        <FiltersBar bets={bets} filters={filters} onChange={setFilters} />
-
-        <div>
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "12px", flexWrap: "wrap", gap: "10px" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <h2 style={{ fontSize: "15px", fontWeight: "700", color: "#4A4234" }}>
-                {isFiltered ? `${filteredMatchSummaries.length} of ${matchSummaries.length}` : filteredMatchSummaries.length} MATCHES
-              </h2>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <div style={{ display: "flex", background: "#FFFFFF", borderRadius: "10px", padding: "3px", border: "1px solid rgba(27,23,16,0.08)" }}>
-                {[ ["grid", <LayoutGrid size={13} />], ["table", <AlignJustify size={13} />] ].map(([v, icon]) => (
-                  <button key={v} onClick={() => setView(v)} style={{ padding: "6px 10px", borderRadius: "7px", border: "none", cursor: "pointer", background: view === v ? "rgba(184,134,11,0.18)" : "transparent", color: view === v ? "#B8860B" : "#A69C87", display: "flex", fontFamily: "inherit" }}>
-                    {icon}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {filteredMatchSummaries.length === 0 ? (
-            <div style={{ ...S.card, padding: "48px 20px", textAlign: "center" }}>
-              <Target size={36} color="#B8A98C" style={{ margin: "0 auto 12px" }} />
-              <p style={{ fontSize: "15px", fontWeight: "600", color: "#8A8270" }}>{matchSummaries.length === 0 ? "No bets yet — add your first one." : "No matches match your filters"}</p>
-              {isFiltered && <button onClick={() => setFilters(DEFAULT_FILTERS)} style={{ marginTop: "12px", padding: "8px 18px", borderRadius: "8px", border: "1px solid rgba(184,134,11,0.3)", background: "rgba(184,134,11,0.1)", color: "#D4AF37", cursor: "pointer", fontSize: "13px", fontWeight: "600", fontFamily: "inherit" }}>Clear filters</button>}
-            </div>
-          ) : view === "grid" ? (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(min(320px,100%),1fr))", gap: "16px" }}>
-              {filteredMatchSummaries.map((summary) => (
-                <MatchCard key={summary.key} bets={summary.bets} onUpdateBet={updateBet} onAddBet={addBet} onDeleteBet={deleteBet} availableBalance={availableBalance} lockedAmount={lockedAmount} totalWalletBalance={user.walletBalance} />
-              ))}
-            </div>
-          ) : (
-            <div style={{ ...S.card, overflow: "auto" }}>
-              <table style={{ width: "100%", borderCollapse: "collapse" }}>
-                <thead>
-                  <tr style={{ borderBottom: "1px solid rgba(27,23,16,0.06)" }}>
-                    {["Date", "Sport", "Match", "Tournament", "Type", "Selection", "Odds", "Stake", "Result", "P/L", "Remark", "Learning"].map((h) => (
-                      <th key={h} style={{ padding: "10px 14px", textAlign: "left", fontSize: "11px", fontWeight: "700", color: "#A69C87", letterSpacing: "0.5px", whiteSpace: "nowrap" }}>
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredSorted.map((b, i) => (
-                    <BetRow key={b.id} bet={b} i={i} matchResult={matchSummaryMap[getMatchKey(b)]?.result} />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-        </>
+          <>
+            <StatsCards bets={bets} statsFilters={statsFilters} onStatsFilterChange={setStatsFilters} />
+            <p style={{ fontSize: "12px", color: "#8A8270", textAlign: "center" }}>Your matches are listed under each tournament or tour in the Tournaments & Tours tab.</p>
+          </>
         )}
       </main>
 
