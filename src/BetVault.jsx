@@ -1188,11 +1188,15 @@ const capitals = (name) => name.trim().toUpperCase();
 const levelLabel = (level, team) =>
   level === null ? "No Level Reached" : level === "all" ? "All Cashed Out" : `${team ? `${team} Odds ` : ""}Reach ${level.toFixed(2)}`;
 
-// A tour is host nation vs touring nation; a tournament also has a name.
-// "pick" is which of the two sides you backed: "first" or "second".
-const EMPTY_MATCH = { type: "tour", tournament: "", first: "", second: "", format: "", number: "", pick: "" };
+// A tour is host nation vs touring nation, and "pick" is the side you backed
+// ("first" or "second"). A tournament asks for your team and the opposite team.
+const EMPTY_MATCH = { type: "tour", tournament: "", first: "", second: "", pick: "", mine: "", other: "", format: "", number: "" };
 
-const pickedTeam = (info) => (info.pick ? capitals(info[info.pick]) : "");
+const matchSides = (info) =>
+  info.type === "tour" ? [capitals(info.first), capitals(info.second)] : [capitals(info.mine), capitals(info.other)];
+
+const pickedTeam = (info) =>
+  info.type !== "tour" ? capitals(info.mine) : info.pick ? capitals(info[info.pick]) : "";
 
 // Small optional section under the result: name the match and share it as a PNG.
 function ShareResult({ info, onChange, entries, margin, rows, note }) {
@@ -1203,11 +1207,6 @@ function ShareResult({ info, onChange, entries, margin, rows, note }) {
 
   const set = (key) => (value) => onChange({ ...info, [key]: value });
   const tour = info.type === "tour";
-  const sides = [
-    { key: "first", fallback: tour ? "Host nation" : "Team 1" },
-    { key: "second", fallback: tour ? "Touring nation" : "Team 2" },
-  ];
-
   const field = (key, label, placeholder) => (
     <label style={{ display: "block", flex: 1, minWidth: 0 }}>
       <span style={S.label}>{label}</span>
@@ -1222,8 +1221,8 @@ function ShareResult({ info, onChange, entries, margin, rows, note }) {
       date: now.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
       fileDate: `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`,
       details: [tour ? "" : capitals(info.tournament), info.format, info.number && `MATCH ${info.number}`].filter(Boolean).join("  ·  "),
-      first: capitals(info.first),
-      second: capitals(info.second),
+      first: matchSides(info)[0],
+      second: matchSides(info)[1],
       team: pickedTeam(info),
       entries: entries.map((e, i) => ({
         label: `L${i + 1}`,
@@ -1253,8 +1252,8 @@ function ShareResult({ info, onChange, entries, margin, rows, note }) {
       <CalcToggle value={info.type} onChange={set("type")} options={[{ key: "tour", label: "Tour" }, { key: "tournament", label: "Tournament" }]} />
       {!tour && field("tournament", "TOURNAMENT NAME", "e.g. IPL")}
       <div style={{ display: "flex", gap: "10px" }}>
-        {field("first", tour ? "HOST NATION" : "TEAM 1", tour ? "e.g. India" : "e.g. CSK")}
-        {field("second", tour ? "TOURING NATION" : "TEAM 2", tour ? "e.g. England" : "e.g. MI")}
+        {tour ? field("first", "HOST NATION", "e.g. India") : field("mine", "YOUR TEAM", "e.g. CSK")}
+        {tour ? field("second", "TOURING NATION", "e.g. England") : field("other", "OPPOSITE TEAM", "e.g. MI")}
       </div>
       <div>
         <span style={S.label}>MATCH FORMAT</span>
@@ -1264,10 +1263,12 @@ function ShareResult({ info, onChange, entries, margin, rows, note }) {
         <span style={S.label}>MATCH NO.</span>
         <input type="text" inputMode="numeric" value={info.number} onChange={(e) => set("number")(e.target.value.replace(/\D/g, "").slice(0, 3))} placeholder="e.g. 3" style={S.input} />
       </label>
-      <div>
-        <span style={S.label}>YOUR TEAM</span>
-        <CalcToggle value={info.pick} onChange={set("pick")} options={sides.map((t) => ({ key: t.key, label: capitals(info[t.key]) || t.fallback }))} />
-      </div>
+      {tour && (
+        <div>
+          <span style={S.label}>YOUR TEAM</span>
+          <CalcToggle value={info.pick} onChange={set("pick")} options={[{ key: "first", label: capitals(info.first) || "Host nation" }, { key: "second", label: capitals(info.second) || "Touring nation" }]} />
+        </div>
+      )}
       <button onClick={send} style={{ ...button, background: "rgba(184,134,11,0.14)", color: "#8A6508" }}>
         <Icon size={13} aria-hidden="true" />
         {sharing ? "Share image" : "Download PNG"}
