@@ -1,4 +1,4 @@
-// Draws the calculator result as a picture and downloads it as a PNG.
+// Draws the calculator result as a picture and shares it as a PNG.
 const WIDTH = 720;
 const PAD = 40;
 const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
@@ -130,7 +130,26 @@ function paint(ctx, { date, match, team, opponent, entries, total, fee, rows, no
   return y + 32;
 }
 
-export function downloadResultImage(data) {
+// Phones can hand the file to their share menu; other browsers download it.
+export const canShareImage = () => {
+  try {
+    return !!navigator.canShare?.({ files: [new File([""], "result.png", { type: "image/png" })] });
+  } catch {
+    return false;
+  }
+};
+
+function download(file) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(file);
+  link.download = file.name;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+}
+
+export function shareResultImage(data) {
   const canvas = document.createElement("canvas");
   const height = paint(canvas.getContext("2d"), data);
   const scale = 2;
@@ -148,14 +167,12 @@ export function downloadResultImage(data) {
     .replace(/\s+/g, " ")
     .trim();
 
-  canvas.toBlob((blob) => {
-    if (!blob) return;
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = `BetVault ${name}.png`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-  }, "image/png");
+  // Made without waiting: some phones only open the share menu straight from the tap
+  const bytes = Uint8Array.from(atob(canvas.toDataURL("image/png").split(",")[1]), (c) => c.charCodeAt(0));
+  const file = new File([bytes], `BetVault ${name}.png`, { type: "image/png" });
+
+  if (!canShareImage()) return download(file);
+  navigator.share({ files: [file] }).catch((err) => {
+    if (err.name !== "AbortError") download(file); // closing the menu is not a failure
+  });
 }

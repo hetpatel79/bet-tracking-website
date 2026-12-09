@@ -24,12 +24,13 @@ import {
   Flame,
   Calculator,
   Info,
+  Share2,
   Download,
   LogIn,
   UserPlus,
 } from "lucide-react";
 import { tradeFromInvestment, investmentForProfit, exitOddsForProfit, safeExitOdds, backOddsFromOpposite, averageBackOdds, layeredProfit, LIMITS, oddsError, amountError, targetError, marginError, cashoutError, layeredLevels } from "./tradingMath.js";
-import { downloadResultImage } from "./shareImage.js";
+import { shareResultImage, canShareImage } from "./shareImage.js";
 
 const SPORT_ICONS = {
   Cricket: "🏏",
@@ -1189,9 +1190,11 @@ const levelLabel = (level, team) =>
 
 const EMPTY_MATCH = { match: "", team: "", opponent: "" };
 
-// Small optional section under the result: name the match and save it as a PNG.
+// Small optional section under the result: name the match and share it as a PNG.
 function ShareResult({ info, onChange, entries, margin, rows, note }) {
   const [open, setOpen] = useState(false);
+  const sharing = canShareImage();
+  const Icon = sharing ? Share2 : Download;
   const button = { display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", padding: "9px", borderRadius: "8px", border: "1px solid rgba(184,134,11,0.35)", cursor: "pointer", fontSize: "12px", fontWeight: "700", fontFamily: "inherit" };
 
   const field = (key, label, placeholder) => (
@@ -1201,10 +1204,10 @@ function ShareResult({ info, onChange, entries, margin, rows, note }) {
     </label>
   );
 
-  const download = () => {
+  const send = () => {
     const now = new Date();
     const two = (n) => String(n).padStart(2, "0");
-    downloadResultImage({
+    shareResultImage({
       date: now.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
       fileDate: `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`,
       match: capitals(info.match),
@@ -1227,8 +1230,8 @@ function ShareResult({ info, onChange, entries, margin, rows, note }) {
   if (!open) {
     return (
       <button onClick={() => setOpen(true)} style={{ ...button, background: "transparent", color: "#8A6508" }}>
-        <Download size={13} aria-hidden="true" />
-        Download as image
+        <Icon size={13} aria-hidden="true" />
+        {sharing ? "Share as image" : "Download as image"}
       </button>
     );
   }
@@ -1240,9 +1243,9 @@ function ShareResult({ info, onChange, entries, margin, rows, note }) {
         {field("team", "YOUR TEAM", "e.g. SA")}
         {field("opponent", "OPPOSITE TEAM", "e.g. BAN")}
       </div>
-      <button onClick={download} style={{ ...button, background: "rgba(184,134,11,0.14)", color: "#8A6508" }}>
-        <Download size={13} aria-hidden="true" />
-        Download PNG
+      <button onClick={send} style={{ ...button, background: "rgba(184,134,11,0.14)", color: "#8A6508" }}>
+        <Icon size={13} aria-hidden="true" />
+        {sharing ? "Share image" : "Download PNG"}
       </button>
     </div>
   );
