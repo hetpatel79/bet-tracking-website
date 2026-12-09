@@ -20,3 +20,17 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   cursor: pointer;
   opacity: 0.85;
 }
+
+/* iPhone: date boxes otherwise overflow the form and look blank */
+input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; min-height: 40px; }
+input[type="date"]::-webkit-date-and-time-value { text-align: left; min-height: 1.2em; }
+
+/* Home screen header: actions are a 2 x 2 grid on phones, one row on wider screens */
+.dash-actions { display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap; }
+.dash-actions > button { justify-content: center; }
+.dash-actions { margin-left: auto; }
+.dash-user { order: 3; }
+@media (max-width: 760px) {
+  .dash-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+  .dash-user { order: 0; margin-left: auto; }
+}
