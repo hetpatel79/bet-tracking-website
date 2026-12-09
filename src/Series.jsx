@@ -344,14 +344,18 @@ export function SeriesTab({ series, onSaveSeries, matchesFor, otherMatches }) {
           const shown = open[s.id];
           const filter = inside[s.id] || INSIDE;
           const listed = applyInside(found, filter);
-          const won = found.filter((m) => m.netPL > 0).length;
-          const lost = found.filter((m) => m.netPL < 0).length;
+          const won = found.filter((m) => m.result === "Win").length;
+          const lost = found.filter((m) => m.result === "Loss").length;
+          const winRate = won + lost ? Math.round((won / (won + lost)) * 100) : null; // decided matches only
           return (
           <article key={s.id} style={{ ...S.card, padding: 0, boxShadow: "0 4px 16px rgba(120,90,20,0.08)" }}>
             <button type="button" aria-expanded={!!shown} onClick={() => setOpen({ ...open, [s.id]: !open[s.id] })} style={{ display: "flex", alignItems: "center", gap: "10px", width: "100%", padding: "14px", background: "none", border: "none", cursor: "pointer", textAlign: "left", fontFamily: "inherit", color: "inherit" }}>
               <span style={{ flex: 1, minWidth: 0 }}>
                 <span style={{ ...S.label, display: "block", marginBottom: "2px" }}>{s.type === "tour" ? "TOUR" : "TOURNAMENT"}</span>
                 <span style={{ display: "block", fontSize: "16px", fontWeight: "800", overflowWrap: "anywhere" }}>{seriesTitle(s)}</span>
+                <span style={{ display: "block", fontSize: "12px", color: "#8A8270", marginTop: "2px" }}>
+                  {found.length ? `${found.length} ${found.length === 1 ? "match" : "matches"}${winRate === null ? "" : ` · ${winRate}% win`}${won + lost ? ` · ${won}W ${lost}L` : ""}` : "No matches yet"}
+                </span>
               </span>
               {found.length > 0 && <span style={{ fontSize: "13px", fontWeight: "700", color: net > 0 ? "#1F7A4D" : net < 0 ? "#9B2C2C" : "#6B6252" }}>{net > 0 ? "+" : net < 0 ? "-" : ""}₹{Math.abs(Math.round(net)).toLocaleString("en-IN")}</span>}
               <span aria-hidden="true" style={{ color: "#8A6508", fontSize: "13px" }}>{shown ? "▾" : "▸"}</span>
@@ -359,7 +363,7 @@ export function SeriesTab({ series, onSaveSeries, matchesFor, otherMatches }) {
             {shown && (
               <div style={{ padding: "0 14px 14px" }}>
                 <p style={{ fontSize: "12px", color: "#8A8270" }}>
-                  {s.sport} · {s.teams.length} teams{found.length > 0 && ` · ${won} profit · ${lost} loss · ${found.length} ${found.length === 1 ? "match" : "matches"}`}
+                  {s.sport} · {s.teams.length} teams
                 </p>
                 <ul style={{ listStyle: "none", display: "flex", flexWrap: "wrap", gap: "6px", padding: 0, margin: "10px 0" }}>
                   {s.teams.map((t) => (
