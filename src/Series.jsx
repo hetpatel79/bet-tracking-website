@@ -255,10 +255,19 @@ export function SeriesTab({ series, onSaveSeries, toolbar, matchesFor, otherMatc
         {series.map((s) => {
           const found = matchesFor(seriesTitle(s));
           const shown = forceOpen || open[s.id];
+          const net = found.reduce((sum, m) => sum + Number(m.netPL || 0), 0);
+          const won = found.filter((m) => m.netPL > 0).length;
+          const lost = found.filter((m) => m.netPL < 0).length;
           return (
           <article key={s.id} style={{ ...S.card, padding: "14px", boxShadow: "0 4px 16px rgba(120,90,20,0.08)" }}>
             <p style={{ ...S.label, marginBottom: "4px" }}>{s.type === "tour" ? "TOUR" : "TOURNAMENT"} · {s.sport.toUpperCase()} · {s.teams.length} TEAMS</p>
             <h3 style={{ fontSize: "16px", fontWeight: "800", overflowWrap: "anywhere" }}>{seriesTitle(s)}</h3>
+            {found.length > 0 && (
+              <p style={{ fontSize: "13px", fontWeight: "700", marginTop: "8px", color: net > 0 ? "#1F7A4D" : net < 0 ? "#9B2C2C" : "#6B6252" }}>
+                {net > 0 ? "+" : net < 0 ? "-" : ""}₹{Math.abs(Math.round(net)).toLocaleString("en-IN")}
+                <span style={{ fontWeight: "500", color: "#8A8270" }}> · {won} profit · {lost} loss · {found.length} {found.length === 1 ? "match" : "matches"}</span>
+              </p>
+            )}
             <ul style={{ listStyle: "none", display: "flex", flexWrap: "wrap", gap: "6px", padding: 0, margin: "10px 0" }}>
               {s.teams.map((t) => (
                 <li key={t.short} style={{ padding: "5px 9px", borderRadius: "8px", background: "rgba(184,134,11,0.1)", fontSize: "11px", color: "#4A4234" }}>

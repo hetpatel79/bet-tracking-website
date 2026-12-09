@@ -1502,9 +1502,10 @@ function FiltersBar({ bets, filters, onChange }) {
         </div>
 
         <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-          {["Win", "Loss", "Pending", "Void"].map((r) => (
+          {[["Win", "Profit"], ["Loss", "Loss"], ["Pending", "Pending"], ["Void", "Void"]].map(([r, name]) => (
             <button
               key={r}
+              aria-pressed={filters.result === r}
               onClick={() => onChange({ ...filters, result: filters.result === r ? "all" : r })}
               className="fil-tag"
               style={{
@@ -1519,7 +1520,7 @@ function FiltersBar({ bets, filters, onChange }) {
                 transition: "all 0.15s",
               }}
             >
-              {r}
+              {name}
             </button>
           ))}
         </div>
@@ -1535,6 +1536,15 @@ function FiltersBar({ bets, filters, onChange }) {
             Reset
           </button>
         )}
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", marginTop: "12px" }}>
+        {[["dateFrom", "FROM"], ["dateTo", "TO"]].map(([key, label]) => (
+          <label key={key} style={{ minWidth: 0 }}>
+            <span style={S.label}>{label}</span>
+            <input type="date" aria-label={`Date ${label.toLowerCase()}`} value={filters[key]} onChange={(e) => onChange({ ...filters, [key]: e.target.value })} style={inpS} />
+          </label>
+        ))}
       </div>
 
       {open && (
@@ -1579,16 +1589,6 @@ function FiltersBar({ bets, filters, onChange }) {
               </select>
               <ChevronDown size={12} color="#8A8270" style={{ position: "absolute", right: "9px", top: "50%", transform: "translateY(-50%)", pointerEvents: "none" }} />
             </div>
-          </div>
-
-          <div>
-            <label style={S.label}>DATE FROM</label>
-            <input type="date" value={filters.dateFrom} onChange={(e) => onChange({ ...filters, dateFrom: e.target.value })} style={inpS} />
-          </div>
-
-          <div>
-            <label style={S.label}>DATE TO</label>
-            <input type="date" value={filters.dateTo} onChange={(e) => onChange({ ...filters, dateTo: e.target.value })} style={inpS} />
           </div>
 
           <div>
