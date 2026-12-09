@@ -28,6 +28,7 @@ import {
   Download,
   LogIn,
   UserPlus,
+  Trophy,
 } from "lucide-react";
 import { tradeFromInvestment, investmentForProfit, exitOddsForProfit, safeExitOdds, backOddsFromOpposite, averageBackOdds, layeredProfit, LIMITS, oddsError, amountError, targetError, marginError, cashoutError, layeredLevels } from "./tradingMath.js";
 import { shareResultImage, canShareImage } from "./shareImage.js";
@@ -2257,6 +2258,10 @@ function BetRow({ bet, i, matchResult }) {
   );
 }
 
+const tile = { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "8px", minHeight: "86px", padding: "14px 10px", borderRadius: "14px", border: "1px solid rgba(27,23,16,0.08)", background: "#FFFFFF", color: "#6B6252", cursor: "pointer", fontSize: "13px", fontWeight: "700", fontFamily: "inherit", textAlign: "center", width: "100%" };
+const tileGold = { border: "none", background: "linear-gradient(135deg,#B8860B,#D4AF37)", color: "#1B1710", boxShadow: "0 3px 14px rgba(184,134,11,0.35)" };
+const tileSoft = { border: "1px solid rgba(184,134,11,0.35)", background: "rgba(184,134,11,0.08)", color: "#8A6508" };
+
 function Dashboard({ user, onUpdateUser, onLogout }) {
   const [bets, setBets] = useState((user && user.bets) ? user.bets : []);
   const [view, setView] = useState("grid");
@@ -2266,6 +2271,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
   const [showManualBetModal, setShowManualBetModal] = useState(false);
   const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState("matches"); // "matches" | "series"
+  const [addSignal, setAddSignal] = useState(0); // asks the Tournaments tab to open its add form
   const [series, setSeries] = useState(() => loadSeries(user.id || user.username));
   const [statsFilters, setStatsFilters] = useState({ tournament: "all", dateFrom: "", dateTo: "" });
 
@@ -2431,7 +2437,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
             </div>
           </div>
 
-            <div className="dash-user" style={{ display: "flex", alignItems: "center", gap: "9px", padding: "6px 12px 6px 6px", borderRadius: "10px", border: "1px solid rgba(27,23,16,0.08)", background: "#FFFFFF" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "9px", padding: "6px 12px 6px 6px", borderRadius: "10px", border: "1px solid rgba(27,23,16,0.08)", background: "#FFFFFF" }}>
               <div style={{ width: "28px", height: "28px", borderRadius: "8px", background: "rgba(184,134,11,0.18)", display: "flex", alignItems: "center", justifyContent: "center", color: "#B8860B", flexShrink: 0 }}>
                 <UserCircle2 size={15} />
               </div>
@@ -2440,31 +2446,6 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
                 <LogOut size={14} />
               </button>
             </div>
-
-          <div className="dash-actions">
-            <button onClick={() => setShowWallet(true)} className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "7px", padding: "9px 14px", borderRadius: "10px", border: "1px solid rgba(27,23,16,0.08)", background: "#FFFFFF", color: "#6B6252", cursor: "pointer", fontSize: "13px", fontWeight: "600", fontFamily: "inherit" }}>
-              <Wallet size={14} />
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.15 }}>
-                <span style={{ fontSize: "10px", color: "#A69C87", fontWeight: "600" }}>Available</span>
-                <span style={{ fontFamily: "DM Mono,monospace", fontSize: "13px" }}>{fmt(availableBalance)}</span>
-              </div>
-            </button>
-
-            <button onClick={() => setShowCalculator(true)} className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "7px", padding: "9px 14px", borderRadius: "10px", border: "1px solid rgba(27,23,16,0.08)", background: "#FFFFFF", color: "#6B6252", cursor: "pointer", fontSize: "13px", fontWeight: "600", fontFamily: "inherit" }}>
-              <Calculator size={14} />
-              Calculator
-            </button>
-
-            <button onClick={() => setShowAdd(true)} className="action-btn" style={{ display: "flex", alignItems: "center", gap: "8px", padding: "9px 18px", borderRadius: "10px", border: "none", cursor: "pointer", fontSize: "13px", fontWeight: "700", fontFamily: "inherit", background: "linear-gradient(135deg,#B8860B,#D4AF37)", color: "#1B1710", boxShadow: "0 3px 14px rgba(184,134,11,0.35)" }}>
-              <Plus size={15} />
-              Paper Trading
-            </button>
-
-            <button onClick={() => setShowManualBetModal(true)} className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "7px", padding: "9px 14px", borderRadius: "10px", border: "1px solid rgba(184,134,11,0.35)", background: "rgba(184,134,11,0.08)", color: "#B8860B", cursor: "pointer", fontSize: "13px", fontWeight: "700", fontFamily: "inherit" }}>
-              <Plus size={14} />
-              Add Profit/Loss
-            </button>
-          </div>
         </div>
       </header>
 
@@ -2477,6 +2458,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
           <SeriesTab
             series={series}
             onSaveSeries={updateSeries}
+            addSignal={addSignal}
             matchesFor={matchesFor}
             otherMatches={otherMatches}
           />
@@ -2485,7 +2467,26 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
         {tab === "matches" && (
           <>
             <StatsCards bets={bets} statsFilters={statsFilters} onStatsFilterChange={setStatsFilters} />
-            <p style={{ fontSize: "12px", color: "#8A8270", textAlign: "center" }}>Your matches are listed under each tournament or tour in the Tournaments & Tours tab.</p>
+            <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+              <p style={{ ...S.label, marginBottom: 0 }}>QUICK ACTIONS</p>
+              <button onClick={() => setShowWallet(true)} className="nav-btn" style={{ ...tile, flexDirection: "row", justifyContent: "space-between", padding: "12px 16px" }}>
+                <span style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                  <Wallet size={18} />
+                  <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.2 }}>
+                    <span style={{ fontSize: "11px", color: "#A69C87", fontWeight: "600" }}>Available balance</span>
+                    <span style={{ fontFamily: "DM Mono,monospace", fontSize: "16px", color: "#1B1710" }}>{fmt(availableBalance)}</span>
+                  </span>
+                </span>
+                <span style={{ fontSize: "12px", color: "#8A6508", fontWeight: "700" }}>Manage</span>
+              </button>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+                <button onClick={() => setShowManualBetModal(true)} className="action-btn" style={{ ...tile, ...tileGold }}><Plus size={18} />Add Profit/Loss</button>
+                <button onClick={() => setShowAdd(true)} className="nav-btn" style={{ ...tile, ...tileSoft }}><Plus size={18} />Paper Trading</button>
+                <button onClick={() => { setTab("series"); setAddSignal((n) => n + 1); }} className="nav-btn" style={{ ...tile, ...tileSoft }}><Trophy size={18} />Add Tournament / Tour</button>
+                <button onClick={() => setShowCalculator(true)} className="nav-btn" style={tile}><Calculator size={18} />Calculator</button>
+              </div>
+              <p style={{ fontSize: "12px", color: "#8A8270", textAlign: "center", marginTop: "4px" }}>Your matches are listed under each tournament or tour in the Tournaments & Tours tab.</p>
+            </div>
           </>
         )}
       </main>

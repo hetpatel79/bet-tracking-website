@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { S, CalcToggle, primaryButton } from "./ui.jsx";
 import { EMPTY_PICK, startingPick, capitals, shortFrom, seriesTitle, seriesError, emptySeries } from "./seriesData.js";
 
@@ -324,9 +324,12 @@ function InsideFilters({ value, onChange }) {
 }
 
 // The "Tournaments & Tours" tab
-export function SeriesTab({ series, onSaveSeries, matchesFor, otherMatches }) {
+export function SeriesTab({ series, onSaveSeries, matchesFor, otherMatches, addSignal = 0 }) {
   const [editing, setEditing] = useState(null); // series being added or edited
   const [open, setOpen] = useState({}); // which cards show their matches
+  useEffect(() => {
+    if (addSignal) setEditing(emptySeries());
+  }, [addSignal]);
   const [overall, setOverall] = useState(OVERALL);
   const [inside, setInside] = useState({}); // match filters, one set per tournament
 
