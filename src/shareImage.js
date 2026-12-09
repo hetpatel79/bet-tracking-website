@@ -48,7 +48,7 @@ function wrap(ctx, value, max) {
 }
 
 // Returns the height used, so the same code can first measure and then draw.
-function paint(ctx, { date, match, team, opponent, entries, total, fee, rows, note }) {
+function paint(ctx, { date, details, first, second, team, entries, total, fee, rows, note }) {
   const inner = WIDTH - PAD * 2;
   let y = 60;
 
@@ -56,10 +56,10 @@ function paint(ctx, { date, match, team, opponent, entries, total, fee, rows, no
   text(ctx, date, WIDTH - PAD, y, { size: 20, weight: 600, color: "#6B6252", align: "right" });
   y += 22;
 
-  const versus = team && opponent ? `${team} vs ${opponent}` : "";
-  if (match) {
+  const versus = first && second ? `${first} vs ${second}` : "";
+  if (details) {
     y += 36;
-    text(ctx, match, PAD, y, { size: 22, weight: 600, color: "#6B6252", max: inner });
+    text(ctx, details, PAD, y, { size: 22, weight: 600, color: "#6B6252", max: inner });
   }
   if (versus) {
     y += 44;
@@ -69,9 +69,9 @@ function paint(ctx, { date, match, team, opponent, entries, total, fee, rows, no
     while (size > 18 && ctx.measureText(versus).width > inner) font(ctx, --size, 800);
     text(ctx, versus, PAD, y, { size, weight: 800, color: "#0B1530", max: inner });
   }
-  if (team || opponent) {
+  if (team) {
     y += 36;
-    text(ctx, team ? `Your team: ${team}` : `Opposite team: ${opponent}`, PAD, y, { size: 21, weight: 700, color: "#17603A", max: inner });
+    text(ctx, `Your team: ${team}`, PAD, y, { size: 21, weight: 700, color: "#17603A", max: inner });
   }
 
   y += 30;
@@ -102,8 +102,8 @@ function paint(ctx, { date, match, team, opponent, entries, total, fee, rows, no
     box(ctx, PAD + 18, top + 16, 6, 48, 3, r.loss ? "#E01010" : "#17803D");
     // A long team name moves the odds to a second line instead of cutting them off
     font(ctx, 22, 700);
-    const labelLines = wrap(ctx, r.label, 270);
-    const parts = labelLines.length > 1 ? [labelLines[0], labelLines.slice(1).join(" ")] : labelLines;
+    const fits = ctx.measureText(r.label).width <= 270;
+    const parts = fits ? [r.label] : r.label.replace(" Reach ", "\nReach ").split("\n");
     parts.forEach((part, n) => text(ctx, part, PAD + 40, top + (parts.length > 1 ? 36 + n * 28 : 48), { size: 22, weight: 700, color: "#0B0F1A", max: 270 }));
     const tint = r.loss ? "rgba(200,30,30,0.10)" : "rgba(31,122,77,0.12)";
     const ink = r.loss ? "#B01212" : "#17603A";
@@ -161,7 +161,7 @@ export function shareResultImage(data) {
   ctx.fillRect(0, 0, WIDTH, height);
   paint(ctx, data);
 
-  const name = [data.team && data.opponent ? `${data.team} vs ${data.opponent}` : data.match, data.fileDate]
+  const name = [data.first && data.second ? `${data.first} vs ${data.second}` : data.team, data.fileDate]
     .join(" ")
     .replace(/[^\p{L}\p{M}\p{N} ._-]+/gu, " ")
     .replace(/\s+/g, " ")

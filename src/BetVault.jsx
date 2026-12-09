@@ -1188,7 +1188,11 @@ const capitals = (name) => name.trim().toUpperCase();
 const levelLabel = (level, team) =>
   level === null ? "No Level Reached" : level === "all" ? "All Cashed Out" : `${team ? `${team} Odds ` : ""}Reach ${level.toFixed(2)}`;
 
-const EMPTY_MATCH = { match: "", team: "", opponent: "" };
+// A tour is host nation vs touring nation; a tournament also has a name.
+// "pick" is which of the two sides you backed: "first" or "second".
+const EMPTY_MATCH = { type: "tour", tournament: "", first: "", second: "", format: "", number: "", pick: "" };
+
+const pickedTeam = (info) => (info.pick ? capitals(info[info.pick]) : "");
 
 // Small optional section under the result: name the match and share it as a PNG.
 function ShareResult({ info, onChange, entries, margin, rows, note }) {
@@ -1196,6 +1200,13 @@ function ShareResult({ info, onChange, entries, margin, rows, note }) {
   const sharing = canShareImage();
   const Icon = sharing ? Share2 : Download;
   const button = { display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", padding: "9px", borderRadius: "8px", border: "1px solid rgba(184,134,11,0.35)", cursor: "pointer", fontSize: "12px", fontWeight: "700", fontFamily: "inherit" };
+
+  const set = (key) => (value) => onChange({ ...info, [key]: value });
+  const tour = info.type === "tour";
+  const sides = [
+    { key: "first", fallback: tour ? "Host nation" : "Team 1" },
+    { key: "second", fallback: tour ? "Touring nation" : "Team 2" },
+  ];
 
   const field = (key, label, placeholder) => (
     <label style={{ display: "block", flex: 1, minWidth: 0 }}>
@@ -1210,9 +1221,10 @@ function ShareResult({ info, onChange, entries, margin, rows, note }) {
     shareResultImage({
       date: now.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
       fileDate: `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`,
-      match: capitals(info.match),
-      team: capitals(info.team),
-      opponent: capitals(info.opponent),
+      details: [tour ? "" : capitals(info.tournament), info.format, info.number && `MATCH ${info.number}`].filter(Boolean).join("  ·  "),
+      first: capitals(info.first),
+      second: capitals(info.second),
+      team: pickedTeam(info),
       entries: entries.map((e, i) => ({
         label: `L${i + 1}`,
         bet: `${rupees(e.investment)} at ${e.entry.toFixed(2)}`,
@@ -1220,7 +1232,7 @@ function ShareResult({ info, onChange, entries, margin, rows, note }) {
       })),
       total: entries.length > 1 ? rupees(entries.reduce((sum, e) => sum + e.investment, 0)) : "",
       fee: margin,
-      rows: rows.map((r) => ({ label: levelLabel(r.level, capitals(info.team)), loss: r.profit < 0, percent: signed(r.returnPct, pct), amount: signedMoney(r.profit) })),
+      rows: rows.map((r) => ({ label: levelLabel(r.level, pickedTeam(info)), loss: r.profit < 0, percent: signed(r.returnPct, pct), amount: signedMoney(r.profit) })),
       note: note
         ? `${note.reached ? `If ${note.rate} was reached, then the layered profit will be` : `Compared with cashing out all at ${note.rate}, the layered profit is`} ${note.difference}.`
         : "",
@@ -1238,10 +1250,23 @@ function ShareResult({ info, onChange, entries, margin, rows, note }) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "10px", borderRadius: "10px", border: "1px solid rgba(184,134,11,0.25)" }}>
-      {field("match", "MATCH NAME", "e.g. World Cup Final")}
+      <CalcToggle value={info.type} onChange={set("type")} options={[{ key: "tour", label: "Tour" }, { key: "tournament", label: "Tournament" }]} />
+      {!tour && field("tournament", "TOURNAMENT NAME", "e.g. IPL")}
       <div style={{ display: "flex", gap: "10px" }}>
-        {field("team", "YOUR TEAM", "e.g. SA")}
-        {field("opponent", "OPPOSITE TEAM", "e.g. BAN")}
+        {field("first", tour ? "HOST NATION" : "TEAM 1", tour ? "e.g. India" : "e.g. CSK")}
+        {field("second", tour ? "TOURING NATION" : "TEAM 2", tour ? "e.g. England" : "e.g. MI")}
+      </div>
+      <div>
+        <span style={S.label}>MATCH FORMAT</span>
+        <CalcToggle value={info.format} onChange={set("format")} options={["T20", "ODI", "TEST", "T10"].map((f) => ({ key: f, label: f }))} />
+      </div>
+      <label style={{ display: "block" }}>
+        <span style={S.label}>MATCH NO.</span>
+        <input type="text" inputMode="numeric" value={info.number} onChange={(e) => set("number")(e.target.value.replace(/\D/g, "").slice(0, 3))} placeholder="e.g. 3" style={S.input} />
+      </label>
+      <div>
+        <span style={S.label}>YOUR TEAM</span>
+        <CalcToggle value={info.pick} onChange={set("pick")} options={sides.map((t) => ({ key: t.key, label: capitals(info[t.key]) || t.fallback }))} />
       </div>
       <button onClick={send} style={{ ...button, background: "rgba(184,134,11,0.14)", color: "#8A6508" }}>
         <Icon size={13} aria-hidden="true" />
@@ -1566,7 +1591,7 @@ function TradingCalculatorModal({ onClose }) {
               {error && <p role="alert" style={{ fontSize: "12px", color: "#B23B3B" }}>{error}</p>}
               {singleRows ? (
                 <>
-                  <LayeredResult rows={singleRows} note={null} team={capitals(matchInfo.team)} />
+                  <LayeredResult rows={singleRows} note={null} team={pickedTeam(matchInfo)} />
                   <ShareResult info={matchInfo} onChange={setMatchInfo} entries={[{ entry, exit, investment: amt }]} margin={margin} rows={singleRows} note={null} />
                 </>
               ) : !error && (
@@ -1594,7 +1619,7 @@ function TradingCalculatorModal({ onClose }) {
               {layerError && <p role="alert" style={{ fontSize: "12px", color: "#B23B3B" }}>{layerError}</p>}
               {levelRows ? (
                 <>
-                  <LayeredResult rows={levelRows} note={note} team={capitals(matchInfo.team)} />
+                  <LayeredResult rows={levelRows} note={note} team={pickedTeam(matchInfo)} />
                   <ShareResult info={matchInfo} onChange={setMatchInfo} entries={parsed} margin={margin} rows={levelRows} note={note} />
                 </>
               ) : (
