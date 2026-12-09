@@ -2259,7 +2259,6 @@ function BetRow({ bet, i, matchResult }) {
 
 function Dashboard({ user, onUpdateUser, onLogout }) {
   const [bets, setBets] = useState((user && user.bets) ? user.bets : []);
-  const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [view, setView] = useState("grid");
   const [showAdd, setShowAdd] = useState(false);
   const [showWallet, setShowWallet] = useState(false);
@@ -2370,48 +2369,12 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
     return Math.max(0, Number(user.walletBalance || 0) - lockedAmount);
   }, [user.walletBalance, lockedAmount]);
 
-  const filteredMatchSummaries = useMemo(() => {
-    const list = matchSummaries.filter((m) => {
-      const searchText = `${m.matchName || ""} ${m.tournament || ""}`.toLowerCase();
-      if (filters.search && !searchText.includes(filters.search.toLowerCase())) return false;
-      if (filters.sport !== "all" && m.sport !== filters.sport) return false;
-      if (filters.tournament !== "all" && m.tournament !== filters.tournament) return false;
-      if (filters.result !== "all" && m.result !== filters.result) return false;
-      if (filters.betType !== "all" && !m.bets.some((b) => (b.betType || b.type || "Back") === filters.betType)) return false;
-      if (filters.dateFrom && m.date < filters.dateFrom) return false;
-      if (filters.dateTo && m.date > filters.dateTo) return false;
-      if (filters.oddsMin && !m.bets.some((b) => Number(b.odds) >= parseFloat(filters.oddsMin))) return false;
-      if (filters.oddsMax && !m.bets.some((b) => Number(b.odds) <= parseFloat(filters.oddsMax))) return false;
-      if (filters.stakeMin && m.totalStake < parseFloat(filters.stakeMin)) return false;
-      if (filters.stakeMax && m.totalStake > parseFloat(filters.stakeMax)) return false;
-      return true;
-    });
-
-    list.sort((a, b) => {
-      const getVal = (item) => {
-        if (filters.sortBy === "stake") return Number(item.totalStake || 0);
-        if (filters.sortBy === "profitLoss") return Number(item.netPL || 0);
-        if (filters.sortBy === "odds") return Math.max(...item.bets.map((bet) => Number(bet.odds || 0)), 0);
-        if (filters.sortBy === "sport") return item.sport || "";
-        return item.date || "";
-      };
-      const va = getVal(a);
-      const vb = getVal(b);
-      if (typeof va === "string") return filters.sortDir === "asc" ? String(va).localeCompare(String(vb)) : String(vb).localeCompare(String(va));
-      return filters.sortDir === "asc" ? va - vb : vb - va;
-    });
-
-    return list;
-  }, [matchSummaries, filters]);
-
-  const filteredSorted = useMemo(() => filteredMatchSummaries.flatMap((m) => m.bets), [filteredMatchSummaries]);
-  const uniqueTournaments = useMemo(() => [...new Set(bets.map((b) => b.tournament))], [bets]);
-  const isFiltered = Object.entries(filters).some(([k, v]) => k !== "sortBy" && k !== "sortDir" && v && v !== "all");
+  // Newest first; each tournament filters its own matches
+  const filteredMatchSummaries = useMemo(() => [...matchSummaries].sort((x, y) => String(y.date || "").localeCompare(String(x.date || ""))), [matchSummaries]);
 
   // Matches shown under a tournament or tour card, in the grid or table view
   const matchesFor = (title) => filteredMatchSummaries.filter((m) => m.tournament === title);
   matchesFor.render = (list) => {
-    const keys = new Set(list.map((m) => m.key));
     return (
       <>
         <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "10px" }}>
@@ -2440,7 +2403,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
                 </tr>
               </thead>
               <tbody>
-                {filteredSorted.filter((b) => keys.has(getMatchKey(b))).map((b, i) => (
+                {list.flatMap((m) => m.bets).map((b, i) => (
                   <BetRow key={b.id} bet={b} i={i} matchResult={matchSummaryMap[getMatchKey(b)]?.result} />
                 ))}
               </tbody>
@@ -2514,8 +2477,6 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
           <SeriesTab
             series={series}
             onSaveSeries={updateSeries}
-            forceOpen={isFiltered}
-            toolbar={<FiltersBar bets={bets} filters={filters} onChange={setFilters} />}
             matchesFor={matchesFor}
             otherMatches={otherMatches}
           />
