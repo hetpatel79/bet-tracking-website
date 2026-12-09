@@ -2306,9 +2306,47 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
     }
   };
 
-  const updateSeries = (list) => {
+  const owner = user.id || user.username;
+  const [seriesEdited, setSeriesEdited] = useState(false);
+
+  const pushSeries = async (list) => {
+    try {
+      await apiCall("/series", { method: "PUT", body: JSON.stringify({ series: list }) });
+      return true;
+    } catch (e) {
+      console.error("Failed to save tournaments:", e);
+      return false;
+    }
+  };
+
+  // Tournaments and teams live on the server. This browser keeps a copy so the app still opens quickly.
+  useEffect(() => {
+    if (sample || !user) return;
+    (async () => {
+      try {
+        const data = await apiCall("/series");
+        if (seriesEdited) return;
+        if (data.saved) {
+          setSeries(data.series);
+          saveSeries(owner, data.series);
+        } else {
+          const local = loadSeries(owner);
+          if (local.length) await pushSeries(local); // first time: move what this browser already has to the server
+        }
+      } catch (e) {
+        console.error("Failed to load tournaments:", e);
+      }
+    })();
+  }, [user]);
+
+  const updateSeries = async (list) => {
     setSeries(list);
-    if (!sample) saveSeries(user.id || user.username, list);
+    setSeriesEdited(true);
+    if (sample) return;
+    saveSeries(owner, list);
+    if (!(await pushSeries(list))) {
+      alert("Could not save your tournaments to the server. They are kept on this device and will be saved the next time you change them.");
+    }
   };
 
   const addBet = async (betData) => {
