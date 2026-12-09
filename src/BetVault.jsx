@@ -34,7 +34,7 @@ import { tradeFromInvestment, investmentForProfit, exitOddsForProfit, safeExitOd
 import { shareResultImage, canShareImage } from "./shareImage.js";
 import { S, CalcToggle, Sheet, primaryButton } from "./ui.jsx";
 import { MatchFields, SeriesTab } from "./Series.jsx";
-import { loadSeries, saveSeries, matchFromPick, capitals, startingPick, seriesTitle } from "./seriesData.js";
+import { loadSeries, saveSeries, matchFromPick, capitals, startingPick, seriesTitle, sampleSeries, sampleBets } from "./seriesData.js";
 
 const SPORT_ICONS = {
   Cricket: "🏏",
@@ -2285,7 +2285,10 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
   const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState("matches"); // "matches" | "series"
   const [addSignal, setAddSignal] = useState(0); // asks the Tournaments tab to open its add form
-  const [series, setSeries] = useState(() => loadSeries(user.id || user.username));
+  // Opening the site with ?sample shows made-up tournaments and matches. Nothing is saved or sent.
+  const sample = useMemo(() => new URLSearchParams(window.location.search).has("sample"), []);
+  const notSaved = () => alert("Sample mode: changes are not saved. Open the site without ?sample to use your own data.");
+  const [series, setSeries] = useState(() => (sample ? sampleSeries() : loadSeries(user.id || user.username)));
   const [statsFilters, setStatsFilters] = useState({ tournament: "all", dateFrom: "", dateTo: "" });
 
   useEffect(() => {
@@ -2294,6 +2297,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
   }, [user]);
 
   const fetchBets = async () => {
+    if (sample) return setBets(sampleBets());
     try {
       const data = await apiCall("/bets");
       setBets(data);
@@ -2304,10 +2308,11 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
 
   const updateSeries = (list) => {
     setSeries(list);
-    saveSeries(user.id || user.username, list);
+    if (!sample) saveSeries(user.id || user.username, list);
   };
 
   const addBet = async (betData) => {
+    if (sample) return notSaved();
     setLoading(true);
     try {
       const res = await apiCall("/bets", { method: "POST", body: JSON.stringify(betData) });
@@ -2322,6 +2327,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
   };
 
   const updateBet = async (betId, updates) => {
+    if (sample) return notSaved();
     try {
       const res = await apiCall(`/bets/${betId}`, { method: "PUT", body: JSON.stringify(updates) });
       setBets((prev) => prev.map((b) => (b.id === betId ? res.bet : b)));
@@ -2332,6 +2338,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
   };
 
   const deleteBet = async (betId) => {
+    if (sample) return notSaved();
     try {
       const res = await apiCall(`/bets/${betId}`, { method: "DELETE" });
       setBets((prev) => prev.filter((b) => b.id !== betId));
@@ -2342,6 +2349,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
   };
 
   const handleDeposit = async (amount) => {
+    if (sample) return notSaved();
     try {
       const res = await apiCall("/users/wallet", {
         method: "PUT",
@@ -2354,6 +2362,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
   };
 
   const handleWithdraw = async (amount) => {
+    if (sample) return notSaved();
     try {
       const res = await apiCall("/users/wallet", {
         method: "PUT",
@@ -2461,6 +2470,8 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
             </div>
         </div>
       </header>
+
+      {sample && <p style={{ background: "#FFF6E9", borderBottom: "1px solid rgba(214,140,40,0.35)", color: "#8A5A0B", fontSize: "12px", fontWeight: "600", textAlign: "center", padding: "8px 12px" }}>Sample data for trying the app. Nothing here is saved.</p>}
 
       <main style={{ maxWidth: "1400px", margin: "0 auto", padding: "20px", display: "flex", flexDirection: "column", gap: "16px" }}>
         <div style={{ width: "100%", maxWidth: "420px", margin: "0 auto" }}>

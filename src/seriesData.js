@@ -93,3 +93,55 @@ export function matchFromPick(pick, list, bets = []) {
   if (earlier) match.matchName = earlier.matchName;
   return { match, mine, other };
 }
+
+// ---- Sample data for trying the app (open the site with ?sample). Never saved. ----
+const dayAgo = (n) => {
+  const d = new Date();
+  d.setDate(d.getDate() - n);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+export function sampleSeries() {
+  const year = String(new Date().getFullYear());
+  const team = (name, short) => ({ name, short });
+  return [
+    { id: "sample-ipl", type: "tournament", sport: "Cricket", name: "IPL", year, teams: [team("CHENNAI SUPER KINGS", "CSK"), team("MUMBAI INDIANS", "MI"), team("ROYAL CHALLENGERS", "RCB"), team("KOLKATA KNIGHT RIDERS", "KKR")] },
+    { id: "sample-bbl", type: "tournament", sport: "Cricket", name: "BBL", year, teams: [team("SYDNEY SIXERS", "SS"), team("PERTH SCORCHERS", "PS"), team("MELBOURNE STARS", "MS")] },
+    { id: "sample-wpl", type: "tournament", sport: "Cricket", name: "WPL", year, teams: [team("DELHI CAPITALS", "DC"), team("UP WARRIORZ", "UPW")] },
+    { id: "sample-eng", type: "tour", sport: "Cricket", name: "", year, teams: [team("ENGLAND", "ENG"), team("INDIA", "IND")] },
+    { id: "sample-nz", type: "tour", sport: "Cricket", name: "", year, teams: [team("AUSTRALIA", "AUS"), team("NEW ZEALAND", "NZ")] },
+  ];
+}
+
+export function sampleBets() {
+  const year = new Date().getFullYear();
+  let n = 0;
+  // A manual profit/loss entry
+  const manual = (tournament, matchNo, matchName, selection, profitLoss, ago) => ({ id: `sample-${++n}`, sport: "Cricket", tournament, matchNo, matchName, selection, isManual: true, betType: "Back", odds: 0, stake: 0, profitLoss, result: profitLoss > 0 ? "Win" : "Loss", remark: "", date: dayAgo(ago) });
+  // One bet of a paper-trading match
+  const paper = (tournament, matchNo, matchName, selection, odds, stake, profitLoss, result, ago) => ({ id: `sample-${++n}`, sport: "Cricket", tournament, matchNo, matchName, selection, isManual: false, betType: "Back", odds, stake, profitLoss, result, remark: "", date: dayAgo(ago) });
+  const ipl = `IPL ${year}`, bbl = `BBL ${year}`, wpl = `WPL ${year}`, eng = `INDIA TOUR OF ENGLAND ${year}`, nz = `NEW ZEALAND TOUR OF AUSTRALIA ${year}`;
+  return [
+    // IPL: overall profit
+    manual(ipl, "T20 · Match 1", "CSK vs MI", "CSK", 1200, 12),
+    manual(ipl, "T20 · Match 2", "RCB vs KKR", "RCB", -400, 10),
+    manual(ipl, "T20 · Match 3", "CSK vs RCB", "CSK", 900, 7),
+    paper(ipl, "T20 · Match 4", "MI vs KKR", "MI", 2.1, 500, 550, "Win", 3),
+    paper(ipl, "T20 · Match 4", "MI vs KKR", "KKR", 2.0, 300, -300, "Loss", 3),
+    manual(ipl, "T20 · Match 5", "CSK vs KKR", "KKR", -600, 0),
+    // BBL: overall loss
+    manual(bbl, "T20 · Match 1", "SS vs PS", "SS", -1500, 9),
+    manual(bbl, "T20 · Match 2", "MS vs SS", "MS", 300, 6),
+    paper(bbl, "T20 · Match 3", "PS vs MS", "PS", 1.8, 1000, -1000, "Loss", 1),
+    // WPL: small profit, one pending match
+    manual(wpl, "T20 · Match 1", "DC vs UPW", "DC", 250, 5),
+    paper(wpl, "T20 · Match 2", "UPW vs DC", "UPW", 2.4, 400, 0, "Pending", 0),
+    // Tours
+    manual(eng, "ODI · Match 1", "ENG vs IND", "IND", 2000, 15),
+    manual(eng, "ODI · Match 2", "ENG vs IND", "IND", -2500, 13),
+    manual(eng, "TEST · Match 1", "ENG vs IND", "ENG", 700, 4),
+    manual(nz, "T20 · Match 1", "AUS vs NZ", "NZ", -350, 2),
+    // An older match with no saved tournament, to show the "Other matches" group
+    paper("Asia Cup", "Match 1", "IND vs PAK", "IND", 1.8, 100, 80, "Win", 20),
+  ];
+}
