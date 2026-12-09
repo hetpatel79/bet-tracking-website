@@ -1217,12 +1217,15 @@ function ShareResult({ info, onChange, entries, margin, rows, note }) {
   const send = () => {
     const now = new Date();
     const two = (n) => String(n).padStart(2, "0");
+    const [first, second] = matchSides(info);
+    // Tour: "INDIA TOUR OF ENGLAND" (touring side first). Tournament: "CSK vs MI".
+    const title = first && second ? (tour ? `${second} TOUR OF ${first}` : `${first} vs ${second}`) : "";
     shareResultImage({
       date: now.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
       fileDate: `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`,
       details: [tour ? "" : capitals(info.tournament), info.format, info.number && `MATCH ${info.number}`].filter(Boolean).join("  ·  "),
-      first: matchSides(info)[0],
-      second: matchSides(info)[1],
+      title,
+      detailsBelow: tour,
       team: pickedTeam(info),
       entries: entries.map((e, i) => ({
         label: `L${i + 1}`,

@@ -48,7 +48,7 @@ function wrap(ctx, value, max) {
 }
 
 // Returns the height used, so the same code can first measure and then draw.
-function paint(ctx, { date, details, first, second, team, entries, total, fee, rows, note }) {
+function paint(ctx, { date, title, details, detailsBelow, team, entries, total, fee, rows, note }) {
   const inner = WIDTH - PAD * 2;
   let y = 60;
 
@@ -56,19 +56,21 @@ function paint(ctx, { date, details, first, second, team, entries, total, fee, r
   text(ctx, date, WIDTH - PAD, y, { size: 20, weight: 600, color: "#6B6252", align: "right" });
   y += 22;
 
-  const versus = first && second ? `${first} vs ${second}` : "";
-  if (details) {
+  const drawDetails = () => {
+    if (!details) return;
     y += 36;
     text(ctx, details, PAD, y, { size: 22, weight: 600, color: "#6B6252", max: inner });
-  }
-  if (versus) {
+  };
+  if (!detailsBelow) drawDetails();
+  if (title) {
     y += 44;
     // Long team names get a smaller title so both stay readable
     let size = 34;
     font(ctx, size, 800);
-    while (size > 18 && ctx.measureText(versus).width > inner) font(ctx, --size, 800);
-    text(ctx, versus, PAD, y, { size, weight: 800, color: "#0B1530", max: inner });
+    while (size > 18 && ctx.measureText(title).width > inner) font(ctx, --size, 800);
+    text(ctx, title, PAD, y, { size, weight: 800, color: "#0B1530", max: inner });
   }
+  if (detailsBelow) drawDetails();
   if (team) {
     y += 36;
     text(ctx, `Your team: ${team}`, PAD, y, { size: 21, weight: 700, color: "#17603A", max: inner });
@@ -161,7 +163,7 @@ export function shareResultImage(data) {
   ctx.fillRect(0, 0, WIDTH, height);
   paint(ctx, data);
 
-  const name = [data.first && data.second ? `${data.first} vs ${data.second}` : data.team, data.fileDate]
+  const name = [data.title || data.team, data.fileDate]
     .join(" ")
     .replace(/[^\p{L}\p{M}\p{N} ._-]+/gu, " ")
     .replace(/\s+/g, " ")
