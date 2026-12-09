@@ -2349,6 +2349,32 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
     }
   };
 
+  // Deleting a tour or tournament also deletes every match entered under it
+  const removeSeries = async (s) => {
+    const title = seriesTitle(s);
+    const doomed = bets.filter((b) => b.tournament === title);
+    const matches = new Set(doomed.map(getMatchKey)).size;
+    const warning = doomed.length
+      ? `Delete ${title}?\n\nThis will also permanently delete its ${matches} match${matches === 1 ? "" : "es"} (${doomed.length} ${doomed.length === 1 ? "entry" : "entries"}) and their profit/loss. This cannot be undone.`
+      : `Delete ${title}? It has no matches.`;
+    if (!window.confirm(warning)) return;
+    if (sample) return notSaved();
+    const gone = [];
+    try {
+      for (const b of doomed) {
+        const res = await apiCall(`/bets/${b.id}`, { method: "DELETE" });
+        gone.push(b.id);
+        onUpdateUser({ walletBalance: res.walletBalance });
+      }
+    } catch (e) {
+      setBets((prev) => prev.filter((b) => !gone.includes(b.id)));
+      alert(`Could not delete all matches (${e.message}). The ${s.type} was kept; try again.`);
+      return;
+    }
+    setBets((prev) => prev.filter((b) => !gone.includes(b.id)));
+    updateSeries(series.filter((x) => x.id !== s.id));
+  };
+
   const addBet = async (betData) => {
     if (sample) return notSaved();
     setLoading(true);
@@ -2520,6 +2546,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
           <SeriesTab
             series={series}
             onSaveSeries={updateSeries}
+            onRemoveSeries={removeSeries}
             addSignal={addSignal}
             matchesFor={matchesFor}
             otherMatches={otherMatches}

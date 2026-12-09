@@ -324,7 +324,7 @@ function InsideFilters({ value, onChange }) {
 }
 
 // The "Tournaments & Tours" tab
-export function SeriesTab({ series, onSaveSeries, matchesFor, otherMatches, addSignal = 0 }) {
+export function SeriesTab({ series, onSaveSeries, onRemoveSeries, matchesFor, otherMatches, addSignal = 0 }) {
   const [editing, setEditing] = useState(null); // series being added or edited
   const [open, setOpen] = useState({}); // which cards show their matches
   useEffect(() => {
@@ -399,7 +399,7 @@ export function SeriesTab({ series, onSaveSeries, matchesFor, otherMatches, addS
                 </ul>
                 <div style={{ display: "flex", gap: "16px", borderTop: "1px solid rgba(27,23,16,0.07)", borderBottom: "1px solid rgba(27,23,16,0.07)", padding: "4px 0", marginBottom: "12px" }}>
                   <button type="button" style={linkButton} onClick={() => setEditing(s)}>Edit</button>
-                  <button type="button" style={{ ...linkButton, color: "#9B2C2C" }} onClick={() => window.confirm(`Remove ${seriesTitle(s)}? Matches already entered are kept.`) && onSaveSeries(series.filter((x) => x.id !== s.id))}>Remove</button>
+                  <button type="button" style={{ ...linkButton, color: "#9B2C2C" }} onClick={() => onRemoveSeries(s)}>Delete</button>
                 </div>
                 {found.length === 0 ? (
                   <p style={{ fontSize: "13px", color: "#8A8270" }}>No matches yet. Use Add Profit/Loss or Paper Trading.</p>
