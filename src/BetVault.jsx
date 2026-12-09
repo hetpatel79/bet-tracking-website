@@ -94,6 +94,19 @@ const RC = {
 
 const getMatchKey = (bet) => [bet?.sport || "", bet?.tournament || "", bet?.matchNo || "", bet?.matchName || ""].join("||");
 
+// The server sends full timestamps; the filters compare plain days (YYYY-MM-DD).
+// A date picked without a time is stored as midnight UTC, so its own day is kept.
+// Real timestamps (paper trades) are turned into the day on the person's own clock.
+const dayOf = (value) => {
+  if (!value) return "";
+  const text = String(value);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return text;
+  if (/T00:00:00(\.0+)?Z$/.test(text)) return text.slice(0, 10);
+  const d = new Date(text);
+  if (Number.isNaN(d.getTime())) return text.slice(0, 10);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
 const buildMatchSummaries = (bets = []) => {
   const groups = {};
 
@@ -110,7 +123,7 @@ const buildMatchSummaries = (bets = []) => {
     const anyPending = matchBets.some((b) => b.result === "Pending");
     const result = anyPending ? "Pending" : netPL > 0 ? "Win" : netPL < 0 ? "Loss" : "Void";
     const latestDate = matchBets
-      .map((b) => b.date || "")
+      .map((b) => dayOf(b.date))
       .sort()
       .slice(-1)[0] || "";
 
