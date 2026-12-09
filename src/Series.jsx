@@ -259,38 +259,47 @@ export function SeriesTab({ series, onSaveSeries, toolbar, matchesFor, otherMatc
           const won = found.filter((m) => m.netPL > 0).length;
           const lost = found.filter((m) => m.netPL < 0).length;
           return (
-          <article key={s.id} style={{ ...S.card, padding: "14px", boxShadow: "0 4px 16px rgba(120,90,20,0.08)" }}>
-            <p style={{ ...S.label, marginBottom: "4px" }}>{s.type === "tour" ? "TOUR" : "TOURNAMENT"} · {s.sport.toUpperCase()} · {s.teams.length} TEAMS</p>
-            <h3 style={{ fontSize: "16px", fontWeight: "800", overflowWrap: "anywhere" }}>{seriesTitle(s)}</h3>
-            {found.length > 0 && (
-              <p style={{ fontSize: "13px", fontWeight: "700", marginTop: "8px", color: net > 0 ? "#1F7A4D" : net < 0 ? "#9B2C2C" : "#6B6252" }}>
-                {net > 0 ? "+" : net < 0 ? "-" : ""}₹{Math.abs(Math.round(net)).toLocaleString("en-IN")}
-                <span style={{ fontWeight: "500", color: "#8A8270" }}> · {won} profit · {lost} loss · {found.length} {found.length === 1 ? "match" : "matches"}</span>
-              </p>
+          <article key={s.id} style={{ ...S.card, padding: 0, boxShadow: "0 4px 16px rgba(120,90,20,0.08)" }}>
+            <button type="button" aria-expanded={!!shown} onClick={() => setOpen({ ...open, [s.id]: !open[s.id] })} style={{ display: "flex", alignItems: "center", gap: "10px", width: "100%", padding: "14px", background: "none", border: "none", cursor: "pointer", textAlign: "left", fontFamily: "inherit", color: "inherit" }}>
+              <span style={{ flex: 1, minWidth: 0 }}>
+                <span style={{ ...S.label, display: "block", marginBottom: "2px" }}>{s.type === "tour" ? "TOUR" : "TOURNAMENT"}</span>
+                <span style={{ display: "block", fontSize: "16px", fontWeight: "800", overflowWrap: "anywhere" }}>{seriesTitle(s)}</span>
+              </span>
+              {found.length > 0 && <span style={{ fontSize: "13px", fontWeight: "700", color: net > 0 ? "#1F7A4D" : net < 0 ? "#9B2C2C" : "#6B6252" }}>{net > 0 ? "+" : net < 0 ? "-" : ""}₹{Math.abs(Math.round(net)).toLocaleString("en-IN")}</span>}
+              <span aria-hidden="true" style={{ color: "#8A6508", fontSize: "13px" }}>{shown ? "▾" : "▸"}</span>
+            </button>
+            {shown && (
+              <div style={{ padding: "0 14px 14px" }}>
+                <p style={{ fontSize: "12px", color: "#8A8270" }}>
+                  {s.sport} · {s.teams.length} teams{found.length > 0 && ` · ${won} profit · ${lost} loss · ${found.length} ${found.length === 1 ? "match" : "matches"}`}
+                </p>
+                <ul style={{ listStyle: "none", display: "flex", flexWrap: "wrap", gap: "6px", padding: 0, margin: "10px 0" }}>
+                  {s.teams.map((t) => (
+                    <li key={t.short} style={{ padding: "5px 9px", borderRadius: "8px", background: "rgba(184,134,11,0.1)", fontSize: "11px", color: "#4A4234" }}>
+                      <strong>{t.short}</strong> {t.name}
+                    </li>
+                  ))}
+                </ul>
+                <div style={{ display: "flex", gap: "16px", borderTop: "1px solid rgba(27,23,16,0.07)", borderBottom: "1px solid rgba(27,23,16,0.07)", padding: "4px 0", marginBottom: "12px" }}>
+                  <button type="button" style={linkButton} onClick={() => setEditing(s)}>Edit</button>
+                  <button type="button" style={{ ...linkButton, color: "#9B2C2C" }} onClick={() => window.confirm(`Remove ${seriesTitle(s)}? Matches already entered are kept.`) && onSaveSeries(series.filter((x) => x.id !== s.id))}>Remove</button>
+                </div>
+                {found.length ? matchesFor.render(found) : <p style={{ fontSize: "13px", color: "#8A8270" }}>No matches yet. Use Add Profit/Loss or Paper Trading.</p>}
+              </div>
             )}
-            <ul style={{ listStyle: "none", display: "flex", flexWrap: "wrap", gap: "6px", padding: 0, margin: "10px 0" }}>
-              {s.teams.map((t) => (
-                <li key={t.short} style={{ padding: "5px 9px", borderRadius: "8px", background: "rgba(184,134,11,0.1)", fontSize: "11px", color: "#4A4234" }}>
-                  <strong>{t.short}</strong> {t.name}
-                </li>
-              ))}
-            </ul>
-            <div style={{ display: "flex", alignItems: "center", gap: "16px", borderTop: "1px solid rgba(27,23,16,0.07)", paddingTop: "6px" }}>
-              <button type="button" aria-expanded={!!shown} style={{ ...linkButton, flex: 1, textAlign: "left" }} onClick={() => setOpen({ ...open, [s.id]: !open[s.id] })}>
-                {shown ? "▾" : "▸"} Matches ({found.length})
-              </button>
-              <button type="button" style={linkButton} onClick={() => setEditing(s)}>Edit</button>
-              <button type="button" style={{ ...linkButton, color: "#9B2C2C" }} onClick={() => window.confirm(`Remove ${seriesTitle(s)}? Matches already entered are kept.`) && onSaveSeries(series.filter((x) => x.id !== s.id))}>Remove</button>
-            </div>
-            {shown && <div style={{ marginTop: "12px" }}>{found.length ? matchesFor.render(found) : <p style={{ fontSize: "13px", color: "#8A8270" }}>No matches yet. Use Add Profit/Loss or Paper Trading.</p>}</div>}
           </article>
           );
         })}
         {otherMatches.length > 0 && (
-          <article style={{ ...S.card, padding: "14px" }}>
-            <p style={{ ...S.label, marginBottom: "4px" }}>NOT IN A SAVED TOURNAMENT OR TOUR</p>
-            <h3 style={{ fontSize: "16px", fontWeight: "800", marginBottom: "10px" }}>Other matches ({otherMatches.length})</h3>
-            {matchesFor.render(otherMatches)}
+          <article style={{ ...S.card, padding: 0 }}>
+            <button type="button" aria-expanded={!!(forceOpen || open.other)} onClick={() => setOpen({ ...open, other: !open.other })} style={{ display: "flex", alignItems: "center", gap: "10px", width: "100%", padding: "14px", background: "none", border: "none", cursor: "pointer", textAlign: "left", fontFamily: "inherit", color: "inherit" }}>
+              <span style={{ flex: 1 }}>
+                <span style={{ ...S.label, display: "block", marginBottom: "2px" }}>NOT IN A SAVED TOURNAMENT OR TOUR</span>
+                <span style={{ fontSize: "16px", fontWeight: "800" }}>Other matches ({otherMatches.length})</span>
+              </span>
+              <span aria-hidden="true" style={{ color: "#8A6508", fontSize: "13px" }}>{forceOpen || open.other ? "▾" : "▸"}</span>
+            </button>
+            {(forceOpen || open.other) && <div style={{ padding: "0 14px 14px" }}>{matchesFor.render(otherMatches)}</div>}
           </article>
         )}
       </div>
