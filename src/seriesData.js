@@ -110,6 +110,10 @@ export function sampleSeries() {
     { id: "sample-wpl", type: "tournament", sport: "Cricket", name: "WPL", year, teams: [team("DELHI CAPITALS", "DC"), team("UP WARRIORZ", "UPW")] },
     { id: "sample-eng", type: "tour", sport: "Cricket", name: "", year, teams: [team("ENGLAND", "ENG"), team("INDIA", "IND")] },
     { id: "sample-nz", type: "tour", sport: "Cricket", name: "", year, teams: [team("AUSTRALIA", "AUS"), team("NEW ZEALAND", "NZ")] },
+    { id: "sample-sa", type: "tour", sport: "Cricket", name: "", year, teams: [team("INDIA", "IND"), team("SOUTH AFRICA", "SA")] },
+    { id: "sample-sl", type: "tour", sport: "Cricket", name: "", year, teams: [team("SRI LANKA", "SL"), team("ENGLAND", "ENG")] },
+    { id: "sample-wi", type: "tour", sport: "Cricket", name: "", year, teams: [team("WEST INDIES", "WI"), team("INDIA", "IND")] },
+    { id: "sample-pak", type: "tour", sport: "Cricket", name: "", year, teams: [team("PAKISTAN", "PAK"), team("NEW ZEALAND", "NZ")] },
   ];
 }
 
@@ -121,6 +125,7 @@ export function sampleBets() {
   // One bet of a paper-trading match
   const paper = (tournament, matchNo, matchName, selection, odds, stake, profitLoss, result, ago) => ({ id: `sample-${++n}`, sport: "Cricket", tournament, matchNo, matchName, selection, isManual: false, betType: "Back", odds, stake, profitLoss, result, remark: "", date: dayAgo(ago) });
   const ipl = `IPL ${year}`, bbl = `BBL ${year}`, wpl = `WPL ${year}`, eng = `INDIA TOUR OF ENGLAND ${year}`, nz = `NEW ZEALAND TOUR OF AUSTRALIA ${year}`;
+  const sa = `SOUTH AFRICA TOUR OF INDIA ${year}`, sl = `ENGLAND TOUR OF SRI LANKA ${year}`, wi = `INDIA TOUR OF WEST INDIES ${year}`, pak = `NEW ZEALAND TOUR OF PAKISTAN ${year}`;
   return [
     // IPL: overall profit
     manual(ipl, "T20 · Match 1", "CSK vs MI", "CSK", 1200, 12),
@@ -141,6 +146,20 @@ export function sampleBets() {
     manual(eng, "ODI · Match 2", "ENG vs IND", "IND", -2500, 13),
     manual(eng, "TEST · Match 1", "ENG vs IND", "ENG", 700, 4),
     manual(nz, "T20 · Match 1", "AUS vs NZ", "NZ", -350, 2),
+    // More tours: SA tour of India (profit), England in Sri Lanka (loss), India in West Indies (mixed), NZ in Pakistan (one pending)
+    manual(sa, "TEST · Match 1", "IND vs SA", "IND", 1800, 18),
+    manual(sa, "TEST · Match 2", "IND vs SA", "SA", -700, 11),
+    paper(sa, "ODI · Match 1", "IND vs SA", "IND", 1.6, 1000, 600, "Win", 6),
+    paper(sa, "ODI · Match 2", "IND vs SA", "SA", 2.2, 500, 600, "Win", 4),
+    manual(sl, "T20 · Match 1", "SL vs ENG", "ENG", -1200, 16),
+    manual(sl, "T20 · Match 2", "SL vs ENG", "SL", -300, 14),
+    paper(sl, "T20 · Match 3", "SL vs ENG", "ENG", 1.9, 800, 720, "Win", 8),
+    manual(wi, "ODI · Match 1", "WI vs IND", "IND", 500, 19),
+    manual(wi, "ODI · Match 2", "WI vs IND", "WI", -500, 17),
+    manual(wi, "T20 · Match 1", "WI vs IND", "IND", 0, 5),
+    paper(pak, "TEST · Match 1", "PAK vs NZ", "NZ", 3.0, 300, -300, "Loss", 12),
+    paper(pak, "ODI · Match 1", "PAK vs NZ", "PAK", 1.7, 600, 420, "Win", 2),
+    paper(pak, "ODI · Match 2", "PAK vs NZ", "NZ", 2.5, 400, 0, "Pending", 0),
     // An older match with no saved tournament, to show the "Other matches" group
     paper("Asia Cup", "Match 1", "IND vs PAK", "IND", 1.8, 100, 80, "Win", 20),
   ];
