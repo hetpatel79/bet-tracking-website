@@ -353,11 +353,9 @@ export function SeriesTab({ series, onSaveSeries, onRemoveSeries, matchesFor, on
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-      <button type="button" onClick={() => setEditing(emptySeries())} style={{ ...primaryButton, maxWidth: "360px", alignSelf: "center" }}>+ Add tournament / tour</button>
-
       {series.length === 0 && (
         <p style={{ ...S.card, padding: "36px 20px", textAlign: "center", fontSize: "14px", color: "#8A8270" }}>
-          Add a tournament or tour with its teams. Then pick them when you enter a match.
+          No tournaments or tours yet. Use Add Tournament / Tour on the Home screen, then pick them when you enter a match.
         </p>
       )}
 
