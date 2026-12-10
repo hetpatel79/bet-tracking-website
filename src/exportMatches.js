@@ -11,8 +11,10 @@ const day = (v) => (v ? String(v).slice(0, 10) : "");
 function splitNo(matchNo) {
   const text = String(matchNo || "");
   const [first, ...rest] = text.split("·").map((t) => t.trim());
-  if (!rest.length) return { format: "", number: (text.match(/\d+/) || [""])[0] };
-  return { format: first, number: (rest.join(" ").match(/\d+/) || [""])[0] };
+  // Keep the number; if the label has none (for example "Manual"), keep the label so nothing is lost
+  if (!rest.length) return { format: "", number: (text.match(/\d+/) || [text])[0] };
+  const tail = rest.join(" ");
+  return { format: first, number: (tail.match(/\d+/) || [tail])[0] };
 }
 
 const ENTRY_HEAD = ["Date", "Sport", "Kind", "Tournament / Tour", "Format", "Match no.", "Match", "Entry type", "Bet type", "Selection", "Odds", "Stake (₹)", "Entry result", "Entry profit / loss (₹)", "Entry remark", "Learning remark", "Match result", "Match profit / loss (₹)"];
@@ -91,7 +93,11 @@ export async function downloadMatches({ matches, format, title, kind = "" }) {
     const cell = (v, bold) => (typeof v === "number" ? { value: v, type: Number, ...(bold ? { fontWeight: "bold" } : {}) } : v === "" ? null : { value: String(safe(v)), ...(bold ? { fontWeight: "bold" } : {}) });
     const sheet = (head, rows, widths) => {
       const t = tidy(head, rows, matches, widths);
-      return { data: [t.head.map((value) => ({ value, fontWeight: "bold" })), ...t.rows.map((r) => r.map((v) => cell(v)))], columns: t.widths.map((width) => ({ width })) };
+      const asDate = (v) => {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v));
+        return m ? { value: new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])), type: Date, format: "dd-mmm-yyyy" } : null;
+      };
+      return { data: [t.head.map((value) => ({ value, fontWeight: "bold" })), ...t.rows.map((r) => r.map((v, i) => (t.head[i] === "Date" && asDate(v)) || cell(v)))], columns: t.widths.map((width) => ({ width })) };
     };
     const blob = await writeExcelFile([
       { sheet: "Matches", ...sheet(MATCH_HEAD, matchRows(matches, kind), [12, 10, 12, 34, 8, 10, 18, 8, 10, 14, 16, 24, 30]) },
@@ -108,7 +114,11 @@ export async function downloadMatches({ matches, format, title, kind = "" }) {
   doc.text(`Downloaded ${new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}`, 40, 56);
   // The standard PDF font has no rupee sign, so amounts are written with "Rs"
   const rs = (h) => h.replace("(₹)", "(Rs)");
-  const money = (v) => (typeof v === "number" ? v.toLocaleString("en-IN") : String(v));
+  const nice = (v) => {
+    const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v));
+    return d ? new Date(+d[1], +d[2] - 1, +d[3]).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : String(v);
+  };
+  const money = (v) => (typeof v === "number" ? v.toLocaleString("en-IN") : nice(v));
   const totalNet = num(matches.reduce((a, m) => a + (Number(m.netPL) || 0), 0));
   const totalStake = num(matches.reduce((a, m) => a + (Number(m.totalStake) || 0), 0));
   // Choose some of the columns by name, then drop the ones that carry no information
