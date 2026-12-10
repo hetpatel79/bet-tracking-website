@@ -2518,12 +2518,17 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
             </div>
             <div>
               <div style={{ fontFamily: "'Fraunces', serif", fontSize: "18px", fontWeight: "600", color: "#1B1710", letterSpacing: "-0.2px" }}>BetVault</div>
-              <div style={{ fontSize: "10px", color: "#B8860B", fontWeight: "700", letterSpacing: "2px" }}>PORTFOLIO TRACKER</div>
+              <div className="hdr-sub" style={{ fontSize: "10px", color: "#B8860B", fontWeight: "700", letterSpacing: "2px" }}>PORTFOLIO TRACKER</div>
             </div>
           </div>
 
+          <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <button onClick={() => setShowWallet(true)} aria-label="Wallet: manage funds" className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "6px", padding: "9px 10px", borderRadius: "10px", border: "1px solid rgba(184,134,11,0.35)", background: "rgba(184,134,11,0.1)", color: "#8A6508", cursor: "pointer", fontFamily: "inherit" }}>
+              <Wallet size={15} />
+              <span style={{ fontFamily: "DM Mono,monospace", fontSize: "13px", fontWeight: "700", color: "#1B1710", whiteSpace: "nowrap" }}>{fmt(availableBalance)}</span>
+            </button>
             <div style={{ display: "flex", alignItems: "center", gap: "9px", padding: "6px 12px 6px 6px", borderRadius: "10px", border: "1px solid rgba(27,23,16,0.08)", background: "#FFFFFF" }}>
-              <div style={{ width: "28px", height: "28px", borderRadius: "8px", background: "rgba(184,134,11,0.18)", display: "flex", alignItems: "center", justifyContent: "center", color: "#B8860B", flexShrink: 0 }}>
+              <div className="hdr-av" style={{ width: "28px", height: "28px", borderRadius: "8px", background: "rgba(184,134,11,0.18)", display: "flex", alignItems: "center", justifyContent: "center", color: "#B8860B", flexShrink: 0 }}>
                 <UserCircle2 size={15} />
               </div>
               <span style={{ fontSize: "13px", fontWeight: "600", color: "#4A4234" }}>{user.username}</span>
@@ -2531,6 +2536,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
                 <LogOut size={14} />
               </button>
             </div>
+          </div>
         </div>
       </header>
 
@@ -2564,16 +2570,6 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
             <StatsCards bets={bets} statsFilters={statsFilters} onStatsFilterChange={setStatsFilters} />
             <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
               <p style={{ ...S.label, marginBottom: 0 }}>QUICK ACTIONS</p>
-              <button onClick={() => setShowWallet(true)} className="nav-btn" style={{ ...tile, flexDirection: "row", justifyContent: "space-between", padding: "12px 16px" }}>
-                <span style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                  <Wallet size={18} />
-                  <span style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", lineHeight: 1.2 }}>
-                    <span style={{ fontSize: "11px", color: "#A69C87", fontWeight: "600" }}>Available balance</span>
-                    <span style={{ fontFamily: "DM Mono,monospace", fontSize: "16px", color: "#1B1710" }}>{fmt(availableBalance)}</span>
-                  </span>
-                </span>
-                <span style={{ fontSize: "12px", color: "#8A6508", fontWeight: "700" }}>Manage</span>
-              </button>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                 <button onClick={() => setShowManualBetModal(true)} className="action-btn" style={{ ...tile, ...tileGold }}><Plus size={18} />Add Profit/Loss</button>
                 <button onClick={() => setShowAdd(true)} className="nav-btn" style={{ ...tile, ...tileSoft }}><Plus size={18} />Paper Trading</button>
