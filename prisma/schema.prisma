@@ -41,3 +41,10 @@ model Bet {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 }
+
+// Each user's saved tournaments, tours and teams, kept as one JSON list
+model UserSeries {
+  userId    String   @id
+  data      Json     @default("[]")
+  updatedAt DateTime @default(now()) @db.Timestamptz(6)
+}
