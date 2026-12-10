@@ -52,7 +52,7 @@ function dateProblem(value, manual) {
 
 export const addBet = async (req, res) => {
   const userId = req.user.id;
-  const { sport, tournament, matchName, matchNo, odds, stake, date, matchRemark, bets, isManual, profitLoss: manualPL, remark } = req.body;
+  const { sport, tournament, matchName, matchNo, odds, stake, date, matchRemark, bets, isManual, profitLoss: manualPL } = req.body;
 
   // For manual bets, matchNo and tournament can be optional
   if (!sport || !matchName) {
