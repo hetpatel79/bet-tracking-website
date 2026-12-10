@@ -38,6 +38,18 @@ export const getBets = async (req, res) => {
   res.json(bets);
 };
 
+const MAX_AMOUNT = 100000000; // ₹10 crore, same as the app
+const MAX_ODDS = 1000;
+
+// A date that is not a real date, or a manual result dated in the future (a day of slack for time zones)
+function dateProblem(value, manual) {
+  if (value === undefined || value === null || value === "") return "";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "Invalid date";
+  if (manual && d.getTime() > Date.now() + 36 * 3600 * 1000) return "The date of a profit/loss entry cannot be in the future";
+  return "";
+}
+
 export const addBet = async (req, res) => {
   const userId = req.user.id;
   const { sport, tournament, matchName, matchNo, odds, stake, date, matchRemark, bets, isManual, profitLoss: manualPL, remark } = req.body;
@@ -73,13 +85,18 @@ export const addBet = async (req, res) => {
       if (isNaN(_odds) || isNaN(_stake)) throw new Error("Invalid numeric fields");
       if (_odds < 1) throw new Error("Odds must be at least 1");
       if (_stake <= 0) throw new Error("Stake must be greater than 0");
+      if (_odds > MAX_ODDS) throw new Error(`Odds cannot be more than ${MAX_ODDS}`);
+      if (_stake > MAX_AMOUNT) throw new Error("Stake is too large");
       if (!isValidResult(betResult)) throw new Error("Invalid result value");
     }
+    const badDate = dateProblem(date, isManualBet);
+    if (badDate) throw new Error(badDate);
 
     let profitLoss;
     let finalResult = betResult;
     if (isManualBet) {
       profitLoss = Number(bInfo.profitLoss || manualPL || 0);
+      if (!Number.isFinite(profitLoss) || Math.abs(profitLoss) > MAX_AMOUNT) throw new Error("Profit/loss amount is not valid");
       if (profitLoss > 0) finalResult = "Win";
       else if (profitLoss < 0) finalResult = "Loss";
       else finalResult = "Void";
@@ -173,7 +190,7 @@ export const addBet = async (req, res) => {
     res.status(201).json({ bets: createdBets, walletBalance: updatedUser.walletBalance });
   } catch (error) {
     const clientErrors = ["Invalid numeric fields", "Invalid result value", "Odds must be at least 1", "Stake must be greater than 0"];
-    if (clientErrors.includes(error.message)) {
+    if (clientErrors.includes(error.message) || /^(Odds cannot|Stake is too large|Profit\/loss amount|Invalid date|The date of)/.test(error.message)) {
       return res.status(400).json({ 
         message: error.message,
         received: req.body
@@ -205,7 +222,15 @@ export const updateBet = async (req, res) => {
     if (isNaN(updatedOdds) || isNaN(updatedStake)) return res.status(400).json({ message: "Invalid numeric fields" });
     if (updatedOdds < 1) return res.status(400).json({ message: "Odds must be at least 1" });
     if (updatedStake <= 0) return res.status(400).json({ message: "Stake must be greater than 0" });
+    if (updatedOdds > MAX_ODDS) return res.status(400).json({ message: `Odds cannot be more than ${MAX_ODDS}` });
+    if (updatedStake > MAX_AMOUNT) return res.status(400).json({ message: "Stake is too large" });
     if (!isValidResult(updatedResult)) return res.status(400).json({ message: "Invalid result value" });
+  }
+
+  const badDate = dateProblem(updates.date, isManualBet);
+  if (badDate) return res.status(400).json({ message: badDate });
+  if (isManualBet && updates.profitLoss !== undefined && (!Number.isFinite(Number(updates.profitLoss)) || Math.abs(Number(updates.profitLoss)) > MAX_AMOUNT)) {
+    return res.status(400).json({ message: "Profit/loss amount is not valid" });
   }
 
   // ── Locked-balance check when keeping/changing a Pending bet ────────────

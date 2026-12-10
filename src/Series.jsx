@@ -628,6 +628,7 @@ export function SeriesMatchesPage({ title, kind = "", teams = [], matchesFor, on
         <article style={{ ...S.card, padding: "12px 14px" }}>
           <span style={{ ...S.label, display: "block", marginBottom: "6px" }}>{team ? "TEAM SUMMARY" : "TEAM SUMMARY · BEST TO WORST"}</span>
           <TeamSummary teams={teams} stats={stats} team={team} onPick={setTeam} />
+          <p style={{ fontSize: "11px", color: "#8A8270", margin: "8px 0 0" }}>Counts every entry. If you backed both teams in one match, that match appears under both.</p>
         </article>
       )}
       {listed.length ? matchesFor.render(listed) : <p style={{ fontSize: "13px", color: "#8A8270", textAlign: "center" }}>No matches for these filters.</p>}

@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import {
   Plus,
   LogOut,
@@ -32,7 +32,7 @@ import { tradeFromInvestment, investmentForProfit, exitOddsForProfit, safeExitOd
 import { shareResultImage, canShareImage } from "./shareImage.js";
 import { S, CalcToggle, Sheet, primaryButton, withRange } from "./ui.jsx";
 import { MatchFields, SeriesTab, SeriesMatchesPage } from "./Series.jsx";
-import { loadSeries, saveSeries, matchFromPick, capitals, startingPick, seriesTitle, sampleSeries, sampleBets } from "./seriesData.js";
+import { loadSeries, saveSeries, matchFromPick, capitals, startingPick, seriesTitle, sampleSeries, sampleBets, fullMatchName } from "./seriesData.js";
 
 const SPORT_ICONS = {
   Cricket: "🏏",
@@ -525,6 +525,7 @@ function AuthPage({ onLogin }) {
 function AddBetModal({ onAdd, onClose, series, onSaveSeries, matches, availableBalance, lockedAmount, totalWalletBalance }) {
   const [pick, setPick] = useState(() => startingPick(series));
   const [matchRemark, setMatchRemark] = useState("");
+  const [date, setDate] = useState(today);
   const [bets, setBets] = useState([{ type: "Back", selection: "", odds: "", stake: "", remark: "", learningRemark: "" }]);
   const [err, setErr] = useState("");
 
@@ -570,6 +571,7 @@ function AddBetModal({ onAdd, onClose, series, onSaveSeries, matches, availableB
 
     onAdd({
       ...match,
+      date: date || today(),
       matchRemark,
       bets: bets.map((b) => ({ ...b, selection: selected(b), odds: parseFloat(b.odds), stake: parseFloat(b.stake) })),
     });
@@ -597,6 +599,10 @@ function AddBetModal({ onAdd, onClose, series, onSaveSeries, matches, availableB
     <Sheet title="Paper Trading" subtitle="Add a match and your bets" onClose={onClose} maxWidth={600}>
         <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
           <MatchFields series={series} onSaveSeries={onSaveSeries} value={pick} onChange={(next) => { setPick(next); setErr(""); }} />
+          <label>
+            <span style={S.label}>MATCH DATE</span>
+            <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={S.input} />
+          </label>
           <label>
             <span style={S.label}>MATCH REMARK (OPTIONAL)</span>
             <textarea value={matchRemark} onChange={(e) => setMatchRemark(e.target.value)} placeholder="e.g. Strong team form, check injuries..." style={{ ...S.input, resize: "vertical", minHeight: "50px" }} />
@@ -1655,7 +1661,7 @@ function FiltersBar({ bets, filters, onChange }) {
   );
 }
 
-function MatchCard({ bets, onUpdateBet, onAddBet, onDeleteBet, availableBalance, lockedAmount, totalWalletBalance }) {
+function MatchCard({ fullName = "", bets, onUpdateBet, onAddBet, onDeleteBet, availableBalance, lockedAmount, totalWalletBalance }) {
   const [showAddBet, setShowAddBet] = useState(false);
   const [newBet, setNewBet] = useState({ type: "Back", selection: "", odds: "", stake: "" });
   const [editLearning, setEditLearning] = useState(false);
@@ -1871,7 +1877,7 @@ const isManualMatch = bets.some((b) => b.isManual);
         </div>
       ) : (
         <>
-          <p style={{ fontSize: "14px", fontWeight: "600", color: "#3A3323", marginBottom: "10px" }}>{bet0.matchName}{bet0.matchNo && bet0.matchNo !== "Manual" && <span style={{ fontSize: "12px", color: "#8A8270" }}> · {bet0.matchNo}</span>}{matchDate && <span style={{ display: "block", fontSize: "12px", fontWeight: "500", color: "#8A8270", marginTop: "3px" }}>{fmtD(matchDate)}</span>}</p>
+          <p style={{ fontSize: "14px", fontWeight: "600", color: "#3A3323", marginBottom: "10px" }}>{bet0.matchName}{bet0.matchNo && bet0.matchNo !== "Manual" && <span style={{ fontSize: "12px", color: "#8A8270" }}> · {bet0.matchNo}</span>}{fullName && fullName.toUpperCase() !== String(bet0.matchName).toUpperCase() && <span style={{ display: "block", fontSize: "11px", fontWeight: "500", color: "#8A8270", marginTop: "3px", overflowWrap: "anywhere" }}>{fullName}</span>}{matchDate && <span style={{ display: "block", fontSize: "12px", fontWeight: "500", color: "#8A8270", marginTop: "3px" }}>{fmtD(matchDate)}</span>}</p>
 
           {bet0.matchRemark && (
             <div style={{ fontSize: "12px", color: "#D4AF37", marginBottom: "12px", padding: "8px 12px", background: "rgba(212,175,55,0.1)", borderRadius: "6px", borderLeft: "2px solid rgba(212,175,55,0.5)" }}>
@@ -2166,12 +2172,31 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
   const owner = user.id || user.username;
   const [seriesEdited, setSeriesEdited] = useState(false);
 
+  // The time the server last saved the list. Sent back with each save so a clash with another device is noticed.
+  const stamp = useRef(undefined);
+
+  const reloadSeries = async () => {
+    const data = await apiCall("/series");
+    stamp.current = data.saved ? data.updatedAt : null;
+    if (data.saved) {
+      setSeries(data.series);
+      saveSeries(owner, data.series);
+    }
+    return data;
+  };
+
+  // Returns true when saved, "clash" when another device saved first (the list is then reloaded), false on any other failure
   const pushSeries = async (list) => {
     try {
-      await apiCall("/series", { method: "PUT", body: JSON.stringify({ series: list }) });
+      const res = await apiCall("/series", { method: "PUT", body: JSON.stringify({ series: list, baseUpdatedAt: stamp.current }) });
+      if (res.updatedAt) stamp.current = res.updatedAt;
       return true;
     } catch (e) {
       console.error("Failed to save tournaments:", e);
+      if (/another device/i.test(e.message)) {
+        try { await reloadSeries(); } catch (err) { console.error(err); }
+        return "clash";
+      }
       return false;
     }
   };
@@ -2183,6 +2208,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
       try {
         const data = await apiCall("/series");
         if (seriesEdited) return;
+        stamp.current = data.saved ? data.updatedAt : null;
         if (data.saved) {
           setSeries(data.series);
           saveSeries(owner, data.series);
@@ -2201,7 +2227,10 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
     setSeriesEdited(true);
     if (sample) return;
     saveSeries(owner, list);
-    if (!(await pushSeries(list))) {
+    const saved = await pushSeries(list);
+    if (saved === "clash") {
+      alert("Your tournaments were changed on another device, so this change was not saved. The latest list has been loaded. Please make your change again.");
+    } else if (!saved) {
       alert("Could not save your tournaments to the server. They are kept on this device and will be saved the next time you change them.");
     }
   };
@@ -2385,12 +2414,17 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
 
   // Matches shown under a tournament or tour card, in the grid or table view
   const matchesFor = (title) => filteredMatchSummaries.filter((m) => m.tournament === title);
+  const fullNameOf = (m) => {
+    const found = series.find((x) => seriesTitle(x) === m.tournament);
+    return found ? fullMatchName(found.teams, m.matchName) : "";
+  };
+
   matchesFor.render = (list) => {
     return (
       <>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(min(320px,100%),1fr))", gap: "16px" }}>
           {list.map((summary) => (
-            <MatchCard key={summary.key} bets={summary.bets} onUpdateBet={updateBet} onAddBet={addBet} onDeleteBet={deleteBet} availableBalance={availableBalance} lockedAmount={lockedAmount} totalWalletBalance={user.walletBalance} />
+            <MatchCard key={summary.key} fullName={fullNameOf(summary)} bets={summary.bets} onUpdateBet={updateBet} onAddBet={addBet} onDeleteBet={deleteBet} availableBalance={availableBalance} lockedAmount={lockedAmount} totalWalletBalance={user.walletBalance} />
           ))}
         </div>
       </>
