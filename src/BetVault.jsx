@@ -1668,6 +1668,7 @@ const isManualMatch = bets.some((b) => b.isManual);
   if (!bets || bets.length === 0) return null;
 
   const bet0 = bets[0];
+  const matchDate = bets.map((b) => dayOf(b.date)).filter(Boolean).sort().slice(-1)[0] || ""; // same day the summary uses
   const teams = bet0.matchName.split(" vs ").map((t) => t.trim()).filter(Boolean);
   const netPL = bets.reduce((sum, b) => sum + Number(b.profitLoss || 0), 0);
   const totalStake = bets.reduce((sum, b) => sum + Number(b.stake || 0), 0);
@@ -1870,7 +1871,7 @@ const isManualMatch = bets.some((b) => b.isManual);
         </div>
       ) : (
         <>
-          <p style={{ fontSize: "14px", fontWeight: "600", color: "#3A3323", marginBottom: "10px" }}>{bet0.matchName}{bet0.matchNo && bet0.matchNo !== "Manual" && <span style={{ fontSize: "12px", color: "#8A8270" }}> · {bet0.matchNo}</span>}</p>
+          <p style={{ fontSize: "14px", fontWeight: "600", color: "#3A3323", marginBottom: "10px" }}>{bet0.matchName}{bet0.matchNo && bet0.matchNo !== "Manual" && <span style={{ fontSize: "12px", color: "#8A8270" }}> · {bet0.matchNo}</span>}{matchDate && <span style={{ display: "block", fontSize: "12px", fontWeight: "500", color: "#8A8270", marginTop: "3px" }}>📅 {fmtD(matchDate)}</span>}</p>
 
           {bet0.matchRemark && (
             <div style={{ fontSize: "12px", color: "#D4AF37", marginBottom: "12px", padding: "8px 12px", background: "rgba(212,175,55,0.1)", borderRadius: "6px", borderLeft: "2px solid rgba(212,175,55,0.5)" }}>
