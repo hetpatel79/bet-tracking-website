@@ -33,7 +33,7 @@ import {
 import { tradeFromInvestment, investmentForProfit, exitOddsForProfit, safeExitOdds, backOddsFromOpposite, averageBackOdds, layeredProfit, LIMITS, oddsError, amountError, targetError, marginError, cashoutError, layeredLevels } from "./tradingMath.js";
 import { shareResultImage, canShareImage } from "./shareImage.js";
 import { S, CalcToggle, Sheet, primaryButton } from "./ui.jsx";
-import { MatchFields, SeriesTab, MatchesTab } from "./Series.jsx";
+import { MatchFields, SeriesTab, SeriesMatchesPage } from "./Series.jsx";
 import { loadSeries, saveSeries, matchFromPick, capitals, startingPick, seriesTitle, sampleSeries, sampleBets } from "./seriesData.js";
 
 const SPORT_ICONS = {
@@ -2283,8 +2283,8 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
   const [showCalculator, setShowCalculator] = useState(false);
   const [showManualBetModal, setShowManualBetModal] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [tab, setTab] = useState("matches"); // "matches" (Home) | "all" | "series"
-  const [matchFocus, setMatchFocus] = useState(""); // tournament or tour shown on the Matches page
+  const [tab, setTab] = useState("matches"); // "matches" (Home) | "series"
+  const [matchFocus, setMatchFocus] = useState(null); // title of the tournament or tour whose matches page is open
   const [addSignal, setAddSignal] = useState(0); // asks the Tournaments tab to open its add form
   // Opening the site with ?sample shows made-up tournaments and matches. Nothing is saved or sent.
   const sample = useMemo(() => new URLSearchParams(window.location.search).has("sample"), []);
@@ -2537,26 +2537,29 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
       {sample && <p style={{ background: "#FFF6E9", borderBottom: "1px solid rgba(214,140,40,0.35)", color: "#8A5A0B", fontSize: "12px", fontWeight: "600", textAlign: "center", padding: "8px 12px" }}>Sample data for trying the app. Nothing here is saved.</p>}
 
       <main style={{ maxWidth: "1400px", margin: "0 auto", padding: "20px", display: "flex", flexDirection: "column", gap: "16px" }}>
-        <div style={{ width: "100%", maxWidth: "420px", margin: "0 auto" }}>
-          <CalcToggle value={tab} onChange={setTab} options={[{ key: "matches", label: "Home" }, { key: "all", label: "Matches" }, { key: "series", label: "Tournaments" }]} />
-        </div>
+        {matchFocus && (
+          <div style={{ width: "100%", maxWidth: "640px", margin: "0 auto" }}>
+            <SeriesMatchesPage title={matchFocus} matchesFor={matchesFor} onBack={() => setMatchFocus(null)} />
+          </div>
+        )}
 
-        {tab === "series" && (
+        {!matchFocus && <div style={{ width: "100%", maxWidth: "420px", margin: "0 auto" }}>
+          <CalcToggle value={tab} onChange={setTab} options={[{ key: "matches", label: "Home" }, { key: "series", label: "Tournaments" }]} />
+        </div>}
+
+        {!matchFocus && tab === "series" && (
           <SeriesTab
             series={series}
             onSaveSeries={updateSeries}
             onRemoveSeries={removeSeries}
             addSignal={addSignal}
             matchesFor={matchesFor}
-            onViewMatches={(title) => { setMatchFocus(title); setTab("all"); window.scrollTo(0, 0); }}
+            onViewMatches={(title) => { setMatchFocus(title); window.scrollTo(0, 0); }}
           />
         )}
 
-        {tab === "all" && (
-          <MatchesTab series={series} matchesFor={matchesFor} allMatches={filteredMatchSummaries} focus={matchFocus} onFocus={setMatchFocus} />
-        )}
 
-        {tab === "matches" && (
+        {!matchFocus && tab === "matches" && (
           <>
             <StatsCards bets={bets} statsFilters={statsFilters} onStatsFilterChange={setStatsFilters} />
             <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
@@ -2577,7 +2580,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
                 <button onClick={() => { setTab("series"); setAddSignal((n) => n + 1); }} className="nav-btn" style={{ ...tile, ...tileSoft }}><Trophy size={18} />Add Tournament / Tour</button>
                 <button onClick={() => setShowCalculator(true)} className="nav-btn" style={tile}><Calculator size={18} />Calculator</button>
               </div>
-              <p style={{ fontSize: "12px", color: "#8A8270", textAlign: "center", marginTop: "4px" }}>Your matches are on the Matches page, or open a tournament or tour to view its matches.</p>
+              <p style={{ fontSize: "12px", color: "#8A8270", textAlign: "center", marginTop: "4px" }}>Open a tournament or tour in the Tournaments tab to view its matches.</p>
             </div>
           </>
         )}

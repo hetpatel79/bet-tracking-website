@@ -413,36 +413,25 @@ export function SeriesTab({ series, onSaveSeries, onRemoveSeries, matchesFor, on
   );
 }
 
-// The "Matches" page: every match in one place, filtered by tournament or tour
-export function MatchesTab({ series, matchesFor, allMatches, focus, onFocus }) {
+// A page with only one tournament's or tour's matches
+export function SeriesMatchesPage({ title, matchesFor, onBack }) {
   const [filter, setFilter] = useState(INSIDE);
-  const [query, setQuery] = useState("");
-  const saved = new Set(series.map(seriesTitle));
-  const pool = focus === "" ? allMatches : focus === "__other" ? allMatches.filter((m) => !saved.has(m.tournament)) : matchesFor(focus);
-  const q = query.trim().toLowerCase();
-  const searched = q ? pool.filter((m) => `${m.tournament} ${m.matchName} ${m.matchNo}`.toLowerCase().includes(q)) : pool;
-  const listed = applyInside(searched, filter);
+  const all = matchesFor(title);
+  const listed = applyInside(all, filter);
   const net = listed.reduce((sum, m) => sum + m.netPL, 0);
-  const hasOther = allMatches.some((m) => !saved.has(m.tournament));
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+      <button type="button" onClick={onBack} style={{ ...linkButton, alignSelf: "flex-start", fontSize: "13px" }}>← Back to Tournaments</button>
       <article style={{ ...S.card, padding: "14px" }}>
-        <label style={{ display: "block", marginBottom: "10px" }}>
-          <span style={S.label}>TOURNAMENT / TOUR</span>
-          <select aria-label="Tournament or tour" value={focus} onChange={(e) => onFocus(e.target.value)} style={small}>
-            <option value="">All tournaments and tours</option>
-            {series.map((s) => <option key={s.id} value={seriesTitle(s)}>{seriesTitle(s)}</option>)}
-            {hasOther && <option value="__other">Not in a saved tournament or tour</option>}
-          </select>
-        </label>
-        <input type="search" aria-label="Search matches" placeholder="Search matches" value={query} onChange={(e) => setQuery(e.target.value)} style={{ ...small, marginBottom: "10px" }} />
-        <InsideFilters value={filter} onChange={setFilter} />
+        <span style={{ ...S.label, display: "block", marginBottom: "2px" }}>MATCHES</span>
+        <h2 style={{ fontSize: "18px", fontWeight: "800", overflowWrap: "anywhere", margin: "0 0 12px" }}>{title}</h2>
+        {all.length > 0 && <InsideFilters value={filter} onChange={setFilter} />}
         <p style={{ fontSize: "12px", color: "#8A8270", margin: 0 }}>
           {listed.length} {listed.length === 1 ? "match" : "matches"}
           {listed.length > 0 && <> · <strong style={{ color: net > 0 ? "#1F7A4D" : net < 0 ? "#9B2C2C" : "#6B6252" }}>{net > 0 ? "+" : net < 0 ? "-" : ""}₹{Math.abs(Math.round(net)).toLocaleString("en-IN")}</strong></>}
         </p>
       </article>
-      {listed.length ? matchesFor.render(listed) : <p style={{ fontSize: "13px", color: "#8A8270", textAlign: "center" }}>No matches found.</p>}
+      {listed.length ? matchesFor.render(listed) : <p style={{ fontSize: "13px", color: "#8A8270", textAlign: "center" }}>No matches for these filters.</p>}
     </div>
   );
 }
