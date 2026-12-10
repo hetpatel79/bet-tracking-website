@@ -43,6 +43,24 @@ function matchRows(matches, kind) {
   });
 }
 
+// Keeps only the columns that carry information for this selection:
+// no odds/stake/bet-type columns when every entry is a manual profit/loss, no "Entry type" unless both kinds are mixed,
+// and no remark columns that are empty everywhere.
+function tidy(head, rows, matches, widths) {
+  const entries = matches.flatMap((m) => m.bets);
+  const paper = entries.some((b) => !b.isManual);
+  const manual = entries.some((b) => b.isManual);
+  const dropIf = (h) => {
+    if (!paper && /^(Bet type|Odds|Stake|Total stake)/.test(h)) return true;
+    if (!(paper && manual) && h === "Entry type") return true;
+    return false;
+  };
+  const optional = /remark/i;
+  const keep = head.map((h, i) => !dropIf(h) && !(optional.test(h) && rows.every((r) => r[i] === "")));
+  const pick = (r) => r.filter((_, i) => keep[i]);
+  return { head: pick(head), rows: rows.map(pick), widths: widths ? pick(widths) : undefined };
+}
+
 function save(blob, fileName) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -59,7 +77,8 @@ const safe = (v) => (typeof v === "string" && /^[=+\-@]/.test(v) ? `'${v}` : v);
 
 export function csvText(matches, kind = "") {
   const quote = (v) => `"${String(safe(v)).replace(/"/g, '""')}"`;
-  const lines = [ENTRY_HEAD, ...entryRows(matches, kind)].map((r) => r.map((v) => (typeof v === "number" ? String(v) : quote(v))).join(","));
+  const t = tidy(ENTRY_HEAD, entryRows(matches, kind), matches);
+  const lines = [t.head, ...t.rows].map((r) => r.map((v) => (typeof v === "number" ? String(v) : quote(v))).join(","));
   return "﻿" + lines.join("\r\n"); // BOM so Excel reads ₹ correctly
 }
 
@@ -70,7 +89,10 @@ export async function downloadMatches({ matches, format, title, kind = "" }) {
   if (format === "xlsx") {
     const { default: writeExcelFile } = await import("write-excel-file/universal-single-thread");
     const cell = (v, bold) => (typeof v === "number" ? { value: v, type: Number, ...(bold ? { fontWeight: "bold" } : {}) } : v === "" ? null : { value: String(safe(v)), ...(bold ? { fontWeight: "bold" } : {}) });
-    const sheet = (head, rows, widths) => ({ data: [head.map((value) => ({ value, fontWeight: "bold" })), ...rows.map((r) => r.map((v) => cell(v)))], columns: widths.map((width) => ({ width })) });
+    const sheet = (head, rows, widths) => {
+      const t = tidy(head, rows, matches, widths);
+      return { data: [t.head.map((value) => ({ value, fontWeight: "bold" })), ...t.rows.map((r) => r.map((v) => cell(v)))], columns: t.widths.map((width) => ({ width })) };
+    };
     const blob = await writeExcelFile([
       { sheet: "Matches", ...sheet(MATCH_HEAD, matchRows(matches, kind), [12, 10, 12, 34, 8, 10, 18, 8, 10, 14, 16, 24, 30]) },
       { sheet: "Entries", ...sheet(ENTRY_HEAD, entryRows(matches, kind), [12, 10, 12, 34, 8, 10, 18, 18, 10, 14, 8, 12, 12, 18, 24, 30, 12, 18]) },
@@ -89,27 +111,34 @@ export async function downloadMatches({ matches, format, title, kind = "" }) {
   const money = (v) => (typeof v === "number" ? v.toLocaleString("en-IN") : String(v));
   const totalNet = num(matches.reduce((a, m) => a + (Number(m.netPL) || 0), 0));
   const totalStake = num(matches.reduce((a, m) => a + (Number(m.totalStake) || 0), 0));
-  const summary = matchRows(matches, kind).map((r) => [r[0], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11], r[12]]);
+  // Choose some of the columns by name, then drop the ones that carry no information
+  const view = (head, rows, names) => {
+    const idx = names.map((n) => head.indexOf(n));
+    return tidy(idx.map((i) => head[i]), rows.map((r) => idx.map((i) => r[i])), matches);
+  };
+  const right = (head) => Object.fromEntries(head.map((h, i) => [i, /₹|Odds|Entries/.test(h) ? { halign: "right" } : {}]));
+  const style = { styles: { fontSize: 8, cellPadding: 4 }, headStyles: { fillColor: [184, 134, 11] } };
+
+  const m = view(MATCH_HEAD, matchRows(matches, kind), ["Date", "Tournament / Tour", "Format", "Match no.", "Match", "Entries", "Result", "Total stake (₹)", "Profit / loss (₹)", "Match remark", "Learning remarks"]);
+  const totalRow = m.head.map((h) => (h === "Match" ? `Total (${matches.length})` : h.startsWith("Total stake") ? money(totalStake) : h.startsWith("Profit") ? money(totalNet) : ""));
   autoTable(doc, {
     startY: 68,
-    head: [["Date", "Tournament / Tour", "Format", "Match no.", "Match", "Entries", "Result", "Stake (Rs)", "Profit / loss (Rs)", "Remark", "Learning remarks"]],
-    body: [...summary.map((r) => r.map(money)), ["", "", "", "", `Total (${matches.length})`, "", "", money(totalStake), money(totalNet), "", ""]],
-    styles: { fontSize: 8, cellPadding: 4 },
-    headStyles: { fillColor: [184, 134, 11] },
-    columnStyles: { 7: { halign: "right" }, 8: { halign: "right" } },
-    didParseCell: (d) => { if (d.section === "body" && d.row.index === summary.length) d.cell.styles.fontStyle = "bold"; },
+    head: [m.head.map(rs)],
+    body: [...m.rows.map((r) => r.map(money)), totalRow],
+    ...style,
+    columnStyles: right(m.head),
+    didParseCell: (d) => { if (d.section === "body" && d.row.index === m.rows.length) d.cell.styles.fontStyle = "bold"; },
   });
   doc.addPage();
   doc.setFontSize(12);
   doc.text("All entries", 40, 40);
-  const entries = entryRows(matches, kind).map((r) => [r[0], r[6], r[7], r[8], r[9], r[10], r[11], r[12], r[13], r[14], r[15]]);
+  const e = view(ENTRY_HEAD, entryRows(matches, kind), ["Date", "Match", "Entry type", "Bet type", "Selection", "Odds", "Stake (₹)", "Entry result", "Entry profit / loss (₹)", "Entry remark", "Learning remark"]);
   autoTable(doc, {
     startY: 52,
-    head: [["Date", "Match", "Entry type", "Bet type", "Selection", "Odds", rs("Stake (₹)"), "Result", rs("Profit / loss (₹)"), "Remark", "Learning remark"]],
-    body: entries.map((r) => r.map(money)),
-    styles: { fontSize: 8, cellPadding: 4 },
-    headStyles: { fillColor: [184, 134, 11] },
-    columnStyles: { 5: { halign: "right" }, 6: { halign: "right" }, 8: { halign: "right" } },
+    head: [e.head.map(rs)],
+    body: e.rows.map((r) => r.map(money)),
+    ...style,
+    columnStyles: right(e.head),
   });
   doc.save(`${base}.pdf`);
 }
