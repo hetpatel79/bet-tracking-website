@@ -2546,7 +2546,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
       <main style={{ maxWidth: "1400px", margin: "0 auto", padding: "20px", display: "flex", flexDirection: "column", gap: "16px" }}>
         {matchFocus && (
           <div style={{ width: "100%", maxWidth: "640px", margin: "0 auto" }}>
-            <SeriesMatchesPage title={matchFocus} teams={(series.find((x) => seriesTitle(x) === matchFocus) || { teams: [] }).teams} matchesFor={matchesFor} onBack={() => setMatchFocus(null)} />
+            <SeriesMatchesPage title={matchFocus} kind={(series.find((x) => seriesTitle(x) === matchFocus) || {}).type === "tour" ? "Tour" : "Tournament"} teams={(series.find((x) => seriesTitle(x) === matchFocus) || { teams: [] }).teams} matchesFor={matchesFor} onBack={() => setMatchFocus(null)} />
           </div>
         )}
 

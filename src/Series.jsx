@@ -413,7 +413,7 @@ export function SeriesTab({ series, onSaveSeries, onRemoveSeries, matchesFor, on
 }
 
 // Pick dates, a team and the exact matches, then download them as CSV, Excel or PDF
-function DownloadSheet({ title, matches, teams, onClose }) {
+function DownloadSheet({ title, kind, matches, teams, onClose }) {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [team, setTeam] = useState("");
@@ -432,7 +432,7 @@ function DownloadSheet({ title, matches, teams, onClose }) {
     setBusy(true);
     setError("");
     try {
-      await downloadMatches({ matches: chosen, format, title });
+      await downloadMatches({ matches: chosen, format, title, kind });
       onClose();
     } catch (e) {
       console.error(e);
@@ -504,7 +504,7 @@ function DownloadSheet({ title, matches, teams, onClose }) {
 }
 
 // A page with only one tournament's or tour's matches
-export function SeriesMatchesPage({ title, teams = [], matchesFor, onBack }) {
+export function SeriesMatchesPage({ title, kind = "", teams = [], matchesFor, onBack }) {
   const [filter, setFilter] = useState(INSIDE);
   const [downloading, setDownloading] = useState(false);
   const all = matchesFor(title);
@@ -524,7 +524,7 @@ export function SeriesMatchesPage({ title, teams = [], matchesFor, onBack }) {
         </p>
       </article>
       {listed.length ? matchesFor.render(listed) : <p style={{ fontSize: "13px", color: "#8A8270", textAlign: "center" }}>No matches for these filters.</p>}
-      {downloading && <DownloadSheet title={title} matches={all} teams={teams} onClose={() => setDownloading(false)} />}
+      {downloading && <DownloadSheet title={title} kind={kind} matches={all} teams={teams} onClose={() => setDownloading(false)} />}
     </div>
   );
 }
