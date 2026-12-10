@@ -3,6 +3,8 @@
 // with the match details repeated on each row, plus a per-match summary (Excel and PDF).
 // The Excel and PDF libraries are loaded only when needed, so the app opens as fast as before.
 
+import { backedTeam, teamLabel } from "./seriesData.js";
+
 const RESULT = { Win: "Profit", Loss: "Loss", Pending: "Pending", Void: "Void" };
 const num = (v) => Math.round((Number(v) || 0) * 100) / 100;
 const day = (v) => (v ? String(v).slice(0, 10) : "");
@@ -17,18 +19,22 @@ function splitNo(matchNo) {
   return { format: first, number: (tail.match(/\d+/) || [tail])[0] };
 }
 
-const ENTRY_HEAD = ["Date", "Sport", "Kind", "Tournament / Tour", "Format", "Match no.", "Match", "Entry type", "Bet type", "Selection", "Odds", "Stake (₹)", "Entry result", "Entry profit / loss (₹)", "Entry remark", "Learning remark", "Match result", "Match profit / loss (₹)"];
-const MATCH_HEAD = ["Date", "Sport", "Kind", "Tournament / Tour", "Format", "Match no.", "Match", "Entries", "Result", "Total stake (₹)", "Profit / loss (₹)", "Match remark", "Learning remarks"];
+const ENTRY_HEAD = ["Date", "Sport", "Kind", "Tournament / Tour", "Format", "Match no.", "Match", "Team 1", "Team 2", "Entry type", "Bet type", "Selection", "Backed team", "Against team", "Odds", "Stake (₹)", "Entry result", "Entry profit / loss (₹)", "Entry remark", "Learning remark", "Match result", "Match profit / loss (₹)"];
+const MATCH_HEAD = ["Date", "Sport", "Kind", "Tournament / Tour", "Format", "Match no.", "Match", "Team 1", "Team 2", "Backed team(s)", "Entries", "Result", "Total stake (₹)", "Profit / loss (₹)", "Match remark", "Learning remarks"];
 
-function entryRows(matches, kind) {
+function entryRows(matches, kind, teams = []) {
   const rows = [];
   for (const m of matches) {
     const { format, number } = splitNo(m.matchNo);
+    const [t1, t2] = String(m.matchName || "").split(/\s+vs\s+/i);
     const bets = [...m.bets].sort((a, b) => day(a.date).localeCompare(day(b.date)));
     for (const b of bets) {
+      const backed = backedTeam(b, m.matchName, teams);
+      const against = backed ? [t1, t2].map((t) => teamLabel(teams, t)).find((t) => t !== teamLabel(teams, backed)) || "" : "";
       rows.push([
         day(b.date) || m.date || "", m.sport || b.sport || "", kind, m.tournament || "", format, number, m.matchName || "",
-        b.isManual ? "Manual profit/loss" : "Paper trading", b.isManual ? "" : b.betType || "", b.selection || "",
+        teamLabel(teams, t1), teamLabel(teams, t2),
+        b.isManual ? "Manual profit/loss" : "Paper trading", b.isManual ? "" : b.betType || "", b.selection || "", backed ? teamLabel(teams, backed) : "", against,
         b.isManual ? "" : num(b.odds), b.isManual ? "" : num(b.stake), RESULT[b.result] || b.result || "", num(b.profitLoss),
         b.remark || "", b.learningRemark || "", RESULT[m.result] || m.result || "", num(m.netPL),
       ]);
@@ -37,11 +43,13 @@ function entryRows(matches, kind) {
   return rows;
 }
 
-function matchRows(matches, kind) {
+function matchRows(matches, kind, teams = []) {
   return matches.map((m) => {
     const { format, number } = splitNo(m.matchNo);
+    const [t1, t2] = String(m.matchName || "").split(/\s+vs\s+/i);
+    const backedList = [...new Set(m.bets.map((b) => backedTeam(b, m.matchName, teams)).filter(Boolean))].map((t) => teamLabel(teams, t)).join(" | ");
     const learning = m.bets.map((b) => b.learningRemark).filter(Boolean).join(" | ");
-    return [m.date || "", m.sport || "", kind, m.tournament || "", format, number, m.matchName || "", m.bets.length, RESULT[m.result] || m.result || "", num(m.totalStake), num(m.netPL), (m.bets.find((b) => b.matchRemark) || {}).matchRemark || "", learning];
+    return [m.date || "", m.sport || "", kind, m.tournament || "", format, number, m.matchName || "", teamLabel(teams, t1), teamLabel(teams, t2), backedList, m.bets.length, RESULT[m.result] || m.result || "", num(m.totalStake), num(m.netPL), (m.bets.find((b) => b.matchRemark) || {}).matchRemark || "", learning];
   });
 }
 
@@ -77,16 +85,16 @@ function save(blob, fileName) {
 // A cell that starts with = + - @ could run as a formula in Excel, so it is shown as plain text
 const safe = (v) => (typeof v === "string" && /^[=+\-@]/.test(v) ? `'${v}` : v);
 
-export function csvText(matches, kind = "") {
+export function csvText(matches, kind = "", teams = []) {
   const quote = (v) => `"${String(safe(v)).replace(/"/g, '""')}"`;
-  const t = tidy(ENTRY_HEAD, entryRows(matches, kind), matches);
+  const t = tidy(ENTRY_HEAD, entryRows(matches, kind, teams), matches);
   const lines = [t.head, ...t.rows].map((r) => r.map((v) => (typeof v === "number" ? String(v) : quote(v))).join(","));
   return "﻿" + lines.join("\r\n"); // BOM so Excel reads ₹ correctly
 }
 
-export async function downloadMatches({ matches, format, title, kind = "" }) {
+export async function downloadMatches({ matches, format, title, kind = "", teams = [] }) {
   const base = String(title || "matches").replace(/[^A-Za-z0-9 _-]+/g, "").trim().replace(/\s+/g, "-") || "matches";
-  if (format === "csv") return save(new Blob([csvText(matches, kind)], { type: "text/csv;charset=utf-8" }), `${base}.csv`);
+  if (format === "csv") return save(new Blob([csvText(matches, kind, teams)], { type: "text/csv;charset=utf-8" }), `${base}.csv`);
 
   if (format === "xlsx") {
     const { default: writeExcelFile } = await import("write-excel-file/universal-single-thread");
@@ -100,8 +108,8 @@ export async function downloadMatches({ matches, format, title, kind = "" }) {
       return { data: [t.head.map((value) => ({ value, fontWeight: "bold" })), ...t.rows.map((r) => r.map((v, i) => (t.head[i] === "Date" && asDate(v)) || cell(v)))], columns: t.widths.map((width) => ({ width })) };
     };
     const blob = await writeExcelFile([
-      { sheet: "Matches", ...sheet(MATCH_HEAD, matchRows(matches, kind), [12, 10, 12, 34, 8, 10, 18, 8, 10, 14, 16, 24, 30]) },
-      { sheet: "Entries", ...sheet(ENTRY_HEAD, entryRows(matches, kind), [12, 10, 12, 34, 8, 10, 18, 18, 10, 14, 8, 12, 12, 18, 24, 30, 12, 18]) },
+      { sheet: "Matches", ...sheet(MATCH_HEAD, matchRows(matches, kind, teams), [12, 10, 12, 34, 8, 10, 14, 26, 26, 30, 8, 10, 14, 16, 24, 30]) },
+      { sheet: "Entries", ...sheet(ENTRY_HEAD, entryRows(matches, kind, teams), [12, 10, 12, 34, 8, 10, 14, 26, 26, 18, 10, 14, 26, 26, 8, 12, 12, 18, 24, 30, 12, 18]) },
     ]).toBlob();
     return save(blob, `${base}.xlsx`);
   }
@@ -129,8 +137,8 @@ export async function downloadMatches({ matches, format, title, kind = "" }) {
   const right = (head) => Object.fromEntries(head.map((h, i) => [i, /₹|Odds|Entries/.test(h) ? { halign: "right" } : {}]));
   const style = { styles: { fontSize: 8, cellPadding: 4 }, headStyles: { fillColor: [184, 134, 11] } };
 
-  const m = view(MATCH_HEAD, matchRows(matches, kind), ["Date", "Tournament / Tour", "Format", "Match no.", "Match", "Entries", "Result", "Total stake (₹)", "Profit / loss (₹)", "Match remark", "Learning remarks"]);
-  const totalRow = m.head.map((h) => (h === "Match" ? `Total (${matches.length})` : h.startsWith("Total stake") ? money(totalStake) : h.startsWith("Profit") ? money(totalNet) : ""));
+  const m = view(MATCH_HEAD, matchRows(matches, kind, teams), ["Date", "Tournament / Tour", "Format", "Match no.", "Team 1", "Team 2", "Backed team(s)", "Entries", "Result", "Total stake (₹)", "Profit / loss (₹)", "Match remark", "Learning remarks"]);
+  const totalRow = m.head.map((h) => (h === "Team 1" ? `Total (${matches.length})` : h.startsWith("Total stake") ? money(totalStake) : h.startsWith("Profit") ? money(totalNet) : ""));
   autoTable(doc, {
     startY: 68,
     head: [m.head.map(rs)],
@@ -142,7 +150,7 @@ export async function downloadMatches({ matches, format, title, kind = "" }) {
   doc.addPage();
   doc.setFontSize(12);
   doc.text("All entries", 40, 40);
-  const e = view(ENTRY_HEAD, entryRows(matches, kind), ["Date", "Match", "Entry type", "Bet type", "Selection", "Odds", "Stake (₹)", "Entry result", "Entry profit / loss (₹)", "Entry remark", "Learning remark"]);
+  const e = view(ENTRY_HEAD, entryRows(matches, kind, teams), ["Date", "Match", "Entry type", "Bet type", "Selection", "Backed team", "Odds", "Stake (₹)", "Entry result", "Entry profit / loss (₹)", "Entry remark", "Learning remark"]);
   autoTable(doc, {
     startY: 52,
     head: [e.head.map(rs)],

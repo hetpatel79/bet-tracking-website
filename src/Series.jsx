@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { S, CalcToggle, Sheet, primaryButton, withRange } from "./ui.jsx";
 import { downloadMatches } from "./exportMatches.js";
-import { EMPTY_PICK, startingPick, capitals, shortFrom, seriesTitle, seriesError, emptySeries } from "./seriesData.js";
+import { EMPTY_PICK, startingPick, capitals, shortFrom, seriesTitle, seriesError, emptySeries, backedTeam, teamLabel, fullMatchName } from "./seriesData.js";
 
 const MAX_TEAMS = 30;
 const upper = { ...S.input, textTransform: "uppercase" };
@@ -325,7 +325,7 @@ function InsideFilters({ value, onChange }) {
 }
 
 // The "Tournaments & Tours" tab
-export function SeriesTab({ series, onSaveSeries, onRemoveSeries, matchesFor, onViewMatches, addSignal = 0 }) {
+export function SeriesTab({ series, onSaveSeries, onRemoveSeries, onEditSeries, matchesFor, onViewMatches, addSignal = 0 }) {
   const [editing, setEditing] = useState(null); // series being added or edited
   const [open, setOpen] = useState({}); // which cards show their matches
   useEffect(() => {
@@ -343,7 +343,9 @@ export function SeriesTab({ series, onSaveSeries, onRemoveSeries, matchesFor, on
           series={series}
           sports={sportsOf(series)}
           onCancel={() => setEditing(null)}
-          onSave={(saved) => {
+          onSave={async (saved) => {
+            // Matches already entered follow a rename, so nothing is left pointing at the old names
+            if (editing.id && !(await onEditSeries(series.find((s) => s.id === saved.id), saved))) return;
             onSaveSeries(editing.id ? series.map((s) => (s.id === saved.id ? saved : s)) : [saved, ...series]);
             setEditing(null);
           }}
@@ -432,7 +434,7 @@ function DownloadSheet({ title, kind, matches, teams, onClose }) {
     setBusy(true);
     setError("");
     try {
-      await downloadMatches({ matches: chosen, format, title, kind });
+      await downloadMatches({ matches: chosen, format, title, kind, teams });
       onClose();
     } catch (e) {
       console.error(e);
@@ -456,7 +458,7 @@ function DownloadSheet({ title, kind, matches, teams, onClose }) {
             <span style={S.label}>TEAM</span>
             <select aria-label="Download team" value={team} onChange={(e) => setTeam(e.target.value)} style={small}>
               <option value="">All teams</option>
-              {teams.map((t) => <option key={t.short} value={t.short}>{t.name}</option>)}
+              {teams.map((t) => <option key={t.short} value={t.short}>{teamLabel(teams, t.short)}</option>)}
             </select>
           </label>
         )}
@@ -475,7 +477,7 @@ function DownloadSheet({ title, kind, matches, teams, onClose }) {
                     <label style={{ display: "flex", alignItems: "center", gap: "10px", padding: "9px 10px", fontSize: "13px", cursor: "pointer" }}>
                       <input type="checkbox" checked={!skipped[m.key]} onChange={() => setSkipped({ ...skipped, [m.key]: !skipped[m.key] })} />
                       <span style={{ flex: 1, minWidth: 0 }}>
-                        <strong>{m.matchName}</strong> <span style={{ color: "#8A8270" }}>· {m.matchNo}</span>
+                        <strong style={{ overflowWrap: "anywhere" }}>{fullMatchName(teams, m.matchName)}</strong> <span style={{ color: "#8A8270" }}>· {m.matchNo}</span>
                         <span style={{ display: "block", fontSize: "11px", color: "#8A8270" }}>{m.date}</span>
                       </span>
                       <span style={{ fontWeight: "700", color: m.netPL > 0 ? "#1F7A4D" : m.netPL < 0 ? "#9B2C2C" : "#6B6252" }}>{m.netPL > 0 ? "+" : m.netPL < 0 ? "-" : ""}₹{Math.abs(Math.round(m.netPL)).toLocaleString("en-IN")}</span>
@@ -501,20 +503,6 @@ function DownloadSheet({ title, kind, matches, teams, onClose }) {
       </div>
     </Sheet>
   );
-}
-
-// Which team an entry backed: a Back on X backs X, a Lay on X backs the other side. null when it cannot be told.
-function backedTeam(bet, matchName, teams) {
-  const short = (text) => {
-    const t = String(text || "").trim().toUpperCase();
-    const hit = teams.find((x) => x.short.toUpperCase() === t || x.name.toUpperCase() === t);
-    return hit ? hit.short.toUpperCase() : t;
-  };
-  const sides = String(matchName || "").split(/\s+vs\s+/i).map(short);
-  const pick = short(bet.selection);
-  if (sides.length !== 2 || !sides.includes(pick)) return null;
-  const other = sides[0] === pick ? sides[1] : sides[0];
-  return bet.betType === "Lay" ? other : pick;
 }
 
 // Profit/loss of the entries that backed a team, and of those against it, over the given matches
@@ -550,7 +538,6 @@ const plText = (n) => `${n > 0 ? "+" : n < 0 ? "-" : ""}₹${Math.abs(Math.round
 
 // Small summary above the matches: every team (best to worst) or, once a team is picked, backed vs against
 function TeamSummary({ teams, stats, team, onPick }) {
-  const names = Object.fromEntries(teams.map((t) => [t.short.toUpperCase(), t.name]));
   if (team) {
     const x = stats[team] || { back: 0, against: 0, backKeys: new Set(), againstKeys: new Set() };
     const tiles = [
@@ -559,6 +546,8 @@ function TeamSummary({ teams, stats, team, onPick }) {
       ["Total", x.back + x.against, new Set([...x.backKeys, ...x.againstKeys]).size],
     ];
     return (
+      <>
+      <p style={{ fontSize: "13px", fontWeight: "700", margin: "0 0 8px", overflowWrap: "anywhere" }}>{teamLabel(teams, team)}</p>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px" }}>
         {tiles.map(([label, value, count]) => (
           <div key={label} style={{ padding: "10px", borderRadius: "10px", background: "rgba(27,23,16,0.03)", border: "1px solid rgba(27,23,16,0.06)", minWidth: 0 }}>
@@ -568,6 +557,7 @@ function TeamSummary({ teams, stats, team, onPick }) {
           </div>
         ))}
       </div>
+      </>
     );
   }
   const rows = Object.entries(stats).sort((a, b) => b[1].back - a[1].back);
@@ -576,10 +566,12 @@ function TeamSummary({ teams, stats, team, onPick }) {
     <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
       {rows.map(([t, x]) => (
         <li key={t} style={{ borderTop: "1px solid rgba(27,23,16,0.05)" }}>
-          <button type="button" onClick={() => onPick(t)} title={names[t] || t} style={{ display: "flex", alignItems: "center", gap: "8px", width: "100%", padding: "7px 2px", background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: "12px", textAlign: "left" }}>
-            <strong style={{ width: "44px", color: "#4A4234" }}>{t}</strong>
-            <span style={{ flex: 1, color: "#8A8270" }}>Backed <strong style={{ color: plColor(x.back) }}>{plText(x.back)}</strong> ({x.backKeys.size})</span>
-            <span style={{ color: "#8A8270" }}>Against <strong style={{ color: plColor(x.against) }}>{plText(x.against)}</strong> ({x.againstKeys.size})</span>
+          <button type="button" onClick={() => onPick(t)} style={{ display: "block", width: "100%", padding: "8px 2px", background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: "12px", textAlign: "left" }}>
+            <strong style={{ color: "#4A4234", overflowWrap: "anywhere" }}>{teamLabel(teams, t)}</strong>
+            <span style={{ display: "flex", gap: "14px", color: "#8A8270", marginTop: "2px" }}>
+              <span>Backed <strong style={{ color: plColor(x.back) }}>{plText(x.back)}</strong> ({x.backKeys.size})</span>
+              <span>Against <strong style={{ color: plColor(x.against) }}>{plText(x.against)}</strong> ({x.againstKeys.size})</span>
+            </span>
           </button>
         </li>
       ))}
@@ -614,7 +606,7 @@ export function SeriesMatchesPage({ title, kind = "", teams = [], matchesFor, on
             <span style={S.label}>TEAM</span>
             <select aria-label="Team" value={team} onChange={(e) => setTeam(e.target.value)} style={small}>
               <option value="">All teams</option>
-              {teams.map((t) => <option key={t.short} value={t.short.toUpperCase()}>{t.name}</option>)}
+              {teams.map((t) => <option key={t.short} value={t.short.toUpperCase()}>{teamLabel(teams, t.short)}</option>)}
             </select>
             {team && (
               <div style={{ display: "flex", gap: "6px", marginTop: "8px" }}>
@@ -634,7 +626,7 @@ export function SeriesMatchesPage({ title, kind = "", teams = [], matchesFor, on
       </article>
       {all.length > 0 && teams.length > 0 && (
         <article style={{ ...S.card, padding: "12px 14px" }}>
-          <span style={{ ...S.label, display: "block", marginBottom: "6px" }}>{team ? `${team} SUMMARY` : "TEAM SUMMARY · BEST TO WORST"}</span>
+          <span style={{ ...S.label, display: "block", marginBottom: "6px" }}>{team ? "TEAM SUMMARY" : "TEAM SUMMARY · BEST TO WORST"}</span>
           <TeamSummary teams={teams} stats={stats} team={team} onPick={setTeam} />
         </article>
       )}

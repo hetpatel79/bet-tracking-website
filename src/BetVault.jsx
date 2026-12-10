@@ -2215,6 +2215,60 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
     return true;
   };
 
+  // Editing a tournament or tour: matches already entered under it are updated to the new title,
+  // sport and short names in the same step. Returns true when the edit can be saved.
+  const renameSeries = async (old, next) => {
+    const oldTitle = seriesTitle(old);
+    const linked = bets.filter((b) => b.tournament === oldTitle);
+    if (!linked.length) return true;
+    if (old.type !== next.type) {
+      alert("A tournament cannot be changed into a tour (or the other way round) after matches are added. Delete the matches first, or add a new one.");
+      return false;
+    }
+    const map = {};
+    old.teams.forEach((t, i) => { if (next.teams[i]) map[t.short] = next.teams[i].short; });
+    const used = new Set(linked.flatMap((b) => [...String(b.matchName).split(/\s+vs\s+/i), b.selection]));
+    const lost = old.teams.filter((t, i) => !next.teams[i] && used.has(t.short));
+    if (lost.length) {
+      alert(`${lost.map((t) => t.name).join(", ")} already ${lost.length === 1 ? "has" : "have"} matches, so ${lost.length === 1 ? "it" : "they"} cannot be removed. Delete those matches first.`);
+      return false;
+    }
+    const newTitle = seriesTitle(next);
+    const change = (b) => {
+      const patch = {};
+      if (newTitle !== b.tournament) patch.tournament = newTitle;
+      if (next.sport !== b.sport) patch.sport = next.sport;
+      const name = String(b.matchName).split(/\s+vs\s+/i).map((t) => map[t] || t).join(" vs ");
+      if (name !== b.matchName) patch.matchName = name;
+      if (map[b.selection] && map[b.selection] !== b.selection) patch.selection = map[b.selection];
+      return patch;
+    };
+    const todo = linked.map((b) => ({ b, patch: change(b) })).filter((x) => Object.keys(x.patch).length);
+    if (!todo.length) return true;
+    const matches = new Set(todo.map((x) => getMatchKey(x.b))).size;
+    if (!window.confirm(`This will also update ${todo.length} ${todo.length === 1 ? "entry" : "entries"} in ${matches} ${matches === 1 ? "match" : "matches"} to the new names. Continue?`)) return false;
+    if (sample) { notSaved(); return false; }
+    const done = [];
+    try {
+      for (const { b, patch } of todo) {
+        const res = await apiCall(`/bets/${b.id}`, { method: "PUT", body: JSON.stringify(patch) });
+        done.push({ b, res });
+        setBets((prev) => prev.map((x) => (x.id === b.id ? res.bet : x)));
+      }
+      return true;
+    } catch (e) {
+      // put the entries that were already changed back, so names never end up half old and half new
+      for (const { b } of done) {
+        try {
+          const back = await apiCall(`/bets/${b.id}`, { method: "PUT", body: JSON.stringify({ tournament: b.tournament, sport: b.sport, matchName: b.matchName, selection: b.selection }) });
+          setBets((prev) => prev.map((x) => (x.id === b.id ? back.bet : x)));
+        } catch (err) { console.error(err); }
+      }
+      alert(`Could not update the matches (${e.message}). Nothing was changed.`);
+      return false;
+    }
+  };
+
   // Deleting a tour or tournament also deletes every match entered under it
   const removeSeries = async (s) => {
     const title = seriesTitle(s);
@@ -2394,6 +2448,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
             series={series}
             onSaveSeries={updateSeries}
             onRemoveSeries={removeSeries}
+            onEditSeries={renameSeries}
             addSignal={addSignal}
             matchesFor={matchesFor}
             onViewMatches={(title) => { setMatchFocus(title); window.scrollTo(0, 0); }}

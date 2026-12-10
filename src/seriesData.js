@@ -167,3 +167,30 @@ export function sampleBets() {
     paper("Asia Cup", "Match 1", "IND vs PAK", "IND", 1.8, 100, 80, "Win", 20),
   ];
 }
+
+// Which team an entry backed: a Back on X backs X, a Lay on X backs the other side. null when it cannot be told.
+export function backedTeam(bet, matchName, teams) {
+  const short = (text) => {
+    const t = String(text || "").trim().toUpperCase();
+    const hit = teams.find((x) => x.short.toUpperCase() === t || x.name.toUpperCase() === t);
+    return hit ? hit.short.toUpperCase() : t;
+  };
+  const sides = String(matchName || "").split(/\s+vs\s+/i).map(short);
+  const pick = short(bet.selection);
+  if (sides.length !== 2 || !sides.includes(pick)) return null;
+  const other = sides[0] === pick ? sides[1] : sides[0];
+  return bet.betType === "Lay" ? other : pick;
+}
+
+
+// "Chennai Super Kings (CSK)" for a short name; the short name itself when the team is not in the list
+export function teamLabel(teams, short) {
+  const key = String(short || "").trim().toUpperCase();
+  const hit = teams.find((t) => t.short.toUpperCase() === key || t.name.toUpperCase() === key);
+  return hit ? `${hit.name} (${hit.short.toUpperCase()})` : String(short || "");
+}
+
+// "CSK vs MI" -> "Chennai Super Kings (CSK) vs Mumbai Indians (MI)"
+export function fullMatchName(teams, matchName) {
+  return String(matchName || "").split(/\s+vs\s+/i).map((t) => teamLabel(teams, t)).join(" vs ");
+}
