@@ -48,3 +48,9 @@ model UserSeries {
   data      Json     @default("[]")
   updatedAt DateTime @default(now()) @db.Timestamptz(6)
 }
+
+// Remembers which RESET_ALL_DATA values have already run, so a reset happens only once
+model ResetLog {
+  token  String   @id
+  doneAt DateTime @default(now()) @db.Timestamptz(6)
+}
