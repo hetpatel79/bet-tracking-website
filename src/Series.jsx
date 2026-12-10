@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { S, CalcToggle, Sheet, primaryButton } from "./ui.jsx";
+import { S, CalcToggle, Sheet, primaryButton, withRange } from "./ui.jsx";
 import { downloadMatches } from "./exportMatches.js";
 import { EMPTY_PICK, startingPick, capitals, shortFrom, seriesTitle, seriesError, emptySeries } from "./seriesData.js";
 
@@ -309,7 +309,7 @@ function InsideFilters({ value, onChange }) {
         {[["dateFrom", "FROM"], ["dateTo", "TO"]].map(([key, label]) => (
           <label key={key} style={{ minWidth: 0 }}>
             <span style={S.label}>{label}</span>
-            <input type="date" aria-label={`Match date ${label.toLowerCase()}`} value={value[key]} onChange={(e) => set({ [key]: e.target.value })} style={small} />
+            <input type="date" aria-label={`Match date ${label.toLowerCase()}`} value={value[key]} min={key === "dateTo" ? value.dateFrom || undefined : undefined} max={key === "dateFrom" ? value.dateTo || undefined : undefined} onChange={(e) => onChange(withRange(value, key, e.target.value))} style={small} />
           </label>
         ))}
       </div>
@@ -414,8 +414,8 @@ export function SeriesTab({ series, onSaveSeries, onRemoveSeries, matchesFor, on
 
 // Pick dates, a team and the exact matches, then download them as CSV, Excel or PDF
 function DownloadSheet({ title, kind, matches, teams, onClose }) {
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [range, setRange] = useState({ dateFrom: "", dateTo: "" });
+  const { dateFrom: from, dateTo: to } = range;
   const [team, setTeam] = useState("");
   const [format, setFormat] = useState("xlsx");
   const [skipped, setSkipped] = useState({}); // matches the user unticked
@@ -444,10 +444,10 @@ function DownloadSheet({ title, kind, matches, teams, onClose }) {
     <Sheet title="Download matches" subtitle={title} onClose={onClose}>
       <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
-          {[["FROM", from, setFrom], ["TO", to, setTo]].map(([label, value, set]) => (
+          {[["FROM", "dateFrom"], ["TO", "dateTo"]].map(([label, key]) => (
             <label key={label} style={{ minWidth: 0 }}>
               <span style={S.label}>{label}</span>
-              <input type="date" aria-label={`Download from ${label.toLowerCase()}`} value={value} onChange={(e) => set(e.target.value)} style={small} />
+              <input type="date" aria-label={`Download ${label.toLowerCase()} date`} value={range[key]} min={key === "dateTo" ? from || undefined : undefined} max={key === "dateFrom" ? to || undefined : undefined} onChange={(e) => setRange(withRange(range, key, e.target.value))} style={small} />
             </label>
           ))}
         </div>

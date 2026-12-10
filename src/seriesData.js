@@ -53,6 +53,8 @@ export function seriesError(series, others) {
     if (!capitals(short)) return `${label}: enter the short name.`;
     if (/ VS /i.test(` ${name} `) || / VS /i.test(` ${short} `)) return `${label}: a team name cannot contain "vs".`;
   }
+  const names = series.teams.map((t) => capitals(t.name));
+  if (new Set(names).size !== names.length) return "Each team needs a different name.";
   const shorts = series.teams.map((t) => capitals(t.short));
   if (new Set(shorts).size !== shorts.length) return "Each team needs a different short name.";
   const title = seriesTitle(series);
@@ -80,12 +82,13 @@ export function matchFromPick(pick, list, bets = []) {
   if (!other || other === mine) return { error: "Select the opposite team." };
   const cricket = series.sport === "Cricket";
   if (cricket && !pick.format) return { error: "Select the match format." };
-  if (!(Number(pick.number) > 0)) return { error: "Enter the match number." };
+  const number = Number(pick.number);
+  if (!Number.isInteger(number) || number < 1 || number > 500) return { error: "Match number must be a whole number from 1 to 500." };
 
   const match = {
     sport: series.sport,
     tournament: seriesTitle(series),
-    matchNo: `${cricket ? `${pick.format} · ` : ""}Match ${Number(pick.number)}`,
+    matchNo: `${cricket ? `${pick.format} · ` : ""}Match ${number}`,
     matchName: series.type === "tour" ? `${shorts[0]} vs ${shorts[1]}` : `${mine} vs ${other}`,
   };
   // The same match entered again must keep one name, or it would show as two matches

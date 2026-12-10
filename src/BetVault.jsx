@@ -30,7 +30,7 @@ import {
 } from "lucide-react";
 import { tradeFromInvestment, investmentForProfit, exitOddsForProfit, safeExitOdds, backOddsFromOpposite, averageBackOdds, layeredProfit, LIMITS, oddsError, amountError, targetError, marginError, cashoutError, layeredLevels } from "./tradingMath.js";
 import { shareResultImage, canShareImage } from "./shareImage.js";
-import { S, CalcToggle, Sheet, primaryButton } from "./ui.jsx";
+import { S, CalcToggle, Sheet, primaryButton, withRange } from "./ui.jsx";
 import { MatchFields, SeriesTab, SeriesMatchesPage } from "./Series.jsx";
 import { loadSeries, saveSeries, matchFromPick, capitals, startingPick, seriesTitle, sampleSeries, sampleBets } from "./seriesData.js";
 
@@ -750,6 +750,8 @@ function ManualBetModal({ onAdd, onClose, series, onSaveSeries, bets }) {
     if (error) return setErr(error);
     const value = Number(amount);
     if (!(value > 0)) return setErr("Enter the profit or loss amount.");
+    if (value > LIMITS.maxAmount) return setErr(`The amount cannot be more than ${LIMITS.maxAmount.toLocaleString("en-IN")}.`);
+    if (date && date > today()) return setErr("The date cannot be in the future.");
     onAdd({ ...match, selection: mine, isManual: true, profitLoss: outcome === "loss" ? -value : value, remark: remark.trim(), date: date || today() });
     onClose();
   };
@@ -769,7 +771,7 @@ function ManualBetModal({ onAdd, onClose, series, onSaveSeries, bets }) {
         </label>
         <label>
           <span style={S.label}>DATE</span>
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} style={S.input} />
+          <input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} style={S.input} />
         </label>
         <label>
           <span style={S.label}>NOTES (OPTIONAL)</span>
@@ -1470,7 +1472,7 @@ function StatsCards({ bets, statsFilters, onStatsFilterChange }) {
         {[["dateFrom", "FROM"], ["dateTo", "TO"]].map(([key, label]) => (
           <label key={key} style={{ minWidth: 0 }}>
             <span style={S.label}>{label}</span>
-            <input type="date" value={statsFilters[key]} onChange={(e) => onStatsFilterChange({ ...statsFilters, [key]: e.target.value })} style={S.input} />
+            <input type="date" value={statsFilters[key]} min={key === "dateTo" ? statsFilters.dateFrom || undefined : undefined} max={key === "dateFrom" ? statsFilters.dateTo || undefined : undefined} onChange={(e) => onStatsFilterChange(withRange(statsFilters, key, e.target.value))} style={S.input} />
           </label>
         ))}
         {hasActiveFilter && (
@@ -1554,7 +1556,7 @@ function FiltersBar({ bets, filters, onChange }) {
         {[["dateFrom", "FROM"], ["dateTo", "TO"]].map(([key, label]) => (
           <label key={key} style={{ minWidth: 0 }}>
             <span style={S.label}>{label}</span>
-            <input type="date" aria-label={`Date ${label.toLowerCase()}`} value={filters[key]} onChange={(e) => onChange({ ...filters, [key]: e.target.value })} style={inpS} />
+            <input type="date" aria-label={`Date ${label.toLowerCase()}`} value={filters[key]} min={key === "dateTo" ? filters.dateFrom || undefined : undefined} max={key === "dateFrom" ? filters.dateTo || undefined : undefined} onChange={(e) => onChange(withRange(filters, key, e.target.value))} style={inpS} />
           </label>
         ))}
       </div>

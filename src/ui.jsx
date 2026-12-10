@@ -94,3 +94,14 @@ export function Sheet({ title, subtitle, onClose, children, maxWidth = 440 }) {
 }
 
 export const primaryButton = { ...S.btn, width: "100%", border: "none", padding: "12px", background: "linear-gradient(135deg,#B8860B,#D4AF37)", boxShadow: "0 4px 16px rgba(184,134,11,0.3)" };
+
+// Sets one end of a From/To date range and keeps From on or before To:
+// moving From past To moves To along, and moving To before From moves From back.
+export function withRange(filters, key, value, fromKey = "dateFrom", toKey = "dateTo") {
+  const next = { ...filters, [key]: value };
+  if (next[fromKey] && next[toKey] && next[fromKey] > next[toKey]) {
+    if (key === fromKey) next[toKey] = value;
+    else next[fromKey] = value;
+  }
+  return next;
+}
