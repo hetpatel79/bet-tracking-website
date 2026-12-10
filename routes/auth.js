@@ -5,7 +5,7 @@ import db from "../db.js";
 const JWT_SECRET = process.env.JWT_SECRET || "betvault-secret-2026";
 
 function generateToken(user) {
-  return jwt.sign({ id: user.id, username: user.username }, JWT_SECRET, { expiresIn: "8h" });
+  return jwt.sign({ id: user.id, username: user.username }, JWT_SECRET, { expiresIn: "90d" });
 }
 
 export const login = async (req, res) => {

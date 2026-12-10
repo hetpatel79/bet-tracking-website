@@ -7,8 +7,6 @@ import {
   Search,
   Target,
   X,
-  LayoutGrid,
-  AlignJustify,
   Activity,
   Wallet,
   SlidersHorizontal,
@@ -2128,157 +2126,12 @@ const isManualMatch = bets.some((b) => b.isManual);
   );
 }
 
-function BetRow({ bet, i, matchResult }) {
-  const rc = RC[matchResult || bet.result] || RC.Void;
-  return (
-   <tr
-  style={{
-    borderBottom: "1px solid rgba(27,23,16,0.04)",
-    background: i % 2 === 0 ? "transparent" : "rgba(27,23,16,0.01)",
-  }}
->
-  <td style={{ padding: "11px 14px", fontSize: "13px", color: "#6B6252" }}>
-    {fmtD(bet.date)}
-  </td>
-
-  <td style={{ padding: "11px 14px" }}>
-    <span style={{ fontSize: "14px", marginRight: "6px" }}>
-      {SPORT_ICONS[bet.sport] || "🎯"}
-    </span>
-    <span style={{ fontSize: "13px", color: "#3A3323" }}>
-      {bet.sport}
-    </span>
-  </td>
-
-  <td
-    style={{
-      padding: "11px 14px",
-      fontSize: "13px",
-      color: "#6B6252",
-      maxWidth: "160px",
-      overflow: "hidden",
-      textOverflow: "ellipsis",
-      whiteSpace: "nowrap",
-    }}
-  >
-    {bet.matchName}
-  </td>
-
-  <td style={{ padding: "11px 14px", fontSize: "13px", color: "#6B6252" }}>
-    {bet.tournament}
-  </td>
-
-  {/* TYPE */}
-  <td style={{ padding: "11px 14px", fontSize: "13px", color: "#6B6252" }}>
-    {bet.isManual ? "Manual" : bet.betType || bet.type || "Back"}
-  </td>
-
-  {/* SELECTION */}
-  <td style={{ padding: "11px 14px", fontSize: "13px", color: "#6B6252" }}>
-    {bet.isManual ? "Manual Entry" : bet.selection || "N/A"}
-  </td>
-
-  {/* ODDS */}
-  <td
-    style={{
-      padding: "11px 14px",
-      fontFamily: "DM Mono,monospace",
-      fontSize: "13px",
-      color: "#1B1710",
-    }}
-  >
-    {bet.isManual ? "—" : Number(bet.odds || 0).toFixed(2)}
-  </td>
-
-  {/* STAKE */}
-  <td
-    style={{
-      padding: "11px 14px",
-      fontFamily: "DM Mono,monospace",
-      fontSize: "13px",
-      color: "#6B6252",
-    }}
-  >
-    {bet.isManual ? "—" : fmt(bet.stake)}
-  </td>
-
-  {/* RESULT */}
-  <td style={{ padding: "11px 14px" }}>
-    <span
-      style={{
-        padding: "3px 9px",
-        borderRadius: "6px",
-        background: rc.badge,
-        color: rc.cls,
-        fontSize: "11px",
-        fontWeight: "700",
-        border: `1px solid ${rc.border}`,
-      }}
-    >
-      {matchResult || bet.result}
-    </span>
-  </td>
-
-  {/* P/L */}
-  <td
-    style={{
-      padding: "11px 14px",
-      fontFamily: "DM Mono,monospace",
-      fontSize: "13px",
-      fontWeight: "700",
-      color:
-        Number(bet.profitLoss) > 0
-          ? "#1F7A4D"
-          : Number(bet.profitLoss) < 0
-          ? "#9B2C2C"
-          : "#8A8270",
-    }}
-  >
-    {pl(bet.profitLoss)}
-  </td>
-
-  {/* REMARK */}
-  <td
-    style={{
-      padding: "11px 14px",
-      fontSize: "13px",
-      color: "#D4AF37",
-      maxWidth: "200px",
-      overflow: "hidden",
-      textOverflow: "ellipsis",
-      whiteSpace: "nowrap",
-    }}
-    title={bet.remark}
-  >
-    {bet.remark ? `📝 ${bet.remark}` : "—"}
-  </td>
-
-  {/* LEARNING */}
-  <td
-    style={{
-      padding: "11px 14px",
-      fontSize: "13px",
-      color: "#1F7A4D",
-      maxWidth: "200px",
-      overflow: "hidden",
-      textOverflow: "ellipsis",
-      whiteSpace: "nowrap",
-    }}
-    title={bet.learningRemark}
-  >
-    {bet.learningRemark ? `💡 ${bet.learningRemark}` : "—"}
-  </td>
-</tr>
-  );
-}
-
 const tile = { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "8px", minHeight: "86px", padding: "14px 10px", borderRadius: "14px", border: "1px solid rgba(27,23,16,0.08)", background: "#FFFFFF", color: "#6B6252", cursor: "pointer", fontSize: "13px", fontWeight: "700", fontFamily: "inherit", textAlign: "center", width: "100%" };
 const tileGold = { border: "none", background: "linear-gradient(135deg,#B8860B,#D4AF37)", color: "#1B1710", boxShadow: "0 3px 14px rgba(184,134,11,0.35)" };
 const tileSoft = { border: "1px solid rgba(184,134,11,0.35)", background: "rgba(184,134,11,0.08)", color: "#8A6508" };
 
 function Dashboard({ user, onUpdateUser, onLogout }) {
   const [bets, setBets] = useState((user && user.bets) ? user.bets : []);
-  const [view, setView] = useState("grid");
   const [showAdd, setShowAdd] = useState(false);
   const [showWallet, setShowWallet] = useState(false);
   const [showCalculator, setShowCalculator] = useState(false);
@@ -2349,6 +2202,15 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
     if (!(await pushSeries(list))) {
       alert("Could not save your tournaments to the server. They are kept on this device and will be saved the next time you change them.");
     }
+  };
+
+  // Matches belong to a tournament or tour, so one has to exist first
+  const needSeries = () => {
+    if (series.length) return false;
+    alert("Add a tournament or tour first. Matches are saved under them.");
+    setTab("series");
+    setAddSignal((n) => n + 1);
+    return true;
   };
 
   // Deleting a tour or tournament also deletes every match entered under it
@@ -2441,7 +2303,6 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
   };
 
   const matchSummaries = useMemo(() => buildMatchSummaries(bets), [bets]);
-  const matchSummaryMap = useMemo(() => Object.fromEntries(matchSummaries.map((m) => [m.key, m])), [matchSummaries]);
 
   const lockedAmount = useMemo(() => {
     return bets
@@ -2471,39 +2332,11 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
   matchesFor.render = (list) => {
     return (
       <>
-        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: "10px" }}>
-          <div style={{ display: "flex", background: "#FFFFFF", borderRadius: "10px", padding: "3px", border: "1px solid rgba(27,23,16,0.08)" }}>
-            {[["grid", <LayoutGrid size={13} />, "Cards"], ["table", <AlignJustify size={13} />, "Table"]].map(([v, icon, name]) => (
-              <button key={v} aria-label={`${name} view`} onClick={() => setView(v)} style={{ padding: "6px 10px", borderRadius: "7px", border: "none", cursor: "pointer", background: view === v ? "rgba(184,134,11,0.18)" : "transparent", color: view === v ? "#B8860B" : "#A69C87", display: "flex", fontFamily: "inherit" }}>
-                {icon}
-              </button>
-            ))}
-          </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(min(320px,100%),1fr))", gap: "16px" }}>
+          {list.map((summary) => (
+            <MatchCard key={summary.key} bets={summary.bets} onUpdateBet={updateBet} onAddBet={addBet} onDeleteBet={deleteBet} availableBalance={availableBalance} lockedAmount={lockedAmount} totalWalletBalance={user.walletBalance} />
+          ))}
         </div>
-        {view === "grid" ? (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(min(320px,100%),1fr))", gap: "16px" }}>
-            {list.map((summary) => (
-              <MatchCard key={summary.key} bets={summary.bets} onUpdateBet={updateBet} onAddBet={addBet} onDeleteBet={deleteBet} availableBalance={availableBalance} lockedAmount={lockedAmount} totalWalletBalance={user.walletBalance} />
-            ))}
-          </div>
-        ) : (
-          <div style={{ ...S.card, overflow: "auto" }}>
-            <table style={{ width: "100%", borderCollapse: "collapse" }}>
-              <thead>
-                <tr style={{ borderBottom: "1px solid rgba(27,23,16,0.06)" }}>
-                  {["Date", "Sport", "Match", "Tournament", "Type", "Selection", "Odds", "Stake", "Result", "P/L", "Remark", "Learning"].map((h) => (
-                    <th key={h} style={{ padding: "10px 14px", textAlign: "left", fontSize: "11px", fontWeight: "700", color: "#A69C87", letterSpacing: "0.5px", whiteSpace: "nowrap" }}>{h}</th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {list.flatMap((m) => m.bets).map((b, i) => (
-                  <BetRow key={b.id} bet={b} i={i} matchResult={matchSummaryMap[getMatchKey(b)]?.result} />
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
       </>
     );
   };
@@ -2572,8 +2405,8 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
             <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
               <p style={{ ...S.label, marginBottom: 0 }}>QUICK ACTIONS</p>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-                <button onClick={() => setShowManualBetModal(true)} className="action-btn" style={{ ...tile, ...tileGold }}><Plus size={18} />Add Profit/Loss</button>
-                <button onClick={() => setShowAdd(true)} className="nav-btn" style={{ ...tile, ...tileSoft }}><Plus size={18} />Paper Trading</button>
+                <button onClick={() => needSeries() || setShowManualBetModal(true)} className="action-btn" style={{ ...tile, ...tileGold }}><Plus size={18} />Add Profit/Loss</button>
+                <button onClick={() => needSeries() || setShowAdd(true)} className="nav-btn" style={{ ...tile, ...tileSoft }}><Plus size={18} />Paper Trading</button>
                 <button onClick={() => { setTab("series"); setAddSignal((n) => n + 1); }} className="nav-btn" style={{ ...tile, ...tileSoft }}><Trophy size={18} />Add Tournament / Tour</button>
                 <button onClick={() => setShowCalculator(true)} className="nav-btn" style={tile}><Calculator size={18} />Calculator</button>
               </div>
