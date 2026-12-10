@@ -33,7 +33,7 @@ import {
 import { tradeFromInvestment, investmentForProfit, exitOddsForProfit, safeExitOdds, backOddsFromOpposite, averageBackOdds, layeredProfit, LIMITS, oddsError, amountError, targetError, marginError, cashoutError, layeredLevels } from "./tradingMath.js";
 import { shareResultImage, canShareImage } from "./shareImage.js";
 import { S, CalcToggle, Sheet, primaryButton } from "./ui.jsx";
-import { MatchFields, SeriesTab } from "./Series.jsx";
+import { MatchFields, SeriesTab, MatchesTab } from "./Series.jsx";
 import { loadSeries, saveSeries, matchFromPick, capitals, startingPick, seriesTitle, sampleSeries, sampleBets } from "./seriesData.js";
 
 const SPORT_ICONS = {
@@ -2283,7 +2283,8 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
   const [showCalculator, setShowCalculator] = useState(false);
   const [showManualBetModal, setShowManualBetModal] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [tab, setTab] = useState("matches"); // "matches" | "series"
+  const [tab, setTab] = useState("matches"); // "matches" (Home) | "all" | "series"
+  const [matchFocus, setMatchFocus] = useState(""); // tournament or tour shown on the Matches page
   const [addSignal, setAddSignal] = useState(0); // asks the Tournaments tab to open its add form
   // Opening the site with ?sample shows made-up tournaments and matches. Nothing is saved or sent.
   const sample = useMemo(() => new URLSearchParams(window.location.search).has("sample"), []);
@@ -2505,8 +2506,6 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
       </>
     );
   };
-  const savedTitles = new Set(series.map(seriesTitle));
-  const otherMatches = filteredMatchSummaries.filter((m) => !savedTitles.has(m.tournament));
 
 
   return (
@@ -2539,7 +2538,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
 
       <main style={{ maxWidth: "1400px", margin: "0 auto", padding: "20px", display: "flex", flexDirection: "column", gap: "16px" }}>
         <div style={{ width: "100%", maxWidth: "420px", margin: "0 auto" }}>
-          <CalcToggle value={tab} onChange={setTab} options={[{ key: "matches", label: "Home" }, { key: "series", label: "Tournaments & Tours" }]} />
+          <CalcToggle value={tab} onChange={setTab} options={[{ key: "matches", label: "Home" }, { key: "all", label: "Matches" }, { key: "series", label: "Tournaments" }]} />
         </div>
 
         {tab === "series" && (
@@ -2549,8 +2548,12 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
             onRemoveSeries={removeSeries}
             addSignal={addSignal}
             matchesFor={matchesFor}
-            otherMatches={otherMatches}
+            onViewMatches={(title) => { setMatchFocus(title); setTab("all"); window.scrollTo(0, 0); }}
           />
+        )}
+
+        {tab === "all" && (
+          <MatchesTab series={series} matchesFor={matchesFor} allMatches={filteredMatchSummaries} focus={matchFocus} onFocus={setMatchFocus} />
         )}
 
         {tab === "matches" && (
@@ -2574,7 +2577,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
                 <button onClick={() => { setTab("series"); setAddSignal((n) => n + 1); }} className="nav-btn" style={{ ...tile, ...tileSoft }}><Trophy size={18} />Add Tournament / Tour</button>
                 <button onClick={() => setShowCalculator(true)} className="nav-btn" style={tile}><Calculator size={18} />Calculator</button>
               </div>
-              <p style={{ fontSize: "12px", color: "#8A8270", textAlign: "center", marginTop: "4px" }}>Your matches are listed under each tournament or tour in the Tournaments & Tours tab.</p>
+              <p style={{ fontSize: "12px", color: "#8A8270", textAlign: "center", marginTop: "4px" }}>Your matches are on the Matches page, or open a tournament or tour to view its matches.</p>
             </div>
           </>
         )}

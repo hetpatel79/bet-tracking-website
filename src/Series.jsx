@@ -324,14 +324,13 @@ function InsideFilters({ value, onChange }) {
 }
 
 // The "Tournaments & Tours" tab
-export function SeriesTab({ series, onSaveSeries, onRemoveSeries, matchesFor, otherMatches, addSignal = 0 }) {
+export function SeriesTab({ series, onSaveSeries, onRemoveSeries, matchesFor, onViewMatches, addSignal = 0 }) {
   const [editing, setEditing] = useState(null); // series being added or edited
   const [open, setOpen] = useState({}); // which cards show their matches
   useEffect(() => {
     if (addSignal) setEditing(emptySeries());
   }, [addSignal]);
   const [overall, setOverall] = useState(OVERALL);
-  const [inside, setInside] = useState({}); // match filters, one set per tournament
 
   if (editing) {
     return (
@@ -367,8 +366,6 @@ export function SeriesTab({ series, onSaveSeries, onRemoveSeries, matchesFor, ot
       <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
         {visibleSeries(series, matchesFor, overall).map(({ s, found, net }) => {
           const shown = open[s.id];
-          const filter = inside[s.id] || INSIDE;
-          const listed = applyInside(found, filter);
           const won = found.filter((m) => m.result === "Win").length;
           const lost = found.filter((m) => m.result === "Loss").length;
           const winRate = won + lost ? Math.round((won / (won + lost)) * 100) : null; // decided matches only
@@ -404,34 +401,48 @@ export function SeriesTab({ series, onSaveSeries, onRemoveSeries, matchesFor, ot
                 {found.length === 0 ? (
                   <p style={{ fontSize: "13px", color: "#8A8270" }}>No matches yet. Use Add Profit/Loss or Paper Trading.</p>
                 ) : (
-                  <>
-                    <InsideFilters value={filter} onChange={(next) => setInside({ ...inside, [s.id]: next })} />
-                    {listed.length ? matchesFor.render(listed) : <p style={{ fontSize: "13px", color: "#8A8270" }}>No matches for these filters.</p>}
-                  </>
+                  <button type="button" onClick={() => onViewMatches(seriesTitle(s))} style={{ ...primaryButton, width: "100%" }}>View {found.length} {found.length === 1 ? "match" : "matches"}</button>
                 )}
               </div>
             )}
           </article>
           );
         })}
-        {otherMatches.length > 0 && (
-          <article style={{ ...S.card, padding: 0 }}>
-            <button type="button" aria-expanded={!!open.other} onClick={() => setOpen({ ...open, other: !open.other })} style={{ display: "flex", alignItems: "center", gap: "10px", width: "100%", padding: "14px", background: "none", border: "none", cursor: "pointer", textAlign: "left", fontFamily: "inherit", color: "inherit" }}>
-              <span style={{ flex: 1 }}>
-                <span style={{ ...S.label, display: "block", marginBottom: "2px" }}>NOT IN A SAVED TOURNAMENT OR TOUR</span>
-                <span style={{ fontSize: "16px", fontWeight: "800" }}>Other matches ({otherMatches.length})</span>
-              </span>
-              <span aria-hidden="true" style={{ color: "#8A6508", fontSize: "13px" }}>{open.other ? "▾" : "▸"}</span>
-            </button>
-            {open.other && (
-              <div style={{ padding: "0 14px 14px" }}>
-                <InsideFilters value={inside.other || INSIDE} onChange={(next) => setInside({ ...inside, other: next })} />
-                {applyInside(otherMatches, inside.other || INSIDE).length ? matchesFor.render(applyInside(otherMatches, inside.other || INSIDE)) : <p style={{ fontSize: "13px", color: "#8A8270" }}>No matches for these filters.</p>}
-              </div>
-            )}
-          </article>
-        )}
       </div>
+    </div>
+  );
+}
+
+// The "Matches" page: every match in one place, filtered by tournament or tour
+export function MatchesTab({ series, matchesFor, allMatches, focus, onFocus }) {
+  const [filter, setFilter] = useState(INSIDE);
+  const [query, setQuery] = useState("");
+  const saved = new Set(series.map(seriesTitle));
+  const pool = focus === "" ? allMatches : focus === "__other" ? allMatches.filter((m) => !saved.has(m.tournament)) : matchesFor(focus);
+  const q = query.trim().toLowerCase();
+  const searched = q ? pool.filter((m) => `${m.tournament} ${m.matchName} ${m.matchNo}`.toLowerCase().includes(q)) : pool;
+  const listed = applyInside(searched, filter);
+  const net = listed.reduce((sum, m) => sum + m.netPL, 0);
+  const hasOther = allMatches.some((m) => !saved.has(m.tournament));
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+      <article style={{ ...S.card, padding: "14px" }}>
+        <label style={{ display: "block", marginBottom: "10px" }}>
+          <span style={S.label}>TOURNAMENT / TOUR</span>
+          <select aria-label="Tournament or tour" value={focus} onChange={(e) => onFocus(e.target.value)} style={small}>
+            <option value="">All tournaments and tours</option>
+            {series.map((s) => <option key={s.id} value={seriesTitle(s)}>{seriesTitle(s)}</option>)}
+            {hasOther && <option value="__other">Not in a saved tournament or tour</option>}
+          </select>
+        </label>
+        <input type="search" aria-label="Search matches" placeholder="Search matches" value={query} onChange={(e) => setQuery(e.target.value)} style={{ ...small, marginBottom: "10px" }} />
+        <InsideFilters value={filter} onChange={setFilter} />
+        <p style={{ fontSize: "12px", color: "#8A8270", margin: 0 }}>
+          {listed.length} {listed.length === 1 ? "match" : "matches"}
+          {listed.length > 0 && <> · <strong style={{ color: net > 0 ? "#1F7A4D" : net < 0 ? "#9B2C2C" : "#6B6252" }}>{net > 0 ? "+" : net < 0 ? "-" : ""}₹{Math.abs(Math.round(net)).toLocaleString("en-IN")}</strong></>}
+        </p>
+      </article>
+      {listed.length ? matchesFor.render(listed) : <p style={{ fontSize: "13px", color: "#8A8270", textAlign: "center" }}>No matches found.</p>}
     </div>
   );
 }
