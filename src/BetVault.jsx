@@ -1871,7 +1871,7 @@ const isManualMatch = bets.some((b) => b.isManual);
         </div>
       ) : (
         <>
-          <p style={{ fontSize: "14px", fontWeight: "600", color: "#3A3323", marginBottom: "10px" }}>{bet0.matchName}{bet0.matchNo && bet0.matchNo !== "Manual" && <span style={{ fontSize: "12px", color: "#8A8270" }}> · {bet0.matchNo}</span>}{matchDate && <span style={{ display: "block", fontSize: "12px", fontWeight: "500", color: "#8A8270", marginTop: "3px" }}>📅 {fmtD(matchDate)}</span>}</p>
+          <p style={{ fontSize: "14px", fontWeight: "600", color: "#3A3323", marginBottom: "10px" }}>{bet0.matchName}{bet0.matchNo && bet0.matchNo !== "Manual" && <span style={{ fontSize: "12px", color: "#8A8270" }}> · {bet0.matchNo}</span>}{matchDate && <span style={{ display: "block", fontSize: "12px", fontWeight: "500", color: "#8A8270", marginTop: "3px" }}>{fmtD(matchDate)}</span>}</p>
 
           {bet0.matchRemark && (
             <div style={{ fontSize: "12px", color: "#D4AF37", marginBottom: "12px", padding: "8px 12px", background: "rgba(212,175,55,0.1)", borderRadius: "6px", borderLeft: "2px solid rgba(212,175,55,0.5)" }}>
