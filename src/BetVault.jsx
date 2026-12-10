@@ -486,14 +486,6 @@ function AuthPage({ onLogin }) {
                 </>
               )}
             </button>
-
-            {mode === "login" && (
-              <div style={{ textAlign: "center", fontSize: "12px", color: "#A69C87", paddingTop: "4px" }}>
-                <span style={{ color: "#D4AF37", cursor: "pointer" }} onClick={() => setF({ username: "het", email: "", password: "het123", confirm: "" })}>
-                  het
-                </span>
-              </div>
-            )}
           </div>
         </div>
 

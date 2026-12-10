@@ -6,6 +6,7 @@ import { login, signup } from "./routes/auth.js";
 import { getBets, addBet, updateBet, deleteBet, getStats } from "./routes/bets.js";
 import { getMe, updateWallet } from "./routes/users.js";
 import { getSeries, saveSeries } from "./routes/series.js";
+import { resetIfRequested } from "./resetData.js";
 
 dotenv.config();
 
@@ -57,6 +58,8 @@ app.post("/api/bets", authMiddleware, addBet);
 app.get("/api/bets/stats", authMiddleware, getStats);
 app.put("/api/bets/:betId", authMiddleware, updateBet);
 app.delete("/api/bets/:betId", authMiddleware, deleteBet);
+
+await resetIfRequested();
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
