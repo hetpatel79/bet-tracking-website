@@ -503,12 +503,105 @@ function DownloadSheet({ title, kind, matches, teams, onClose }) {
   );
 }
 
+// Which team an entry backed: a Back on X backs X, a Lay on X backs the other side. null when it cannot be told.
+function backedTeam(bet, matchName, teams) {
+  const short = (text) => {
+    const t = String(text || "").trim().toUpperCase();
+    const hit = teams.find((x) => x.short.toUpperCase() === t || x.name.toUpperCase() === t);
+    return hit ? hit.short.toUpperCase() : t;
+  };
+  const sides = String(matchName || "").split(/\s+vs\s+/i).map(short);
+  const pick = short(bet.selection);
+  if (sides.length !== 2 || !sides.includes(pick)) return null;
+  const other = sides[0] === pick ? sides[1] : sides[0];
+  return bet.betType === "Lay" ? other : pick;
+}
+
+// Profit/loss of the entries that backed a team, and of those against it, over the given matches
+function teamStats(matches, teams) {
+  const stats = {};
+  const row = (t) => (stats[t] = stats[t] || { back: 0, against: 0, backKeys: new Set(), againstKeys: new Set() });
+  for (const m of matches) {
+    const sides = String(m.matchName || "").split(/\s+vs\s+/i).map((t) => t.trim().toUpperCase());
+    for (const b of m.bets) {
+      const backed = backedTeam(b, m.matchName, teams);
+      if (!backed) continue;
+      const opp = (() => {
+        const hit = (x) => teams.find((t) => t.short.toUpperCase() === x || t.name.toUpperCase() === x);
+        const shorts = sides.map((x) => (hit(x) ? hit(x).short.toUpperCase() : x));
+        return shorts.find((x) => x !== backed);
+      })();
+      const pl = Number(b.profitLoss) || 0;
+      const mine = row(backed);
+      mine.back += pl;
+      mine.backKeys.add(m.key);
+      if (opp) {
+        const theirs = row(opp);
+        theirs.against += pl;
+        theirs.againstKeys.add(m.key);
+      }
+    }
+  }
+  return stats;
+}
+
+const plColor = (n) => (n > 0 ? "#1F7A4D" : n < 0 ? "#9B2C2C" : "#6B6252");
+const plText = (n) => `${n > 0 ? "+" : n < 0 ? "-" : ""}₹${Math.abs(Math.round(n)).toLocaleString("en-IN")}`;
+
+// Small summary above the matches: every team (best to worst) or, once a team is picked, backed vs against
+function TeamSummary({ teams, stats, team, onPick }) {
+  const names = Object.fromEntries(teams.map((t) => [t.short.toUpperCase(), t.name]));
+  if (team) {
+    const x = stats[team] || { back: 0, against: 0, backKeys: new Set(), againstKeys: new Set() };
+    const tiles = [
+      [`Backed ${team}`, x.back, x.backKeys.size],
+      [`Against ${team}`, x.against, x.againstKeys.size],
+      ["Total", x.back + x.against, new Set([...x.backKeys, ...x.againstKeys]).size],
+    ];
+    return (
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "8px" }}>
+        {tiles.map(([label, value, count]) => (
+          <div key={label} style={{ padding: "10px", borderRadius: "10px", background: "rgba(27,23,16,0.03)", border: "1px solid rgba(27,23,16,0.06)", minWidth: 0 }}>
+            <span style={{ ...S.label, display: "block", fontSize: "10px", overflowWrap: "anywhere" }}>{label.toUpperCase()}</span>
+            <strong style={{ display: "block", fontSize: "15px", color: plColor(value), margin: "2px 0" }}>{plText(value)}</strong>
+            <span style={{ fontSize: "11px", color: "#8A8270" }}>{count} {count === 1 ? "match" : "matches"}</span>
+          </div>
+        ))}
+      </div>
+    );
+  }
+  const rows = Object.entries(stats).sort((a, b) => b[1].back - a[1].back);
+  if (!rows.length) return <p style={{ fontSize: "12px", color: "#8A8270", margin: 0 }}>No team details yet.</p>;
+  return (
+    <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+      {rows.map(([t, x]) => (
+        <li key={t} style={{ borderTop: "1px solid rgba(27,23,16,0.05)" }}>
+          <button type="button" onClick={() => onPick(t)} title={names[t] || t} style={{ display: "flex", alignItems: "center", gap: "8px", width: "100%", padding: "7px 2px", background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", fontSize: "12px", textAlign: "left" }}>
+            <strong style={{ width: "44px", color: "#4A4234" }}>{t}</strong>
+            <span style={{ flex: 1, color: "#8A8270" }}>Backed <strong style={{ color: plColor(x.back) }}>{plText(x.back)}</strong> ({x.backKeys.size})</span>
+            <span style={{ color: "#8A8270" }}>Against <strong style={{ color: plColor(x.against) }}>{plText(x.against)}</strong> ({x.againstKeys.size})</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 // A page with only one tournament's or tour's matches
 export function SeriesMatchesPage({ title, kind = "", teams = [], matchesFor, onBack }) {
   const [filter, setFilter] = useState(INSIDE);
   const [downloading, setDownloading] = useState(false);
+  const [team, setTeam] = useState(""); // short name of the team being looked at
+  const [side, setSide] = useState("back"); // "back" | "against" | "both"
   const all = matchesFor(title);
-  const listed = applyInside(all, filter);
+  const base = applyInside(all, filter);
+  const stats = teamStats(base, teams);
+  const listed = !team ? base : base.filter((m) => {
+    const x = stats[team];
+    if (!x) return false;
+    const back = x.backKeys.has(m.key), against = x.againstKeys.has(m.key);
+    return side === "back" ? back : side === "against" ? against : back || against;
+  });
   const net = listed.reduce((sum, m) => sum + m.netPL, 0);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
@@ -516,13 +609,35 @@ export function SeriesMatchesPage({ title, kind = "", teams = [], matchesFor, on
       <article style={{ ...S.card, padding: "14px" }}>
         <span style={{ ...S.label, display: "block", marginBottom: "2px" }}>MATCHES</span>
         <h2 style={{ fontSize: "18px", fontWeight: "800", overflowWrap: "anywhere", margin: "0 0 12px" }}>{title}</h2>
+        {all.length > 0 && (
+          <div style={{ marginBottom: "12px" }}>
+            <span style={S.label}>TEAM</span>
+            <select aria-label="Team" value={team} onChange={(e) => setTeam(e.target.value)} style={small}>
+              <option value="">All teams</option>
+              {teams.map((t) => <option key={t.short} value={t.short.toUpperCase()}>{t.name}</option>)}
+            </select>
+            {team && (
+              <div style={{ display: "flex", gap: "6px", marginTop: "8px" }}>
+                {[["back", `Backed ${team}`], ["against", `Against ${team}`], ["both", "Both"]].map(([key, label]) => (
+                  <button key={key} type="button" aria-pressed={side === key} onClick={() => setSide(key)} style={{ ...chip(side === key), flex: 1, padding: "6px 4px" }}>{label}</button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
         {all.length > 0 && <InsideFilters value={filter} onChange={setFilter} />}
         {all.length > 0 && <button type="button" onClick={() => setDownloading(true)} style={{ ...chip(false), width: "100%", padding: "10px", marginBottom: "12px", fontWeight: "700", color: "#8A6508" }}>Download (CSV, Excel or PDF)</button>}
         <p style={{ fontSize: "12px", color: "#8A8270", margin: 0 }}>
           {listed.length} {listed.length === 1 ? "match" : "matches"}
-          {listed.length > 0 && <> · <strong style={{ color: net > 0 ? "#1F7A4D" : net < 0 ? "#9B2C2C" : "#6B6252" }}>{net > 0 ? "+" : net < 0 ? "-" : ""}₹{Math.abs(Math.round(net)).toLocaleString("en-IN")}</strong></>}
+          {listed.length > 0 && <> · <strong style={{ color: plColor(net) }}>{plText(net)}</strong></>}
         </p>
       </article>
+      {all.length > 0 && teams.length > 0 && (
+        <article style={{ ...S.card, padding: "12px 14px" }}>
+          <span style={{ ...S.label, display: "block", marginBottom: "6px" }}>{team ? `${team} SUMMARY` : "TEAM SUMMARY · BEST TO WORST"}</span>
+          <TeamSummary teams={teams} stats={stats} team={team} onPick={setTeam} />
+        </article>
+      )}
       {listed.length ? matchesFor.render(listed) : <p style={{ fontSize: "13px", color: "#8A8270", textAlign: "center" }}>No matches for these filters.</p>}
       {downloading && <DownloadSheet title={title} kind={kind} matches={all} teams={teams} onClose={() => setDownloading(false)} />}
     </div>
