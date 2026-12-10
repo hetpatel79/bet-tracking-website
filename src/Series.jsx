@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { S, CalcToggle, primaryButton } from "./ui.jsx";
+import { S, CalcToggle, Sheet, primaryButton } from "./ui.jsx";
+import { downloadMatches } from "./exportMatches.js";
 import { EMPTY_PICK, startingPick, capitals, shortFrom, seriesTitle, seriesError, emptySeries } from "./seriesData.js";
 
 const MAX_TEAMS = 30;
@@ -411,9 +412,101 @@ export function SeriesTab({ series, onSaveSeries, onRemoveSeries, matchesFor, on
   );
 }
 
+// Pick dates, a team and the exact matches, then download them as CSV, Excel or PDF
+function DownloadSheet({ title, matches, teams, onClose }) {
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [team, setTeam] = useState("");
+  const [format, setFormat] = useState("xlsx");
+  const [skipped, setSkipped] = useState({}); // matches the user unticked
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const inRange = matches.filter((m) => {
+    if (from && m.date < from) return false;
+    if (to && m.date > to) return false;
+    if (team && !String(m.matchName).toUpperCase().split(/\s+VS\s+/).includes(team)) return false;
+    return true;
+  });
+  const chosen = inRange.filter((m) => !skipped[m.key]);
+  const go = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      await downloadMatches({ matches: chosen, format, title });
+      onClose();
+    } catch (e) {
+      console.error(e);
+      setError("Could not create the file. Please try again.");
+    }
+    setBusy(false);
+  };
+  return (
+    <Sheet title="Download matches" subtitle={title} onClose={onClose}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+          {[["FROM", from, setFrom], ["TO", to, setTo]].map(([label, value, set]) => (
+            <label key={label} style={{ minWidth: 0 }}>
+              <span style={S.label}>{label}</span>
+              <input type="date" aria-label={`Download from ${label.toLowerCase()}`} value={value} onChange={(e) => set(e.target.value)} style={small} />
+            </label>
+          ))}
+        </div>
+        {teams.length > 0 && (
+          <label>
+            <span style={S.label}>TEAM</span>
+            <select aria-label="Download team" value={team} onChange={(e) => setTeam(e.target.value)} style={small}>
+              <option value="">All teams</option>
+              {teams.map((t) => <option key={t.short} value={t.short}>{t.name}</option>)}
+            </select>
+          </label>
+        )}
+        <div>
+          <span style={S.label}>MATCHES ({chosen.length} of {inRange.length} selected)</span>
+          {inRange.length === 0 ? (
+            <p style={{ fontSize: "13px", color: "#8A8270", margin: "6px 0 0" }}>No matches for these dates and team.</p>
+          ) : (
+            <>
+              <button type="button" style={linkButton} onClick={() => setSkipped(chosen.length === inRange.length ? Object.fromEntries(inRange.map((m) => [m.key, true])) : {})}>
+                {chosen.length === inRange.length ? "Untick all" : "Tick all"}
+              </button>
+              <ul style={{ listStyle: "none", margin: 0, padding: 0, maxHeight: "190px", overflowY: "auto", border: "1px solid rgba(27,23,16,0.07)", borderRadius: "10px" }}>
+                {inRange.map((m) => (
+                  <li key={m.key} style={{ borderBottom: "1px solid rgba(27,23,16,0.05)" }}>
+                    <label style={{ display: "flex", alignItems: "center", gap: "10px", padding: "9px 10px", fontSize: "13px", cursor: "pointer" }}>
+                      <input type="checkbox" checked={!skipped[m.key]} onChange={() => setSkipped({ ...skipped, [m.key]: !skipped[m.key] })} />
+                      <span style={{ flex: 1, minWidth: 0 }}>
+                        <strong>{m.matchName}</strong> <span style={{ color: "#8A8270" }}>· {m.matchNo}</span>
+                        <span style={{ display: "block", fontSize: "11px", color: "#8A8270" }}>{m.date}</span>
+                      </span>
+                      <span style={{ fontWeight: "700", color: m.netPL > 0 ? "#1F7A4D" : m.netPL < 0 ? "#9B2C2C" : "#6B6252" }}>{m.netPL > 0 ? "+" : m.netPL < 0 ? "-" : ""}₹{Math.abs(Math.round(m.netPL)).toLocaleString("en-IN")}</span>
+                    </label>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </div>
+        <div>
+          <span style={S.label}>FILE TYPE</span>
+          <div style={{ display: "flex", gap: "6px" }}>
+            {[["xlsx", "Excel"], ["csv", "CSV"], ["pdf", "PDF"]].map(([key, label]) => (
+              <button key={key} type="button" aria-pressed={format === key} onClick={() => setFormat(key)} style={{ ...chip(format === key), flex: 1 }}>{label}</button>
+            ))}
+          </div>
+        </div>
+        {error && <p role="alert" style={{ fontSize: "12px", color: "#9B2C2C", margin: 0 }}>{error}</p>}
+        <button type="button" disabled={!chosen.length || busy} onClick={go} style={{ ...primaryButton, opacity: !chosen.length || busy ? 0.5 : 1 }}>
+          {busy ? "Preparing…" : `Download ${chosen.length} ${chosen.length === 1 ? "match" : "matches"}`}
+        </button>
+      </div>
+    </Sheet>
+  );
+}
+
 // A page with only one tournament's or tour's matches
-export function SeriesMatchesPage({ title, matchesFor, onBack }) {
+export function SeriesMatchesPage({ title, teams = [], matchesFor, onBack }) {
   const [filter, setFilter] = useState(INSIDE);
+  const [downloading, setDownloading] = useState(false);
   const all = matchesFor(title);
   const listed = applyInside(all, filter);
   const net = listed.reduce((sum, m) => sum + m.netPL, 0);
@@ -424,12 +517,14 @@ export function SeriesMatchesPage({ title, matchesFor, onBack }) {
         <span style={{ ...S.label, display: "block", marginBottom: "2px" }}>MATCHES</span>
         <h2 style={{ fontSize: "18px", fontWeight: "800", overflowWrap: "anywhere", margin: "0 0 12px" }}>{title}</h2>
         {all.length > 0 && <InsideFilters value={filter} onChange={setFilter} />}
+        {all.length > 0 && <button type="button" onClick={() => setDownloading(true)} style={{ ...chip(false), width: "100%", padding: "10px", marginBottom: "12px", fontWeight: "700", color: "#8A6508" }}>Download (CSV, Excel or PDF)</button>}
         <p style={{ fontSize: "12px", color: "#8A8270", margin: 0 }}>
           {listed.length} {listed.length === 1 ? "match" : "matches"}
           {listed.length > 0 && <> · <strong style={{ color: net > 0 ? "#1F7A4D" : net < 0 ? "#9B2C2C" : "#6B6252" }}>{net > 0 ? "+" : net < 0 ? "-" : ""}₹{Math.abs(Math.round(net)).toLocaleString("en-IN")}</strong></>}
         </p>
       </article>
       {listed.length ? matchesFor.render(listed) : <p style={{ fontSize: "13px", color: "#8A8270", textAlign: "center" }}>No matches for these filters.</p>}
+      {downloading && <DownloadSheet title={title} matches={all} teams={teams} onClose={() => setDownloading(false)} />}
     </div>
   );
 }
