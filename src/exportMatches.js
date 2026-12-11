@@ -34,7 +34,7 @@ function entryRows(matches, kind, teams = []) {
       rows.push([
         day(b.date) || m.date || "", m.sport || b.sport || "", kind, m.tournament || "", format, number, m.matchName || "",
         teamLabel(teams, t1), teamLabel(teams, t2),
-        b.isManual ? "Manual profit/loss" : "Paper trading", b.isManual ? "" : b.betType || "", b.selection || "", backed ? teamLabel(teams, backed) : "", against,
+        b.isManual ? "Manual profit/loss" : "Paper trading", b.isManual ? "" : b.betType || "", b.selection || "", backed ? teamLabel(teams, backed) : /^draw$/i.test(b.selection || "") && b.betType !== "Lay" ? "Draw" : "", against,
         b.isManual ? "" : num(b.odds), b.isManual ? "" : num(b.stake), RESULT[b.result] || b.result || "", num(b.profitLoss),
         b.remark || "", b.learningRemark || "", RESULT[m.result] || m.result || "", num(m.netPL),
       ]);
