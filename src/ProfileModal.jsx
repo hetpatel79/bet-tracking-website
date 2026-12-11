@@ -131,7 +131,7 @@ export function ProfileModal({ user, onClose, onLogout, onPasswordChanged }) {
     <div style={{ position: "fixed", inset: 0, background: "rgba(27, 20, 10, 0.55)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "20px" }}>
       <div style={{ ...S.card, width: "100%", maxWidth: "380px", maxHeight: "92vh", overflowY: "auto", padding: "26px", boxShadow: "0 30px 60px rgba(120, 90, 20, 0.14)" }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "18px" }}>
-          <h2 style={{ fontSize: "17px", fontWeight: "800", color: "#1B1710" }}>{view === "home" ? "Profile" : view === "sq" ? "Security questions" : "Change password"}</h2>
+          <h2 style={{ fontSize: "17px", fontWeight: "800", color: "#1B1710" }}>{view === "home" ? "Account" : view === "sq" ? "Security questions" : "Change password"}</h2>
           <button onClick={onClose} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: "#8A8270", display: "flex" }}>
             <X size={18} />
           </button>

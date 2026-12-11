@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from "react";
-import { Plus, LogOut, Wallet, UserCircle2, Calculator, Trophy } from "lucide-react";
+import { Plus, Wallet, UserCircle2, Calculator, Trophy, ChevronDown } from "lucide-react";
 import { S, CalcToggle } from "./ui.jsx";
 import { SeriesTab, SeriesMatchesPage } from "./Series.jsx";
 import {
@@ -339,17 +339,14 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
               <Wallet size={15} />
               <span style={{ fontFamily: "DM Mono,monospace", fontSize: "13px", fontWeight: "700", color: "#1B1710", whiteSpace: "nowrap" }}>{fmt(availableBalance)}</span>
             </button>
-            <div style={{ display: "flex", alignItems: "center", gap: "9px", padding: "6px 12px 6px 6px", borderRadius: "10px", border: "1px solid rgba(27,23,16,0.08)", background: "#FFFFFF" }}>
-              <button onClick={() => setShowProfile(true)} aria-label="Profile" className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "9px", background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: "inherit" }}>
-              <div className="hdr-av" style={{ width: "28px", height: "28px", borderRadius: "8px", background: "rgba(184,134,11,0.18)", display: "flex", alignItems: "center", justifyContent: "center", color: "#B8860B", flexShrink: 0 }}>
+            {/* One button for the whole account: profile, password, security questions and log out */}
+            <button onClick={() => setShowProfile(true)} aria-label="Account and profile" aria-haspopup="dialog" className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "8px", padding: "6px 10px 6px 6px", borderRadius: "10px", border: "1px solid rgba(27,23,16,0.08)", background: "#FFFFFF", cursor: "pointer", fontFamily: "inherit" }}>
+              <div className="hdr-av" style={{ width: "28px", height: "28px", borderRadius: "8px", background: "rgba(184,134,11,0.18)", display: "flex", alignItems: "center", justifyContent: "center", color: "#B8860B" }}>
                 <UserCircle2 size={15} />
               </div>
               <span style={{ fontSize: "13px", fontWeight: "600", color: "#4A4234" }}>{user.username}</span>
-              </button>
-              <button onClick={onLogout} className="nav-btn" style={{ background: "none", border: "none", cursor: "pointer", color: "#A69C87", display: "flex", padding: "2px", marginLeft: "2px" }}>
-                <LogOut size={14} />
-              </button>
-            </div>
+              <ChevronDown size={14} color="#8A8270" />
+            </button>
           </div>
         </div>
       </header>
