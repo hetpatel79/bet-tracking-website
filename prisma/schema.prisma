@@ -17,6 +17,8 @@ model User {
   // Sign-in protection: 3 wrong attempts lock the account for 24 hours and end every session
   failedLogins  Int       @default(0)
   failedAnswers Int       @default(0)
+  questionEditFails Int   @default(0)
+  questionEditBlockedUntil DateTime?
   lockedUntil   DateTime?
   tokenVersion  Int       @default(0)
   securityQuestions Json?
