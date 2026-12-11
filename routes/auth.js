@@ -58,7 +58,7 @@ export const login = async (req, res) => {
     if (!username || !password) return res.status(400).json({ message: "username and password required" });
 
     let user = await db.prisma.user.findUnique({ where: { username }, include: { bets: true } });
-    if (!user) return res.status(401).json({ message: "Invalid username or password", canReset: true });
+    if (!user) return res.status(401).json({ message: "Invalid username or password" });
 
     user = { ...user, ...(await refreshLock(user)) };
     if (isLocked(user)) return lockedReply(res, user.lockedUntil);
@@ -71,7 +71,7 @@ export const login = async (req, res) => {
       const result = await registerFailure(user, "password");
       if (result.locked) return lockedReply(res, result.lockedUntil);
       if (result.attemptsLeft === 0) return res.status(403).json({ message: PASSWORD_BLOCKED, passwordBlocked: true, canReset: true });
-      return res.status(401).json({ message: `Wrong password. ${attemptsText(result.attemptsLeft)}`, attemptsLeft: result.attemptsLeft, canReset: true });
+      return res.status(401).json({ message: `Wrong password. ${attemptsText(result.attemptsLeft)}`, attemptsLeft: result.attemptsLeft });
     }
 
     if (user.failedLogins || user.failedAnswers) await db.prisma.user.update({ where: { id: user.id }, data: { failedLogins: 0, failedAnswers: 0 } });
