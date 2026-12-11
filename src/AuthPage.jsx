@@ -1,16 +1,33 @@
 import { useState } from "react";
-import { Eye, EyeOff, Mail, Lock, AtSign, AlertCircle, Calculator, LogIn, UserPlus } from "lucide-react";
+import { Eye, EyeOff, Mail, Lock, AtSign, AlertCircle, Calculator, LogIn, UserPlus, KeyRound, CheckCircle2, ArrowLeft } from "lucide-react";
 import { S } from "./ui.jsx";
 import { apiCall } from "./api.js";
 import { TradingCalculatorModal } from "./TradingCalculator.jsx";
+import { SECURITY_QUESTIONS, questionText, MIN_ANSWER_LENGTH } from "../shared/securityQuestions.js";
 
-export function AuthPage({ onLogin }) {
+const DEFAULT_SECURITY = [
+  { id: "pet", answer: "" },
+  { id: "school", answer: "" },
+  { id: "city", answer: "" },
+];
+
+const lockMessage = (e) => {
+  const until = e.data?.lockedUntil ? new Date(e.data.lockedUntil) : null;
+  const when = until && !isNaN(until) ? ` Try again after ${until.toLocaleString()}.` : "";
+  return `${e.message}${when}`;
+};
+
+export function AuthPage({ onLogin, notice = "" }) {
   const [mode, setMode] = useState("login");
   const [f, setF] = useState({ username: "", email: "", password: "", confirm: "" });
   const [showPw, setShowPw] = useState(false);
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
   const [showCalculator, setShowCalculator] = useState(false);
+  const [security, setSecurity] = useState(DEFAULT_SECURITY);
+  const [canReset, setCanReset] = useState(false); // "Forgot password?" is only offered after a wrong password
+  const [info, setInfo] = useState(notice);
+  const [fg, setFg] = useState({ questions: null, qid: "", answer: "", pw: "", pw2: "" });
 
   const field = (key, val) => setF((p) => ({ ...p, [key]: val }));
 
@@ -21,6 +38,8 @@ export function AuthPage({ onLogin }) {
     }
     setLoading(true);
     setErr("");
+    setInfo("");
+    setCanReset(false);
     try {
       const res = await apiCall("/auth/login", {
         method: "POST",
@@ -28,7 +47,8 @@ export function AuthPage({ onLogin }) {
       });
       onLogin(res.user, res.token);
     } catch (e) {
-      setErr(e.message);
+      setCanReset(e.status === 401 && !!e.data?.canReset);
+      setErr(e.status === 423 ? lockMessage(e) : e.message);
     } finally {
       setLoading(false);
     }
@@ -47,6 +67,10 @@ export function AuthPage({ onLogin }) {
       setErr("Password must be at least 4 characters");
       return;
     }
+    if (security.some((q) => q.answer.trim().length < MIN_ANSWER_LENGTH)) {
+      setErr(`Answer all 3 security questions (at least ${MIN_ANSWER_LENGTH} characters each)`);
+      return;
+    }
     setLoading(true);
     setErr("");
     try {
@@ -56,6 +80,7 @@ export function AuthPage({ onLogin }) {
           username: f.username,
           email: f.email,
           password: f.password,
+          securityQuestions: security,
         }),
       });
       onLogin(res.user, res.token);
@@ -69,12 +94,82 @@ export function AuthPage({ onLogin }) {
   const sw = (m) => {
     setMode(m);
     setErr("");
+    setInfo("");
+    setCanReset(false);
+    setSecurity(DEFAULT_SECURITY);
+    setFg({ questions: null, qid: "", answer: "", pw: "", pw2: "" });
     setF({ username: "", email: "", password: "", confirm: "" });
+  };
+
+  const setSec = (i, patch) => setSecurity((rows) => rows.map((r, k) => (k === i ? { ...r, ...patch } : r)));
+
+  // Forgot password: step 1 shows the account's 3 questions, step 2 checks one answer and sets a new password
+  const startForgot = () => {
+    setMode("forgot");
+    setErr("");
+    setInfo("");
+    setFg({ questions: null, qid: "", answer: "", pw: "", pw2: "" });
+  };
+
+  const loadQuestions = async () => {
+    if (!f.username.trim()) {
+      setErr("Enter your username");
+      return;
+    }
+    setLoading(true);
+    setErr("");
+    try {
+      const res = await apiCall("/auth/forgot/questions", { method: "POST", body: JSON.stringify({ username: f.username.trim() }) });
+      setFg({ questions: res.questions, qid: res.questions[0], answer: "", pw: "", pw2: "" });
+    } catch (e) {
+      setErr(e.status === 423 ? lockMessage(e) : e.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const submitReset = async () => {
+    if (fg.answer.trim().length < MIN_ANSWER_LENGTH) {
+      setErr("Type your answer");
+      return;
+    }
+    if (fg.pw.length < 4) {
+      setErr("New password must be at least 4 characters");
+      return;
+    }
+    if (fg.pw !== fg.pw2) {
+      setErr("Passwords don't match");
+      return;
+    }
+    setLoading(true);
+    setErr("");
+    try {
+      const res = await apiCall("/auth/forgot/reset", {
+        method: "POST",
+        body: JSON.stringify({ username: f.username.trim(), questionId: fg.qid, answer: fg.answer, newPassword: fg.pw }),
+      });
+      const name = f.username.trim();
+      sw("login");
+      setF({ username: name, email: "", password: "", confirm: "" });
+      setInfo(res.message || "Password changed. Please sign in.");
+    } catch (e) {
+      if (e.status === 423) {
+        setErr(lockMessage(e));
+        setFg((p) => ({ ...p, questions: null, answer: "" }));
+      } else {
+        setErr(e.message);
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
   const onKey = (e) => {
     if (e.key === "Enter" && !loading) {
-      mode === "login" ? handleLogin() : handleSignup();
+      if (mode === "login") handleLogin();
+      else if (mode === "signup") handleSignup();
+      else if (fg.questions) submitReset();
+      else loadQuestions();
     }
   };
 
@@ -168,7 +263,7 @@ export function AuthPage({ onLogin }) {
             boxShadow: "0 30px 60px rgba(120, 90, 20, 0.14),inset 0 1px 0 rgba(27,23,16,0.04)",
           }}
         >
-          <div
+          {mode !== "forgot" && <div
             style={{
               display: "flex",
               background: "rgba(27,23,16,0.03)",
@@ -200,9 +295,24 @@ export function AuthPage({ onLogin }) {
                 {m === "login" ? "Sign In" : "Sign Up"}
               </button>
             ))}
-          </div>
+          </div>}
+
+          {mode === "forgot" && (
+            <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "18px" }}>
+              <button onClick={() => sw("login")} aria-label="Back to sign in" style={{ background: "none", border: "none", cursor: "pointer", color: "#8A8270", padding: 0, display: "flex" }}>
+                <ArrowLeft size={18} />
+              </button>
+              <div style={{ fontFamily: "'Fraunces', serif", fontSize: "19px", fontWeight: "600", color: "#1B1710" }}>Reset password</div>
+            </div>
+          )}
 
           <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+            {info && (
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", padding: "9px 12px", background: "rgba(46,125,50,0.09)", border: "1px solid rgba(46,125,50,0.25)", borderRadius: "8px" }}>
+                <CheckCircle2 size={13} color="#2E7D32" style={{ flexShrink: 0 }} />
+                <span style={{ fontSize: "13px", color: "#2E7D32" }}>{info}</span>
+              </div>
+            )}
             <div>
               <label style={S.label}>USERNAME</label>
               <div style={{ position: "relative" }}>
@@ -213,6 +323,7 @@ export function AuthPage({ onLogin }) {
                   placeholder="your_username"
                   style={{ ...S.input, paddingLeft: "34px" }}
                   onKeyDown={onKey}
+                  disabled={mode === "forgot" && !!fg.questions}
                 />
               </div>
             </div>
@@ -233,7 +344,7 @@ export function AuthPage({ onLogin }) {
               </div>
             )}
 
-            <div>
+            {mode !== "forgot" && <div>
               <label style={S.label}>PASSWORD</label>
               <div style={{ position: "relative" }}>
                 <Lock size={14} color="#B8860B" style={{ position: "absolute", left: "11px", top: "50%", transform: "translateY(-50%)" }} />
@@ -262,7 +373,7 @@ export function AuthPage({ onLogin }) {
                   {showPw ? <EyeOff size={14} /> : <Eye size={14} />}
                 </button>
               </div>
-            </div>
+            </div>}
 
             {mode === "signup" && (
               <div>
@@ -279,6 +390,55 @@ export function AuthPage({ onLogin }) {
                   />
                 </div>
               </div>
+            )}
+
+            {mode === "signup" && (
+              <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                <div>
+                  <label style={{ ...S.label, display: "flex", alignItems: "center", gap: "6px" }}>
+                    <KeyRound size={12} color="#B8860B" /> SECURITY QUESTIONS
+                  </label>
+                  <div style={{ fontSize: "12px", color: "#8A8270", lineHeight: 1.4 }}>
+                    Pick 3 different questions. If you forget your password, answering any one of them lets you reset it.
+                  </div>
+                </div>
+                {security.map((row, i) => (
+                  <div key={i} style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+                    <select value={row.id} onChange={(e) => setSec(i, { id: e.target.value })} style={S.input} aria-label={`Security question ${i + 1}`}>
+                      {SECURITY_QUESTIONS.filter((q) => q.id === row.id || !security.some((o) => o.id === q.id)).map((q) => (
+                        <option key={q.id} value={q.id}>{q.text}</option>
+                      ))}
+                    </select>
+                    <input
+                      value={row.answer}
+                      onChange={(e) => setSec(i, { answer: e.target.value })}
+                      placeholder="Your answer"
+                      maxLength={100}
+                      style={S.input}
+                      aria-label={`Answer ${i + 1}`}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {mode === "forgot" && fg.questions && (
+              <>
+                <div>
+                  <label style={S.label}>ANSWER ANY ONE QUESTION</label>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                    {fg.questions.map((id) => (
+                      <label key={id} style={{ display: "flex", gap: "8px", alignItems: "flex-start", fontSize: "13px", color: "#1B1710", cursor: "pointer" }}>
+                        <input type="radio" name="fq" checked={fg.qid === id} onChange={() => setFg((p) => ({ ...p, qid: id, answer: "" }))} style={{ marginTop: "3px", accentColor: "#B8860B" }} />
+                        {questionText(id)}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <input value={fg.answer} onChange={(e) => setFg((p) => ({ ...p, answer: e.target.value }))} placeholder="Your answer" style={S.input} aria-label="Security answer" onKeyDown={onKey} />
+                <input type={showPw ? "text" : "password"} value={fg.pw} onChange={(e) => setFg((p) => ({ ...p, pw: e.target.value }))} placeholder="New password" style={S.input} aria-label="New password" onKeyDown={onKey} />
+                <input type={showPw ? "text" : "password"} value={fg.pw2} onChange={(e) => setFg((p) => ({ ...p, pw2: e.target.value }))} placeholder="Confirm new password" style={S.input} aria-label="Confirm new password" onKeyDown={onKey} />
+              </>
             )}
 
             {err && (
@@ -298,8 +458,14 @@ export function AuthPage({ onLogin }) {
               </div>
             )}
 
+            {mode === "login" && canReset && (
+              <button type="button" onClick={startForgot} style={{ background: "none", border: "none", color: "#B8860B", fontWeight: "700", fontSize: "13px", cursor: "pointer", fontFamily: "inherit", textAlign: "center", padding: 0 }}>
+                Forgot password?
+              </button>
+            )}
+
             <button
-              onClick={mode === "login" ? handleLogin : handleSignup}
+              onClick={mode === "login" ? handleLogin : mode === "signup" ? handleSignup : fg.questions ? submitReset : loadQuestions}
               className="action-btn"
               disabled={loading}
               style={{
@@ -326,6 +492,11 @@ export function AuthPage({ onLogin }) {
                 <>
                   <LogIn size={16} />
                   Sign In
+                </>
+              ) : mode === "forgot" ? (
+                <>
+                  <KeyRound size={16} />
+                  {fg.questions ? "Reset Password" : "Show My Questions"}
                 </>
               ) : (
                 <>

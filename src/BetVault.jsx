@@ -424,6 +424,16 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
 export default function App() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    const onEnded = () => {
+      setUser(null);
+      setNotice("Your session ended. Please sign in again.");
+    };
+    window.addEventListener("betvault-session-ended", onEnded);
+    return () => window.removeEventListener("betvault-session-ended", onEnded);
+  }, []);
 
   useEffect(() => {
     const token = localStorage.getItem("betvault_token");
@@ -439,6 +449,7 @@ export default function App() {
 
   const handleLogin = (userData, token) => {
     localStorage.setItem("betvault_token", token);
+    setNotice("");
     setUser(userData);
   };
 
@@ -455,6 +466,6 @@ export default function App() {
     return <div style={{ minHeight: "100vh", background: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", color: "#1B1710" }}>Loading...</div>;
   }
 
-  if (!user) return <AuthPage onLogin={handleLogin} />;
+  if (!user) return <AuthPage onLogin={handleLogin} notice={notice} />;
   return <Dashboard user={user} onUpdateUser={updateUser} onLogout={handleLogout} />;
 }

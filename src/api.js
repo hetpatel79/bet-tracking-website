@@ -14,8 +14,16 @@ export const apiCall = async (endpoint, options = {}) => {
   });
 
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ message: "Network error" }));
-    throw new Error(err.message || `HTTP ${res.status}`);
+    const data = await res.json().catch(() => ({ message: "Network error" }));
+    // A signed-in request was refused: the session was ended (password reset or account locked)
+    if (res.status === 401 && token && !endpoint.startsWith("/auth/")) {
+      localStorage.removeItem("betvault_token");
+      window.dispatchEvent(new Event("betvault-session-ended"));
+    }
+    const error = new Error(data.message || `HTTP ${res.status}`);
+    error.status = res.status;
+    error.data = data;
+    throw error;
   }
 
   return res.json();
