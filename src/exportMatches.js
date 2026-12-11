@@ -134,29 +134,41 @@ export async function downloadMatches({ matches, format, title, kind = "", teams
     const idx = names.map((n) => head.indexOf(n));
     return tidy(idx.map((i) => head[i]), rows.map((r) => idx.map((i) => r[i])), matches);
   };
+  // The tournament name is already the page title, so it is not repeated on every row
+  const titleText = String(title || "").trim().toLowerCase();
+  const noTitleRepeat = (t) => {
+    const keep = t.head.map((h, i) => !(h === "Tournament / Tour" && t.rows.length && t.rows.every((r) => String(r[i]).trim().toLowerCase() === titleText)));
+    const pick = (r) => r.filter((_, i) => keep[i]);
+    return { head: pick(t.head), rows: t.rows.map(pick) };
+  };
   const right = (head) => Object.fromEntries(head.map((h, i) => [i, /₹|Odds|Entries/.test(h) ? { halign: "right" } : {}]));
   const style = { styles: { fontSize: 8, cellPadding: 4 }, headStyles: { fillColor: [184, 134, 11] } };
 
-  const m = view(MATCH_HEAD, matchRows(matches, kind, teams), ["Date", "Tournament / Tour", "Format", "Match no.", "Team 1", "Team 2", "Backed team(s)", "Entries", "Result", "Total stake (₹)", "Profit / loss (₹)", "Match remark", "Learning remarks"]);
+  // Team 1 and Team 2 already give the full names, so "Backed team(s)" uses the short names only
+  const shortBacked = (mm) => [...new Set(mm.bets.map((b) => backedTeam(b, mm.matchName, teams)).filter(Boolean))].join(" | ");
+  const matchData = matchRows(matches, kind, teams).map((r, i) => r.map((v, c) => (MATCH_HEAD[c] === "Backed team(s)" ? shortBacked(matches[i]) : v)));
+  const m = noTitleRepeat(view(MATCH_HEAD, matchData, ["Date", "Tournament / Tour", "Format", "Match no.", "Team 1", "Team 2", "Backed team(s)", "Entries", "Result", "Total stake (₹)", "Profit / loss (₹)", "Match remark", "Learning remarks"]));
   const totalRow = m.head.map((h) => (h === "Team 1" ? `Total (${matches.length})` : h.startsWith("Total stake") ? money(totalStake) : h.startsWith("Profit") ? money(totalNet) : ""));
   autoTable(doc, {
     startY: 68,
     head: [m.head.map(rs)],
     body: [...m.rows.map((r) => r.map(money)), totalRow],
     ...style,
-    columnStyles: right(m.head),
+    columnStyles: { ...right(m.head), ...(m.head.indexOf("Date") >= 0 ? { [m.head.indexOf("Date")]: { cellWidth: 62 } } : {}) },
     didParseCell: (d) => { if (d.section === "body" && d.row.index === m.rows.length) d.cell.styles.fontStyle = "bold"; },
   });
   doc.addPage();
   doc.setFontSize(12);
   doc.text("All entries", 40, 40);
-  const e = view(ENTRY_HEAD, entryRows(matches, kind, teams), ["Date", "Match", "Entry type", "Bet type", "Selection", "Backed team", "Odds", "Stake (₹)", "Entry result", "Entry profit / loss (₹)", "Entry remark", "Learning remark"]);
+  // One bet column ("Back" or "Lay KKR") and the backed team: the raw "Selection" would only say the same thing again
+  const entryData = entryRows(matches, kind, teams).map((r) => r.map((v, c) => (ENTRY_HEAD[c] === "Bet type" && v === "Lay" ? `Lay ${r[ENTRY_HEAD.indexOf("Selection")]}` : v)));
+  const e = view(ENTRY_HEAD, entryData, ["Date", "Match", "Entry type", "Bet type", "Backed team", "Odds", "Stake (₹)", "Entry result", "Entry profit / loss (₹)", "Entry remark", "Learning remark"]);
   autoTable(doc, {
     startY: 52,
     head: [e.head.map(rs)],
     body: e.rows.map((r) => r.map(money)),
     ...style,
-    columnStyles: right(e.head),
+    columnStyles: { ...right(e.head), ...(e.head.indexOf("Date") >= 0 ? { [e.head.indexOf("Date")]: { cellWidth: 62 } } : {}) },
   });
   doc.save(`${base}.pdf`);
 }
