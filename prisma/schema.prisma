@@ -52,6 +52,9 @@ model Bet {
   isManual       Boolean  @default(false)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
+
+  @@index([userId, result])
+  @@index([userId, date])
 }
 
 // Each user's saved tournaments, tours and teams, kept as one JSON list

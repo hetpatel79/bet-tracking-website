@@ -57,17 +57,14 @@ export const addBet = async (req, res) => {
   // For manual bets, matchNo and tournament can be optional
   if (!sport || !matchName) {
     return res.status(400).json({ 
-      message: "Missing match fields", 
-      received: req.body,
-      required: ["sport", "matchName"]
+      message: "Missing match fields: sport and matchName are required"
     });
   }
 
   // If it's not a manual bet or doesn't have bets array, also require tournament and matchNo
   if (!isManual && (!tournament || !matchNo)) {
     return res.status(400).json({ 
-      message: "Missing match fields - tournament and matchNo required for non-manual bets", 
-      received: req.body 
+      message: "Missing match fields - tournament and matchNo required for non-manual bets" 
     });
   }
 
@@ -144,6 +141,7 @@ export const addBet = async (req, res) => {
         : sum + _stake;
     }, 0);
 
+    if (Array.isArray(bets) && (bets.length === 0 || bets.length > 50)) return res.status(400).json({ message: "Add between 1 and 50 entries at a time" });
     const incomingBets = bets && Array.isArray(bets) ? bets : [req.body];
     const newLockedAmount = incomingBets.reduce((sum, b) => {
       const type = b.betType || b.type || "Back";
@@ -172,8 +170,7 @@ export const addBet = async (req, res) => {
       // For manual bets, odds/stake are optional. For regular bets, they are required.
       if (!isManual && (!odds || !stake)) {
         return res.status(400).json({ 
-          message: "Missing bet fields - odds and stake required for non-manual bets",
-          received: req.body
+          message: "Missing bet fields - odds and stake required for non-manual bets"
         });
       }
       const singleBet = await createBetRecord(req.body);
@@ -191,17 +188,10 @@ export const addBet = async (req, res) => {
   } catch (error) {
     const clientErrors = ["Invalid numeric fields", "Invalid result value", "Odds must be at least 1", "Stake must be greater than 0"];
     if (clientErrors.includes(error.message) || /^(Odds cannot|Stake is too large|Profit\/loss amount|Invalid date|The date of)/.test(error.message)) {
-      return res.status(400).json({ 
-        message: error.message,
-        received: req.body
-      });
+      return res.status(400).json({ message: error.message });
     }
     console.error("Add bet error:", error);
-    res.status(500).json({ 
-      message: "Failed to add bet", 
-      error: error.message,
-      received: req.body
-    });
+    res.status(500).json({ message: "Failed to add bet" });
   }
 };
 

@@ -2,9 +2,9 @@ import jwt from "jsonwebtoken";
 import bcryptjs from "bcryptjs";
 import { createHash } from "crypto";
 import db from "../db.js";
+import { JWT_SECRET } from "../config.js";
 import { SECURITY_QUESTIONS, normalizeAnswer, MIN_ANSWER_LENGTH } from "../shared/securityQuestions.js";
 
-const JWT_SECRET = process.env.JWT_SECRET || "betvault-secret-2026";
 const MAX_ATTEMPTS = 3;
 const BLOCK_MS = 24 * 60 * 60 * 1000; // one kind of attempt used up: it comes back after 24 hours
 const LOCK_MS = 48 * 60 * 60 * 1000; // password AND answer attempts both used up: account locked for 48 hours

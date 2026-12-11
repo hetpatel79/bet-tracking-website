@@ -1,6 +1,6 @@
+import "./config.js"; // loads .env first
 import express from "express";
 import cors from "cors";
-import dotenv from "dotenv";
 import authMiddleware from "./middleware/auth.js";
 import { login, signup, forgotQuestions, resetPassword, changePassword, changeSecurityQuestions } from "./routes/auth.js";
 import { getBets, addBet, updateBet, deleteBet, getStats } from "./routes/bets.js";
@@ -8,16 +8,39 @@ import { getMe, updateWallet } from "./routes/users.js";
 import { getSeries, saveSeries } from "./routes/series.js";
 import { resetIfRequested } from "./resetData.js";
 
-dotenv.config();
-
 const app = express();
 const PORT = process.env.PORT || 4000;
+
+app.disable("x-powered-by");
+app.set("trust proxy", 1); // behind Render's proxy, so the real visitor address is used for limits
+
+// A thrown error inside an async route goes to the error handler instead of crashing the server
+const safe = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
+
+// Small per-address limit on sign-in routes, on top of the per-account lock
+const hits = new Map();
+setInterval(() => {
+  const now = Date.now();
+  for (const [ip, h] of hits) if (h.resetAt <= now) hits.delete(ip);
+}, 60 * 1000).unref();
+const authLimit = (max, windowMs) => (req, res, next) => {
+  const now = Date.now();
+  const h = hits.get(req.ip) && hits.get(req.ip).resetAt > now ? hits.get(req.ip) : { count: 0, resetAt: now + windowMs };
+  h.count += 1;
+  hits.set(req.ip, h);
+  if (h.count > max) {
+    res.set("Retry-After", String(Math.ceil((h.resetAt - now) / 1000)));
+    return res.status(429).json({ message: "Too many requests. Please wait a few minutes and try again." });
+  }
+  next();
+};
 
 const allowedOrigins = [
   "https://bet-tracking-website.netlify.app",
   "https://69c940ded24c920008fadda3--bet-tracking-website.netlify.app",
   "http://localhost:5173",
   "http://localhost:3000",
+  ...(process.env.CORS_ORIGINS || "").split(",").map((o) => o.trim()).filter(Boolean), // extra allowed sites, comma separated
 ];
 
 app.use(
@@ -37,13 +60,18 @@ app.use(
   })
 );
 
-app.use(express.json());
+app.use((req, res, next) => {
+  res.set({ "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "no-referrer", "Cache-Control": "no-store" });
+  next();
+});
+app.use(express.json({ limit: "300kb" }));
 
 app.get("/", (req, res) => {
   res.send("BetVault backend is running");
 });
 
 // Routes
+app.use("/api/auth", authLimit(100, 15 * 60 * 1000));
 app.post("/api/auth/login", login);
 app.post("/api/auth/signup", signup);
 app.post("/api/auth/forgot/questions", forgotQuestions);
@@ -51,17 +79,28 @@ app.post("/api/auth/forgot/reset", resetPassword);
 app.post("/api/auth/change-password", authMiddleware, changePassword);
 app.post("/api/auth/security-questions", authMiddleware, changeSecurityQuestions);
 
-app.get("/api/users/me", authMiddleware, getMe);
-app.put("/api/users/wallet", authMiddleware, updateWallet);
+app.get("/api/users/me", authMiddleware, safe(getMe));
+app.put("/api/users/wallet", authMiddleware, safe(updateWallet));
 
-app.get("/api/series", authMiddleware, getSeries);
-app.put("/api/series", authMiddleware, saveSeries);
+app.get("/api/series", authMiddleware, safe(getSeries));
+app.put("/api/series", authMiddleware, safe(saveSeries));
 
-app.get("/api/bets", authMiddleware, getBets);
-app.post("/api/bets", authMiddleware, addBet);
-app.get("/api/bets/stats", authMiddleware, getStats);
-app.put("/api/bets/:betId", authMiddleware, updateBet);
-app.delete("/api/bets/:betId", authMiddleware, deleteBet);
+app.get("/api/bets", authMiddleware, safe(getBets));
+app.post("/api/bets", authMiddleware, safe(addBet));
+app.get("/api/bets/stats", authMiddleware, safe(getStats));
+app.put("/api/bets/:betId", authMiddleware, safe(updateBet));
+app.delete("/api/bets/:betId", authMiddleware, safe(deleteBet));
+
+app.use((req, res) => res.status(404).json({ message: "Not found" }));
+
+// Bad JSON bodies and unexpected errors answer with JSON, never a stack trace
+app.use((err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  if (err.type === "entity.parse.failed") return res.status(400).json({ message: "Invalid request" });
+  if (err.type === "entity.too.large") return res.status(413).json({ message: "Request is too large" });
+  console.error(err);
+  res.status(500).json({ message: "Server error" });
+});
 
 await resetIfRequested();
 

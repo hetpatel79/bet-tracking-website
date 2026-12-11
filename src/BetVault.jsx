@@ -430,6 +430,8 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState("");
+  const [loadError, setLoadError] = useState(""); // server unreachable at start: keep the login and offer a retry
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     const onEnded = () => {
@@ -443,14 +445,20 @@ export default function App() {
   useEffect(() => {
     const token = localStorage.getItem("betvault_token");
     if (token) {
+      setLoading(true);
+      setLoadError("");
       apiCall("/users/me")
         .then(setUser)
-        .catch(() => localStorage.removeItem("betvault_token"))
+        .catch((e) => {
+          // Only a refused token ends the login. A sleeping server or a bad connection must not sign people out.
+          if (e.status === 401) localStorage.removeItem("betvault_token");
+          else setLoadError(e.message);
+        })
         .finally(() => setLoading(false));
     } else {
       setLoading(false);
     }
-  }, []);
+  }, [attempt]);
 
   const handleLogin = (userData, token) => {
     localStorage.setItem("betvault_token", token);
@@ -476,6 +484,18 @@ export default function App() {
 
   if (loading) {
     return <div style={{ minHeight: "100vh", background: "#FFFFFF", display: "flex", alignItems: "center", justifyContent: "center", color: "#1B1710" }}>Loading...</div>;
+  }
+
+  if (loadError) {
+    return (
+      <div style={{ minHeight: "100vh", background: "#FFFFFF", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "14px", padding: "24px", textAlign: "center", color: "#1B1710" }}>
+        <div style={{ fontWeight: "700" }}>Could not load your account</div>
+        <div style={{ fontSize: "13px", color: "#8A8270", maxWidth: "320px" }}>{loadError}</div>
+        <button onClick={() => setAttempt((n) => n + 1)} style={{ padding: "11px 22px", borderRadius: "10px", border: "none", background: "linear-gradient(135deg,#B8860B,#D4AF37)", color: "#1B1710", fontWeight: "700", cursor: "pointer" }}>
+          Try again
+        </button>
+      </div>
+    );
   }
 
   if (!user) return <AuthPage onLogin={handleLogin} notice={notice} />;
