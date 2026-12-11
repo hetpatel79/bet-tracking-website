@@ -48,7 +48,7 @@ function wrap(ctx, value, max) {
 }
 
 // Returns the height used, so the same code can first measure and then draw.
-function paint(ctx, { date, title, details, detailsBelow, team, entries, total, fee, rows, note }) {
+function paint(ctx, { date, title, details, detailsBelow, team, teamLabel = "Your team", entries, total, fee, rows, note }) {
   const inner = WIDTH - PAD * 2;
   let y = 60;
 
@@ -73,7 +73,7 @@ function paint(ctx, { date, title, details, detailsBelow, team, entries, total, 
   if (detailsBelow) drawDetails();
   if (team) {
     y += 36;
-    text(ctx, `Your team: ${team}`, PAD, y, { size: 21, weight: 700, color: "#17603A", max: inner });
+    text(ctx, `${teamLabel}: ${team}`, PAD, y, { size: 21, weight: 700, color: "#17603A", max: inner });
   }
 
   y += 30;

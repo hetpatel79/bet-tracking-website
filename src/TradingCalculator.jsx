@@ -101,8 +101,11 @@ const levelLabel = (level, team) =>
 const matchSides = (info) =>
   info.type === "tour" ? [capitals(info.first), capitals(info.second)] : [capitals(info.mine), capitals(info.other)];
 
+// In a Test match the pick can also be the Draw
+const backingDraw = (info) => info.format === "TEST" && info.pick === "draw";
+
 const pickedTeam = (info) =>
-  info.type !== "tour" ? capitals(info.mine) : info.pick ? capitals(info[info.pick]) : "";
+  backingDraw(info) ? "DRAW" : info.type !== "tour" ? capitals(info.mine) : info.pick ? capitals(info[info.pick]) : "";
 
 // Small optional section under the result: name the match and share it as a PNG.
 function ShareResult({ info, onChange, entries, margin, rows, note }) {
@@ -133,6 +136,7 @@ function ShareResult({ info, onChange, entries, margin, rows, note }) {
       title,
       detailsBelow: tour,
       team: pickedTeam(info),
+      teamLabel: backingDraw(info) ? "Your pick" : "Your team",
       entries: entries.map((e, i) => ({
         label: `L${i + 1}`,
         bet: `${rupees(e.investment)} at ${e.entry.toFixed(2)}`,
@@ -175,7 +179,13 @@ function ShareResult({ info, onChange, entries, margin, rows, note }) {
       {tour && (
         <div>
           <span style={S.label}>YOUR TEAM</span>
-          <CalcToggle value={info.pick} onChange={set("pick")} options={[{ key: "first", label: capitals(info.first) || "Host nation" }, { key: "second", label: capitals(info.second) || "Touring nation" }]} />
+          <CalcToggle value={info.pick} onChange={set("pick")} options={[{ key: "first", label: capitals(info.first) || "Host nation" }, { key: "second", label: capitals(info.second) || "Touring nation" }, ...(info.format === "TEST" ? [{ key: "draw", label: "Draw" }] : [])]} />
+        </div>
+      )}
+      {!tour && info.format === "TEST" && (
+        <div>
+          <span style={S.label}>YOUR PICK</span>
+          <CalcToggle value={info.pick === "draw" ? "draw" : "team"} onChange={(v) => set("pick")(v === "draw" ? "draw" : "")} options={[{ key: "team", label: capitals(info.mine) || "Your team" }, { key: "draw", label: "Draw" }]} />
         </div>
       )}
       <button onClick={send} style={{ ...button, background: "rgba(184,134,11,0.14)", color: "#8A6508" }}>
