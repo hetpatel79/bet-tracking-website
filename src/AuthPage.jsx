@@ -113,7 +113,7 @@ export function AuthPage({ onLogin, notice = "" }) {
 
   const loadQuestions = async () => {
     if (!f.username.trim()) {
-      setErr("Enter your username");
+      setErr("Enter your username or email");
       return;
     }
     setLoading(true);
@@ -314,13 +314,13 @@ export function AuthPage({ onLogin, notice = "" }) {
               </div>
             )}
             <div>
-              <label style={S.label}>USERNAME</label>
+              <label style={S.label}>{mode === "signup" ? "USERNAME" : "USERNAME OR EMAIL"}</label>
               <div style={{ position: "relative" }}>
                 <AtSign size={14} color="#B8860B" style={{ position: "absolute", left: "11px", top: "50%", transform: "translateY(-50%)" }} />
                 <input
                   value={f.username}
                   onChange={(e) => field("username", e.target.value)}
-                  placeholder="your_username"
+                  placeholder={mode === "signup" ? "your_username" : "username or email"}
                   style={{ ...S.input, paddingLeft: "34px" }}
                   onKeyDown={onKey}
                   disabled={mode === "forgot" && !!fg.questions}

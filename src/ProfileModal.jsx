@@ -20,6 +20,7 @@ export function ProfileModal({ user, onClose, onLogout, onPasswordChanged }) {
   const [sqPw, setSqPw] = useState("");
   const [sq, setSq] = useState([{ id: "pet", answer: "" }, { id: "school", answer: "" }, { id: "city", answer: "" }]);
   const [done, setDone] = useState("");
+  const [pwBlocked, setPwBlocked] = useState(false); // 3 wrong tries (old password or answer): wait 24 hours, stay signed in
   const [sqBlocked, setSqBlocked] = useState(false); // 3 wrong passwords: this action waits 24 hours, the user stays signed in
 
   const setRow = (i, patch) => setSq((rows) => rows.map((r, k) => (k === i ? { ...r, ...patch } : r)));
@@ -55,10 +56,9 @@ export function ProfileModal({ user, onClose, onLogout, onPasswordChanged }) {
     setSqPw("");
   };
 
-  // A locked account is signed out on the server, so end it here too
   const handleError = (e) => {
+    if (e.status === 429) setPwBlocked(true);
     setErr(e.message);
-    if (e.status === 423) setTimeout(() => onPasswordChanged(e.message), 2500);
   };
 
   const checkNew = () => {
@@ -104,7 +104,7 @@ export function ProfileModal({ user, onClose, onLogout, onPasswordChanged }) {
     setLoading(true);
     setErr("");
     try {
-      const res = await apiCall("/auth/forgot/reset", { method: "POST", body: JSON.stringify({ username: user.username, questionId: qid, answer, newPassword: pw }) });
+      const res = await apiCall("/auth/change-password", { method: "POST", body: JSON.stringify({ questionId: qid, answer, newPassword: pw }) });
       onPasswordChanged(res.message);
     } catch (e) {
       handleError(e);
@@ -191,7 +191,7 @@ export function ProfileModal({ user, onClose, onLogout, onPasswordChanged }) {
               <input type="password" value={oldPw} onChange={(e) => setOldPw(e.target.value)} placeholder="Old password" aria-label="Old password" style={S.input} />
               {newFields}
               {err && <div style={{ fontSize: "13px", color: "#B23B3B" }}>{err}</div>}
-              <button onClick={submitOld} disabled={loading} style={goldBtn}>{loading ? "Please wait..." : "Change password"}</button>
+              <button onClick={submitOld} disabled={loading || pwBlocked} style={{ ...goldBtn, opacity: loading || pwBlocked ? 0.6 : 1 }}>{loading ? "Please wait..." : "Change password"}</button>
               <button onClick={() => go("forgot")} style={linkBtn}>I don't know my old password</button>
               <button onClick={() => go("home")} style={{ ...linkBtn, color: "#8A8270" }}>Back</button>
             </>
@@ -218,7 +218,7 @@ export function ProfileModal({ user, onClose, onLogout, onPasswordChanged }) {
                   <input value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="Your answer" aria-label="Security answer" style={S.input} />
                   {newFields}
                   {err && <div style={{ fontSize: "13px", color: "#B23B3B" }}>{err}</div>}
-                  <button onClick={submitAnswer} disabled={loading} style={goldBtn}>{loading ? "Please wait..." : "Change password"}</button>
+                  <button onClick={submitAnswer} disabled={loading || pwBlocked} style={{ ...goldBtn, opacity: loading || pwBlocked ? 0.6 : 1 }}>{loading ? "Please wait..." : "Change password"}</button>
                 </>
               )}
               {!questions && null}

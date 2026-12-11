@@ -6,7 +6,8 @@ import { SECURITY_QUESTIONS, normalizeAnswer, MIN_ANSWER_LENGTH } from "../share
 
 const JWT_SECRET = process.env.JWT_SECRET || "betvault-secret-2026";
 const MAX_ATTEMPTS = 3;
-const LOCK_MS = 24 * 60 * 60 * 1000;
+const BLOCK_MS = 24 * 60 * 60 * 1000; // one kind of attempt used up: it comes back after 24 hours
+const LOCK_MS = 48 * 60 * 60 * 1000; // password AND answer attempts both used up: account locked for 48 hours
 const MIN_PASSWORD = 4;
 const QUESTION_IDS = SECURITY_QUESTIONS.map((q) => q.id);
 
@@ -17,64 +18,95 @@ function generateToken(user) {
 
 const publicUser = (user, bets = []) => ({ id: user.id, username: user.username, email: user.email, walletBalance: user.walletBalance, bets });
 
+const inFuture = (d) => Boolean(d && new Date(d) > new Date());
+
 const lockedReply = (res, until) =>
-  res.status(423).json({ message: "This account is locked for 24 hours because the password and security answer attempts are all used up.", locked: true, lockedUntil: until });
+  res.status(423).json({
+    message: "This account is locked for 48 hours because all password and security answer attempts are used up.",
+    locked: true,
+    lockedUntil: until,
+  });
 
-// Clears a lock that has run out; returns the user as it stands now
-async function refreshLock(user) {
-  if (user.lockedUntil && user.lockedUntil <= new Date()) {
-    return db.prisma.user.update({ where: { id: user.id }, data: { lockedUntil: null, failedLogins: 0, failedAnswers: 0 } });
-  }
-  return user;
-}
-
-const isLocked = (user) => Boolean(user.lockedUntil && user.lockedUntil > new Date());
-
-// Wrong passwords and wrong security answers have 3 tries each. When both are used up, the account
-// is locked for 24 hours and every device is signed out.
-async function registerFailure(user, kind) {
-  const field = kind === "answer" ? "failedAnswers" : "failedLogins";
-  const after = await db.prisma.user.update({ where: { id: user.id }, data: { [field]: { increment: 1 } } });
-  const passwordsLeft = Math.max(0, MAX_ATTEMPTS - (after.failedLogins || 0));
-  const answersLeft = Math.max(0, MAX_ATTEMPTS - (after.failedAnswers || 0));
-  if (passwordsLeft === 0 && answersLeft === 0) {
-    const lockedUntil = new Date(Date.now() + LOCK_MS);
-    await db.prisma.user.update({ where: { id: user.id }, data: { failedLogins: 0, failedAnswers: 0, lockedUntil, tokenVersion: { increment: 1 } } });
-    return { locked: true, lockedUntil };
-  }
-  return { locked: false, attemptsLeft: kind === "answer" ? answersLeft : passwordsLeft, passwordsLeft, answersLeft };
-}
-
-const passwordsUsedUp = (user) => (user.failedLogins || 0) >= MAX_ATTEMPTS;
-const answersUsedUp = (user) => (user.failedAnswers || 0) >= MAX_ATTEMPTS;
-
-const PASSWORD_BLOCKED = "You have used all 3 password attempts. Use Forgot password and answer a security question. If those attempts are used up too, the account is locked for 24 hours.";
-const ANSWERS_BLOCKED = "You have used all 3 security answer attempts. Sign in with your password instead. If the password attempts are used up too, the account is locked for 24 hours.";
+const PASSWORD_BLOCKED = "You used all 3 password attempts. Use Forgot password and answer a security question, or try the password again after 24 hours.";
+const ANSWERS_BLOCKED = "You used all 3 security answer attempts. Sign in with your password, or try the answers again after 24 hours.";
 
 const attemptsText = (n, what = "password") => `${n} ${what} ${n === 1 ? "attempt" : "attempts"} left.`;
+
+// Finds an account by username or email
+async function findAccount(identifier, withBets = false) {
+  const id = String(identifier || "").trim();
+  if (!id) return null;
+  return db.prisma.user.findFirst({
+    where: { OR: [{ username: id }, { email: id }, { email: id.toLowerCase() }] },
+    ...(withBets ? { include: { bets: true } } : {}),
+  });
+}
+
+// Clears locks and blocks whose time is up, so the attempts come back
+async function settle(user) {
+  const now = new Date();
+  const data = {};
+  if (user.lockedUntil && new Date(user.lockedUntil) <= now) {
+    Object.assign(data, { lockedUntil: null, failedLogins: 0, failedAnswers: 0, passwordBlockedUntil: null, answerBlockedUntil: null });
+  }
+  if (user.passwordBlockedUntil && new Date(user.passwordBlockedUntil) <= now) Object.assign(data, { passwordBlockedUntil: null, failedLogins: 0 });
+  if (user.answerBlockedUntil && new Date(user.answerBlockedUntil) <= now) Object.assign(data, { answerBlockedUntil: null, failedAnswers: 0 });
+  if (!Object.keys(data).length) return user;
+  return { ...user, ...(await db.prisma.user.update({ where: { id: user.id }, data })) };
+}
+
+// Counts one wrong password or wrong security answer (3 tries each).
+// When one kind is used up it is blocked for 24 hours. When both are blocked together the account locks for 48 hours
+// and every device is signed out.
+async function registerFailure(user, kind) {
+  const countField = kind === "answer" ? "failedAnswers" : "failedLogins";
+  const untilField = kind === "answer" ? "answerBlockedUntil" : "passwordBlockedUntil";
+  const otherUntilField = kind === "answer" ? "passwordBlockedUntil" : "answerBlockedUntil";
+  const after = await db.prisma.user.update({ where: { id: user.id }, data: { [countField]: { increment: 1 } } });
+  if ((after[countField] || 0) < MAX_ATTEMPTS) return { attemptsLeft: MAX_ATTEMPTS - after[countField] };
+
+  if (inFuture(after[otherUntilField])) {
+    const lockedUntil = new Date(Date.now() + LOCK_MS);
+    await db.prisma.user.update({
+      where: { id: user.id },
+      data: { failedLogins: 0, failedAnswers: 0, passwordBlockedUntil: null, answerBlockedUntil: null, lockedUntil, tokenVersion: { increment: 1 } },
+    });
+    return { locked: true, lockedUntil };
+  }
+  const blockedUntil = new Date(Date.now() + BLOCK_MS);
+  await db.prisma.user.update({ where: { id: user.id }, data: { [countField]: 0, [untilField]: blockedUntil } });
+  return { blocked: true, blockedUntil };
+}
+
 export const login = async (req, res) => {
   try {
     const { username, password } = req.body;
-    if (!username || !password) return res.status(400).json({ message: "username and password required" });
+    if (!username || !password) return res.status(400).json({ message: "username or email, and password required" });
 
-    let user = await db.prisma.user.findUnique({ where: { username }, include: { bets: true } });
+    let user = await findAccount(username, true);
     if (!user) return res.status(401).json({ message: "Invalid username or password", canReset: true });
 
-    user = { ...user, ...(await refreshLock(user)) };
-    if (isLocked(user)) return lockedReply(res, user.lockedUntil);
+    user = await settle(user);
+    if (inFuture(user.lockedUntil)) return lockedReply(res, user.lockedUntil);
 
     // Password tries are used up: only a security answer can get the user back in, and only to reset the password
-    if (passwordsUsedUp(user)) return res.status(403).json({ message: PASSWORD_BLOCKED, passwordBlocked: true, canReset: true });
+    const blocked = () => res.status(403).json({ message: PASSWORD_BLOCKED, passwordBlocked: true, canReset: true, blockedUntil: user.passwordBlockedUntil });
+    if (inFuture(user.passwordBlockedUntil)) return blocked();
 
     const match = await bcryptjs.compare(password, user.passwordHash);
     if (!match) {
       const result = await registerFailure(user, "password");
       if (result.locked) return lockedReply(res, result.lockedUntil);
-      if (result.attemptsLeft === 0) return res.status(403).json({ message: PASSWORD_BLOCKED, passwordBlocked: true, canReset: true });
+      if (result.blocked) {
+        user.passwordBlockedUntil = result.blockedUntil;
+        return blocked();
+      }
       return res.status(401).json({ message: `Wrong password. ${attemptsText(result.attemptsLeft)}`, attemptsLeft: result.attemptsLeft, canReset: true });
     }
 
-    if (user.failedLogins || user.failedAnswers) await db.prisma.user.update({ where: { id: user.id }, data: { failedLogins: 0, failedAnswers: 0 } });
+    if (user.failedLogins || user.failedAnswers || user.answerBlockedUntil) {
+      await db.prisma.user.update({ where: { id: user.id }, data: { failedLogins: 0, failedAnswers: 0, answerBlockedUntil: null } });
+    }
     res.json({ token: generateToken(user), user: publicUser(user, user.bets || []) });
   } catch (err) {
     console.error(err);
@@ -99,7 +131,8 @@ function cleanQuestions(list) {
 
 export const signup = async (req, res) => {
   try {
-    const { username, email, password, securityQuestions } = req.body;
+    const { username, password, securityQuestions } = req.body;
+    const email = String(req.body.email || "").trim().toLowerCase(); // stored lower-case so email login ignores case
     if (!username || !email || !password) return res.status(400).json({ message: "username, email, password required" });
     if (String(password).length < MIN_PASSWORD) return res.status(400).json({ message: `Password must be at least ${MIN_PASSWORD} characters` });
     const questions = cleanQuestions(securityQuestions);
@@ -137,11 +170,11 @@ function fakeQuestionIds(username) {
 export const forgotQuestions = async (req, res) => {
   try {
     const { username } = req.body;
-    if (!username) return res.status(400).json({ message: "username required" });
-    let user = await db.prisma.user.findUnique({ where: { username } });
+    if (!username) return res.status(400).json({ message: "username or email required" });
+    let user = await findAccount(username);
     if (user) {
-      user = await refreshLock(user);
-      if (isLocked(user)) return lockedReply(res, user.lockedUntil);
+      user = await settle(user);
+      if (inFuture(user.lockedUntil)) return lockedReply(res, user.lockedUntil);
     }
     const ids = user && Array.isArray(user.securityQuestions) && user.securityQuestions.length ? user.securityQuestions.map((q) => q.id) : fakeQuestionIds(username);
     res.json({ questions: ids });
@@ -157,30 +190,42 @@ export const resetPassword = async (req, res) => {
     if (!username || !questionId || !answer || !newPassword) return res.status(400).json({ message: "All fields are required" });
     if (String(newPassword).length < MIN_PASSWORD) return res.status(400).json({ message: `Password must be at least ${MIN_PASSWORD} characters` });
 
-    let user = await db.prisma.user.findUnique({ where: { username } });
+    let user = await findAccount(username);
     const wrong = () => res.status(401).json({ message: "That answer is not correct." });
     if (!user) return wrong();
 
-    user = await refreshLock(user);
-    if (isLocked(user)) return lockedReply(res, user.lockedUntil);
+    user = await settle(user);
+    if (inFuture(user.lockedUntil)) return lockedReply(res, user.lockedUntil);
 
     const saved = Array.isArray(user.securityQuestions) ? user.securityQuestions.find((q) => q.id === questionId) : null;
     if (!saved) return wrong();
 
-    if (answersUsedUp(user)) return res.status(403).json({ message: ANSWERS_BLOCKED, answersBlocked: true });
+    const blocked = () => res.status(403).json({ message: ANSWERS_BLOCKED, answersBlocked: true, blockedUntil: user.answerBlockedUntil });
+    if (inFuture(user.answerBlockedUntil)) return blocked();
 
     const ok = await bcryptjs.compare(normalizeAnswer(answer), saved.hash);
     if (!ok) {
       const result = await registerFailure(user, "answer");
       if (result.locked) return lockedReply(res, result.lockedUntil);
-      if (result.attemptsLeft === 0) return res.status(403).json({ message: ANSWERS_BLOCKED, answersBlocked: true });
+      if (result.blocked) {
+        user.answerBlockedUntil = result.blockedUntil;
+        return blocked();
+      }
       return res.status(401).json({ message: `That answer is not correct. ${attemptsText(result.attemptsLeft, "answer")}`, attemptsLeft: result.attemptsLeft });
     }
 
-    // A correct answer sets the new password and signs the account out everywhere
+    // A correct answer sets the new password and signs the account out everywhere. It does not sign anyone in.
     await db.prisma.user.update({
       where: { id: user.id },
-      data: { passwordHash: await bcryptjs.hash(newPassword, 10), failedLogins: 0, failedAnswers: 0, lockedUntil: null, tokenVersion: { increment: 1 } },
+      data: {
+        passwordHash: await bcryptjs.hash(newPassword, 10),
+        failedLogins: 0,
+        failedAnswers: 0,
+        passwordBlockedUntil: null,
+        answerBlockedUntil: null,
+        lockedUntil: null,
+        tokenVersion: { increment: 1 },
+      },
     });
     res.json({ message: "Password changed. Please sign in with your new password." });
   } catch (err) {
@@ -189,29 +234,48 @@ export const resetPassword = async (req, res) => {
   }
 };
 
-// Signed-in user changes the password by typing the current one. Wrong tries count toward the same 3-strike lock.
+// Signed-in user changes the password with the old password OR a security answer.
+// 3 wrong tries in total (either kind) block this for 24 hours. The user stays signed in.
+// A successful change signs out every device.
 export const changePassword = async (req, res) => {
   try {
-    const { oldPassword, newPassword } = req.body;
-    if (!oldPassword || !newPassword) return res.status(400).json({ message: "Old and new password are required" });
+    const { oldPassword, questionId, answer, newPassword } = req.body;
+    if (!newPassword || (!oldPassword && !(questionId && answer))) return res.status(400).json({ message: "Enter your old password or answer a security question, and a new password" });
     if (String(newPassword).length < MIN_PASSWORD) return res.status(400).json({ message: `Password must be at least ${MIN_PASSWORD} characters` });
 
-    let user = await refreshLock(req.user);
-    if (isLocked(user)) return lockedReply(res, user.lockedUntil);
+    let user = req.user;
+    if (user.changeBlockedUntil && new Date(user.changeBlockedUntil) <= new Date()) {
+      user = { ...user, ...(await db.prisma.user.update({ where: { id: user.id }, data: { changeBlockedUntil: null, changeFails: 0 } })) };
+    }
+    const blockedReply = (until) =>
+      res.status(429).json({ message: "Too many wrong attempts. You can change your password here again after 24 hours.", blocked: true, blockedUntil: until });
+    if (inFuture(user.changeBlockedUntil)) return blockedReply(user.changeBlockedUntil);
 
-    if (passwordsUsedUp(user)) return res.status(403).json({ message: PASSWORD_BLOCKED, passwordBlocked: true });
+    let ok = false;
+    let what = "Old password is wrong.";
+    if (oldPassword) {
+      ok = await bcryptjs.compare(String(oldPassword), user.passwordHash);
+    } else {
+      what = "That answer is not correct.";
+      const saved = Array.isArray(user.securityQuestions) ? user.securityQuestions.find((q) => q.id === questionId) : null;
+      ok = Boolean(saved) && (await bcryptjs.compare(normalizeAnswer(answer), saved.hash));
+    }
 
-    const ok = await bcryptjs.compare(String(oldPassword), user.passwordHash);
+    // Wrong tries answer 403, not 401, so the app does not treat them as an ended session
     if (!ok) {
-      const result = await registerFailure(user, "password");
-      if (result.locked) return lockedReply(res, result.lockedUntil);
-      if (result.attemptsLeft === 0) return res.status(403).json({ message: PASSWORD_BLOCKED, passwordBlocked: true });
-      return res.status(401).json({ message: `Old password is wrong. ${attemptsText(result.attemptsLeft)}`, attemptsLeft: result.attemptsLeft, wrongOld: true });
+      const after = await db.prisma.user.update({ where: { id: user.id }, data: { changeFails: { increment: 1 } } });
+      if (after.changeFails >= MAX_ATTEMPTS) {
+        const blockedUntil = new Date(Date.now() + BLOCK_MS);
+        await db.prisma.user.update({ where: { id: user.id }, data: { changeFails: 0, changeBlockedUntil: blockedUntil } });
+        return blockedReply(blockedUntil);
+      }
+      const left = MAX_ATTEMPTS - after.changeFails;
+      return res.status(403).json({ message: `${what} ${left} ${left === 1 ? "attempt" : "attempts"} left.`, attemptsLeft: left });
     }
 
     await db.prisma.user.update({
       where: { id: user.id },
-      data: { passwordHash: await bcryptjs.hash(newPassword, 10), failedLogins: 0, failedAnswers: 0, lockedUntil: null, tokenVersion: { increment: 1 } },
+      data: { passwordHash: await bcryptjs.hash(newPassword, 10), changeFails: 0, changeBlockedUntil: null, tokenVersion: { increment: 1 } },
     });
     res.json({ message: "Password changed. Please sign in with your new password." });
   } catch (err) {
