@@ -47,7 +47,7 @@ export function AuthPage({ onLogin, notice = "" }) {
       });
       onLogin(res.user, res.token);
     } catch (e) {
-      setCanReset(e.status === 403 && !!e.data?.passwordBlocked); // only once all 3 password tries are used
+      setCanReset((e.status === 401 || e.status === 403) && !!e.data?.canReset); // shown from the first wrong password
       setErr(e.status === 423 ? lockMessage(e) : e.message);
     } finally {
       setLoading(false);
