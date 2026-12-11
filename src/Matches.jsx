@@ -92,6 +92,7 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onAddBet, onDelete
   const anyPending = bets.some((b) => b.result === "Pending");
   const matchResult = anyPending ? "Pending" : netPL > 0 ? "Win" : netPL < 0 ? "Loss" : "Void";
   const isSettled = !anyPending;
+  const isTestMatch = /^TEST\b/i.test(String(bet0.matchNo || "")); // a Test can end in a draw
   const rc = RC[matchResult] || RC.Pending;
 
   const actionIconBtn = (tone) => ({
@@ -307,7 +308,7 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onAddBet, onDelete
                   <div>
                     <label style={{ ...S.label, fontSize: "10px" }}>SELECTION</label>
                     <select value={editBetData.selection} onChange={(e) => setEditBetData({ ...editBetData, selection: e.target.value })} style={{ ...S.input, padding: "6px 8px", fontSize: "11px" }}>
-                      {teams.map((t) => (
+                      {(isTestMatch ? [...teams, "Draw"] : teams).map((t) => (
                         <option key={t} value={t}>
                           {t}
                         </option>
@@ -446,6 +447,11 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onAddBet, onDelete
             {team} Won
           </button>
         ))}
+        {isTestMatch && (
+          <button onClick={() => handleWinnerClick("Draw")} disabled={isSettled} style={{ flex: 1, minWidth: "120px", padding: "10px 12px", borderRadius: "8px", border: `2px solid ${isSettled ? "rgba(27,23,16,0.1)" : "rgba(138,130,112,0.4)"}`, background: isSettled ? "rgba(27,23,16,0.03)" : "rgba(138,130,112,0.12)", color: isSettled ? "#8A8270" : "#6B6252", fontSize: "12px", fontWeight: "600", cursor: isSettled ? "not-allowed" : "pointer", opacity: isSettled ? 0.5 : 1, transition: "all 0.2s" }}>
+            Match Drawn
+          </button>
+        )}
       </div>
 
       {isSettled && (

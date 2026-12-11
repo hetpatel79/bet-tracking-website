@@ -22,7 +22,9 @@ export function AddBetModal({ onAdd, onClose, series, onSaveSeries, matches, ava
   const mine = shorts.includes(pick.mine) ? pick.mine : "";
   const other = chosen?.type === "tour" ? shorts.find((s) => mine && s !== mine) : shorts.includes(pick.other) ? pick.other : "";
   const teams = [mine, other].filter(Boolean);
-  const selected = (bet) => (teams.includes(bet.selection) ? bet.selection : mine); // your team unless changed
+  // In a Test match the game can end in a draw, so Draw can be picked as well
+  const options = pick.format === "TEST" && teams.length === 2 ? [...teams, "Draw"] : teams;
+  const selected = (bet) => (options.includes(bet.selection) ? bet.selection : mine); // your team unless changed
 
   const applyWalletPercentage = (i, percent) => {
     const currentWallet = Number(availableBalance || 0);
@@ -142,7 +144,7 @@ export function AddBetModal({ onAdd, onClose, series, onSaveSeries, matches, ava
                       <div style={{ position: "relative" }}>
                         <select value={selected(bet)} onChange={(e) => updateBet(i, "selection", e.target.value)} disabled={teams.length === 0} style={{ ...selStyle, opacity: teams.length === 0 ? 0.5 : 1, cursor: teams.length === 0 ? "not-allowed" : "pointer" }}>
                           <option value="">{teams.length === 0 ? "Select teams first" : "Select team"}</option>
-                          {teams.map((t) => (
+                          {options.map((t) => (
                             <option key={t} value={t}>
                               {t}
                             </option>
