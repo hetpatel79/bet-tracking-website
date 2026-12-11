@@ -47,7 +47,7 @@ export function AuthPage({ onLogin, notice = "" }) {
       });
       onLogin(res.user, res.token);
     } catch (e) {
-      setCanReset(e.status === 401 && !!e.data?.canReset);
+      setCanReset((e.status === 401 || e.status === 403) && !!e.data?.canReset);
       setErr(e.status === 423 ? lockMessage(e) : e.message);
     } finally {
       setLoading(false);

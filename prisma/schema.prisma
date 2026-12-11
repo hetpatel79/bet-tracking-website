@@ -16,6 +16,7 @@ model User {
   walletBalance Int      @default(10000)
   // Sign-in protection: 3 wrong attempts lock the account for 24 hours and end every session
   failedLogins  Int       @default(0)
+  failedAnswers Int       @default(0)
   lockedUntil   DateTime?
   tokenVersion  Int       @default(0)
   securityQuestions Json?
