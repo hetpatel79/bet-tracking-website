@@ -33,9 +33,9 @@ export function StatsCards({ bets, statsFilters, onStatsFilterChange }) {
     <div>
       <div style={{ marginBottom: "14px", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px", background: "rgba(27, 23, 16, 0.04)", border: "1px solid rgba(184,134,11,0.25)", borderRadius: "12px", padding: "12px" }}>
         <label style={{ gridColumn: "1 / -1" }}>
-          <span style={S.label}>TOURNAMENT</span>
+          <span style={S.label}>TOURNAMENT / TOUR</span>
           <select value={statsFilters.tournament} onChange={(e) => onStatsFilterChange({ ...statsFilters, tournament: e.target.value })} style={S.input}>
-            <option value="all">All Tournaments</option>
+            <option value="all">All Tournaments & Tours</option>
             {tournaments.map((t) => (
               <option key={t} value={t}>
                 {t}

@@ -18,7 +18,7 @@ import {
 } from "./tradingMath.js";
 import { shareResultImage, canShareImage } from "./shareImage.js";
 import { S, CalcToggle } from "./ui.jsx";
-import { capitals } from "./seriesData.js";
+import { capitals, FORMATS } from "./seriesData.js";
 
 const EMPTY_LAYER = { opp: "", back: "", stake: "", cashout: "", fromOpp: false };
 
@@ -170,7 +170,7 @@ function ShareResult({ info, onChange, entries, margin, rows, note }) {
       </div>
       <div>
         <span style={S.label}>MATCH FORMAT</span>
-        <CalcToggle value={info.format} onChange={set("format")} options={["T20", "ODI", "TEST", "T10"].map((f) => ({ key: f, label: f }))} />
+        <CalcToggle value={info.format} onChange={set("format")} options={FORMATS.map((f) => ({ key: f, label: f }))} />
       </div>
       <label style={{ display: "block" }}>
         <span style={S.label}>MATCH NO.</span>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { S, CalcToggle, Sheet, primaryButton, withRange } from "./ui.jsx";
 import { downloadMatches } from "./exportMatches.js";
-import { EMPTY_PICK, startingPick, capitals, shortFrom, seriesTitle, seriesError, emptySeries, backedTeam, teamLabel, fullMatchName } from "./seriesData.js";
+import { EMPTY_PICK, startingPick, capitals, shortFrom, seriesTitle, seriesError, emptySeries, backedTeam, teamLabel, fullMatchName, FORMATS } from "./seriesData.js";
 
 const MAX_TEAMS = 30;
 const upper = { ...S.input, textTransform: "uppercase" };
@@ -131,7 +131,7 @@ function SeriesForm({ initial, series, sports, onSave, onCancel }) {
 const sportsOf = (series) => [...new Set(["Cricket", ...series.map((s) => s.sport)])];
 
 // The match part of both entry forms: pick a saved tournament or tour, then the teams
-export function MatchFields({ series, onSaveSeries, value, onChange }) {
+export function MatchFields({ series, onSaveSeries, value, onChange, afterTeams = null }) {
   const [adding, setAdding] = useState(false);
   const tour = value.type === "tour";
   const word = tour ? "tour" : "tournament";
@@ -189,22 +189,28 @@ export function MatchFields({ series, onSaveSeries, value, onChange }) {
 
       {chosen && (
         <>
-          {chosen.type === "tour" ? (
-            <div>
-              <span style={S.label}>YOUR TEAM</span>
-              <CalcToggle value={value.mine} onChange={(mine) => set({ mine })} options={chosen.teams.map((t) => ({ key: t.short, label: t.name }))} />
-            </div>
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-              {teamSelect("mine", "YOUR TEAM", value.other)}
-              {teamSelect("other", "OPPOSITE TEAM", value.mine)}
-            </div>
-          )}
           {chosen.sport === "Cricket" && (
             <div>
               <span style={S.label}>MATCH FORMAT</span>
-              <CalcToggle value={value.format} onChange={(format) => set({ format })} options={["T20", "ODI", "TEST", "T10"].map((f) => ({ key: f, label: f }))} />
+              <CalcToggle value={value.format} onChange={(format) => set({ format })} options={FORMATS.map((f) => ({ key: f, label: f }))} />
             </div>
+          )}
+          {/* Pick the format first; the pick (and Draw, for a Test) appears after it */}
+          {(chosen.sport !== "Cricket" || value.format) && (
+            <>
+              {chosen.type === "tour" ? (
+                <div>
+                  <span style={S.label}>YOUR PICK</span>
+                  <CalcToggle value={value.mine} onChange={(mine) => set({ mine })} options={chosen.teams.map((t) => ({ key: t.short, label: t.name }))} />
+                </div>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                  {teamSelect("mine", "YOUR PICK", value.other)}
+                  {teamSelect("other", "OPPOSITE TEAM", value.mine)}
+                </div>
+              )}
+              {value.format === "TEST" && afterTeams}
+            </>
           )}
           <label>
             <span style={S.label}>MATCH NO.</span>
@@ -597,7 +603,7 @@ export function SeriesMatchesPage({ title, kind = "", teams = [], matchesFor, on
   const net = listed.reduce((sum, m) => sum + m.netPL, 0);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-      <button type="button" onClick={onBack} style={{ ...linkButton, alignSelf: "flex-start", fontSize: "13px" }}>← Back to Tournaments</button>
+      <button type="button" onClick={onBack} style={{ ...linkButton, alignSelf: "flex-start", fontSize: "13px" }}>← Back to Tournaments & Tours</button>
       <article style={{ ...S.card, padding: "14px" }}>
         <span style={{ ...S.label, display: "block", marginBottom: "2px" }}>MATCHES</span>
         <h2 style={{ fontSize: "18px", fontWeight: "800", overflowWrap: "anywhere", margin: "0 0 12px" }}>{title}</h2>

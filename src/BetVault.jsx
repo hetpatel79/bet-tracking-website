@@ -364,7 +364,7 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
         )}
 
         {!matchFocus && <div style={{ width: "100%", maxWidth: "420px", margin: "0 auto" }}>
-          <CalcToggle value={tab} onChange={setTab} options={[{ key: "matches", label: "Home" }, { key: "series", label: "Tournaments" }]} />
+          <CalcToggle value={tab} onChange={setTab} options={[{ key: "matches", label: "Home" }, { key: "series", label: "Tournaments & Tours" }]} />
         </div>}
 
         {!matchFocus && tab === "series" && (
@@ -391,7 +391,7 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
                 <button onClick={() => { setTab("series"); setAddSignal((n) => n + 1); }} className="nav-btn" style={{ ...tile, ...tileSoft }}><Trophy size={18} />Add Tournament / Tour</button>
                 <button onClick={() => setShowCalculator(true)} className="nav-btn" style={tile}><Calculator size={18} />Calculator</button>
               </div>
-              <p style={{ fontSize: "12px", color: "#8A8270", textAlign: "center", marginTop: "4px" }}>Open a tournament or tour in the Tournaments tab to view its matches.</p>
+              <p style={{ fontSize: "12px", color: "#8A8270", textAlign: "center", marginTop: "4px" }}>Open a tournament or tour in the Tournaments & Tours tab to view its matches.</p>
             </div>
           </>
         )}

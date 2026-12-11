@@ -248,14 +248,18 @@ export function ManualBetModal({ onAdd, onClose, series, onSaveSeries, bets }) {
   return (
     <Sheet title="Add Profit or Loss" subtitle="Record the result of a match" onClose={onClose}>
       <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-        <MatchFields series={series} onSaveSeries={onSaveSeries} value={pick} onChange={(next) => { setPick(next); setErr(""); }} />
-
-        {pick.format === "TEST" && (
-          <div>
-            <span style={S.label}>YOUR PICK</span>
-            <CalcToggle value={onDraw ? "draw" : "team"} onChange={(v) => setDrawPick(v === "draw")} options={[{ key: "team", label: "Team above" }, { key: "draw", label: "Draw" }]} />
-          </div>
-        )}
+        <MatchFields
+          series={series}
+          onSaveSeries={onSaveSeries}
+          value={pick}
+          onChange={(next) => { setPick(next); setErr(""); }}
+          afterTeams={
+            <div>
+              <span style={S.label}>BACKED ON</span>
+              <CalcToggle value={onDraw ? "draw" : "team"} onChange={(v) => setDrawPick(v === "draw")} options={[{ key: "team", label: "Team above" }, { key: "draw", label: "Draw" }]} />
+            </div>
+          }
+        />
 
         <div>
           <span style={S.label}>RESULT</span>

@@ -62,6 +62,9 @@ export function seriesError(series, others) {
   return "";
 }
 
+// Cricket match formats
+export const FORMATS = ["T20", "ODI", "TEST", "T10", "HUNDRED"];
+
 export const EMPTY_PICK = { type: "tournament", seriesId: "", mine: "", other: "", format: "", number: "" };
 
 // Where a new entry starts: the kind added last, already selected if it is the only one
