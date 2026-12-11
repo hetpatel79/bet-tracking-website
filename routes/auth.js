@@ -172,3 +172,31 @@ export const resetPassword = async (req, res) => {
     res.status(500).json({ message: "Server error" });
   }
 };
+
+// Signed-in user changes the password by typing the current one. Wrong tries count toward the same 3-strike lock.
+export const changePassword = async (req, res) => {
+  try {
+    const { oldPassword, newPassword } = req.body;
+    if (!oldPassword || !newPassword) return res.status(400).json({ message: "Old and new password are required" });
+    if (String(newPassword).length < MIN_PASSWORD) return res.status(400).json({ message: `Password must be at least ${MIN_PASSWORD} characters` });
+
+    let user = await refreshLock(req.user);
+    if (isLocked(user)) return lockedReply(res, user.lockedUntil);
+
+    const ok = await bcryptjs.compare(String(oldPassword), user.passwordHash);
+    if (!ok) {
+      const result = await registerFailure(user);
+      if (result.locked) return lockedReply(res, result.lockedUntil);
+      return res.status(401).json({ message: `Old password is wrong. ${attemptsText(result.attemptsLeft)}`, attemptsLeft: result.attemptsLeft, wrongOld: true });
+    }
+
+    await db.prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash: await bcryptjs.hash(newPassword, 10), failedLogins: 0, lockedUntil: null, tokenVersion: { increment: 1 } },
+    });
+    res.json({ message: "Password changed. Please sign in with your new password." });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
+  }
+};

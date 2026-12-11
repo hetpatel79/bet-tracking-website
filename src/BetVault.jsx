@@ -16,6 +16,7 @@ import { AuthPage } from "./AuthPage.jsx";
 import { AddBetModal, ManualBetModal } from "./BetModals.jsx";
 import { TradingCalculatorModal } from "./TradingCalculator.jsx";
 import { WalletModal } from "./WalletModal.jsx";
+import { ProfileModal } from "./ProfileModal.jsx";
 import { StatsCards, MatchCard } from "./Matches.jsx";
 
 const tile = { display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "8px", minHeight: "86px", padding: "14px 10px", borderRadius: "14px", border: "1px solid rgba(27,23,16,0.08)", background: "#FFFFFF", color: "#6B6252", cursor: "pointer", fontSize: "13px", fontWeight: "700", fontFamily: "inherit", textAlign: "center", width: "100%" };
@@ -24,7 +25,7 @@ const tileGold = { border: "none", background: "linear-gradient(135deg,#B8860B,#
 
 const tileSoft = { border: "1px solid rgba(184,134,11,0.35)", background: "rgba(184,134,11,0.08)", color: "#8A6508" };
 
-function Dashboard({ user, onUpdateUser, onLogout }) {
+function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
   const [bets, setBets] = useState((user && user.bets) ? user.bets : []);
   const [showAdd, setShowAdd] = useState(false);
   const [showWallet, setShowWallet] = useState(false);
@@ -37,6 +38,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
   // Opening the site with ?sample shows made-up tournaments and matches. Nothing is saved or sent.
   const sample = useMemo(() => new URLSearchParams(window.location.search).has("sample"), []);
   const notSaved = () => alert("Sample mode: changes are not saved. Open the site without ?sample to use your own data.");
+  const [showProfile, setShowProfile] = useState(false);
   const [series, setSeries] = useState(() => (sample ? sampleSeries() : loadSeries(user.id || user.username)));
   const [statsFilters, setStatsFilters] = useState({ tournament: "all", dateFrom: "", dateTo: "" });
 
@@ -338,10 +340,12 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
               <span style={{ fontFamily: "DM Mono,monospace", fontSize: "13px", fontWeight: "700", color: "#1B1710", whiteSpace: "nowrap" }}>{fmt(availableBalance)}</span>
             </button>
             <div style={{ display: "flex", alignItems: "center", gap: "9px", padding: "6px 12px 6px 6px", borderRadius: "10px", border: "1px solid rgba(27,23,16,0.08)", background: "#FFFFFF" }}>
+              <button onClick={() => setShowProfile(true)} aria-label="Profile" className="nav-btn" style={{ display: "flex", alignItems: "center", gap: "9px", background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: "inherit" }}>
               <div className="hdr-av" style={{ width: "28px", height: "28px", borderRadius: "8px", background: "rgba(184,134,11,0.18)", display: "flex", alignItems: "center", justifyContent: "center", color: "#B8860B", flexShrink: 0 }}>
                 <UserCircle2 size={15} />
               </div>
               <span style={{ fontSize: "13px", fontWeight: "600", color: "#4A4234" }}>{user.username}</span>
+              </button>
               <button onClick={onLogout} className="nav-btn" style={{ background: "none", border: "none", cursor: "pointer", color: "#A69C87", display: "flex", padding: "2px", marginLeft: "2px" }}>
                 <LogOut size={14} />
               </button>
@@ -405,6 +409,7 @@ function Dashboard({ user, onUpdateUser, onLogout }) {
           totalWalletBalance={user.walletBalance}
         />
       )}
+      {showProfile && <ProfileModal user={user} onClose={() => setShowProfile(false)} onLogout={onLogout} onPasswordChanged={onPasswordChanged} />}
       {showWallet && <WalletModal balance={user.walletBalance} lockedAmount={lockedAmount} onDeposit={handleDeposit} onWithdraw={handleWithdraw} onClose={() => setShowWallet(false)} />}
       {showCalculator && <TradingCalculatorModal onClose={() => setShowCalculator(false)} />}
       {showManualBetModal && (
@@ -458,6 +463,13 @@ export default function App() {
     setUser(null);
   };
 
+  // Password changed (or account locked): every device is signed out, so return to the sign-in screen
+  const handlePasswordChanged = (message) => {
+    localStorage.removeItem("betvault_token");
+    setUser(null);
+    setNotice(message);
+  };
+
   const updateUser = (updates) => {
     setUser((prev) => ({ ...prev, ...updates }));
   };
@@ -467,5 +479,5 @@ export default function App() {
   }
 
   if (!user) return <AuthPage onLogin={handleLogin} notice={notice} />;
-  return <Dashboard user={user} onUpdateUser={updateUser} onLogout={handleLogout} />;
+  return <Dashboard user={user} onUpdateUser={updateUser} onLogout={handleLogout} onPasswordChanged={handlePasswordChanged} />;
 }

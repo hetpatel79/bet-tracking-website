@@ -2,7 +2,7 @@ import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import authMiddleware from "./middleware/auth.js";
-import { login, signup, forgotQuestions, resetPassword } from "./routes/auth.js";
+import { login, signup, forgotQuestions, resetPassword, changePassword } from "./routes/auth.js";
 import { getBets, addBet, updateBet, deleteBet, getStats } from "./routes/bets.js";
 import { getMe, updateWallet } from "./routes/users.js";
 import { getSeries, saveSeries } from "./routes/series.js";
@@ -48,6 +48,7 @@ app.post("/api/auth/login", login);
 app.post("/api/auth/signup", signup);
 app.post("/api/auth/forgot/questions", forgotQuestions);
 app.post("/api/auth/forgot/reset", resetPassword);
+app.post("/api/auth/change-password", authMiddleware, changePassword);
 
 app.get("/api/users/me", authMiddleware, getMe);
 app.put("/api/users/wallet", authMiddleware, updateWallet);

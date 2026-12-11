@@ -1,0 +1,175 @@
+import { useState } from "react";
+import { X, UserCircle2, KeyRound, AlertTriangle, LogOut } from "lucide-react";
+import { S } from "./ui.jsx";
+import { apiCall } from "./api.js";
+import { questionText, MIN_ANSWER_LENGTH } from "../shared/securityQuestions.js";
+
+const warnBox = { display: "flex", gap: "8px", padding: "10px 12px", background: "rgba(184,134,11,0.1)", border: "1px solid rgba(184,134,11,0.35)", borderRadius: "8px", fontSize: "12.5px", color: "#6B4E06", lineHeight: 1.4 };
+
+// Profile: shows the account and lets the user change the password with the old one, or with a security answer
+export function ProfileModal({ user, onClose, onLogout, onPasswordChanged }) {
+  const [view, setView] = useState("home"); // home | old | forgot
+  const [oldPw, setOldPw] = useState("");
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
+  const [questions, setQuestions] = useState(null);
+  const [qid, setQid] = useState("");
+  const [answer, setAnswer] = useState("");
+  const [err, setErr] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const go = (v) => {
+    setView(v);
+    setErr("");
+    setOldPw("");
+    setPw("");
+    setPw2("");
+    setAnswer("");
+    setQuestions(null);
+  };
+
+  // A locked account is signed out on the server, so end it here too
+  const handleError = (e) => {
+    setErr(e.message);
+    if (e.status === 423) setTimeout(() => onPasswordChanged(e.message), 2500);
+  };
+
+  const checkNew = () => {
+    if (pw.length < 4) return "New password must be at least 4 characters";
+    if (pw !== pw2) return "Passwords don't match";
+    return "";
+  };
+
+  const submitOld = async () => {
+    if (!oldPw) return setErr("Enter your old password");
+    const bad = checkNew();
+    if (bad) return setErr(bad);
+    setLoading(true);
+    setErr("");
+    try {
+      const res = await apiCall("/auth/change-password", { method: "POST", body: JSON.stringify({ oldPassword: oldPw, newPassword: pw }) });
+      onPasswordChanged(res.message);
+    } catch (e) {
+      handleError(e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadQuestions = async () => {
+    setLoading(true);
+    setErr("");
+    try {
+      const res = await apiCall("/auth/forgot/questions", { method: "POST", body: JSON.stringify({ username: user.username }) });
+      setQuestions(res.questions);
+      setQid(res.questions[0]);
+    } catch (e) {
+      handleError(e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const submitAnswer = async () => {
+    if (answer.trim().length < MIN_ANSWER_LENGTH) return setErr("Type your answer");
+    const bad = checkNew();
+    if (bad) return setErr(bad);
+    setLoading(true);
+    setErr("");
+    try {
+      const res = await apiCall("/auth/forgot/reset", { method: "POST", body: JSON.stringify({ username: user.username, questionId: qid, answer, newPassword: pw }) });
+      onPasswordChanged(res.message);
+    } catch (e) {
+      handleError(e);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const goldBtn = { ...S.btn, width: "100%", padding: "12px", background: "linear-gradient(135deg,#B8860B,#D4AF37)", color: "#1B1710", fontWeight: "700", fontSize: "14px", opacity: loading ? 0.7 : 1, cursor: loading ? "not-allowed" : "pointer" };
+  const linkBtn = { background: "none", border: "none", color: "#B8860B", fontWeight: "700", fontSize: "13px", cursor: "pointer", fontFamily: "inherit", padding: 0 };
+
+  const newFields = (
+    <>
+      <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} placeholder="New password" aria-label="New password" style={S.input} />
+      <input type="password" value={pw2} onChange={(e) => setPw2(e.target.value)} placeholder="Confirm new password" aria-label="Confirm new password" style={S.input} />
+      <div style={warnBox}>
+        <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: "1px" }} />
+        <span>For your security, changing the password signs you out from all devices, including this one. You will sign in again with the new password.</span>
+      </div>
+    </>
+  );
+
+  return (
+    <div style={{ position: "fixed", inset: 0, background: "rgba(27, 20, 10, 0.55)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "20px" }}>
+      <div style={{ ...S.card, width: "100%", maxWidth: "380px", maxHeight: "92vh", overflowY: "auto", padding: "26px", boxShadow: "0 30px 60px rgba(120, 90, 20, 0.14)" }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "18px" }}>
+          <h2 style={{ fontSize: "17px", fontWeight: "800", color: "#1B1710" }}>{view === "home" ? "Profile" : "Change password"}</h2>
+          <button onClick={onClose} aria-label="Close" style={{ background: "none", border: "none", cursor: "pointer", color: "#8A8270", display: "flex" }}>
+            <X size={18} />
+          </button>
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+          {view === "home" && (
+            <>
+              <div style={{ display: "flex", alignItems: "center", gap: "12px", padding: "12px", borderRadius: "12px", background: "rgba(184,134,11,0.08)" }}>
+                <UserCircle2 size={34} color="#B8860B" />
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontWeight: "700", color: "#1B1710" }}>{user.username}</div>
+                  {user.email && <div style={{ fontSize: "12.5px", color: "#8A8270", overflow: "hidden", textOverflow: "ellipsis" }}>{user.email}</div>}
+                </div>
+              </div>
+              <button onClick={() => go("old")} style={{ ...goldBtn, display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
+                <KeyRound size={15} /> Change password
+              </button>
+              <button onClick={onLogout} style={{ ...S.btn, width: "100%", padding: "12px", border: "1px solid rgba(27,23,16,0.12)", background: "#FFFFFF", color: "#6B6252", fontWeight: "700", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", cursor: "pointer" }}>
+                <LogOut size={15} /> Log out
+              </button>
+            </>
+          )}
+
+          {view === "old" && (
+            <>
+              <input type="password" value={oldPw} onChange={(e) => setOldPw(e.target.value)} placeholder="Old password" aria-label="Old password" style={S.input} />
+              {newFields}
+              {err && <div style={{ fontSize: "13px", color: "#B23B3B" }}>{err}</div>}
+              <button onClick={submitOld} disabled={loading} style={goldBtn}>{loading ? "Please wait..." : "Change password"}</button>
+              <button onClick={() => go("forgot")} style={linkBtn}>I don't know my old password</button>
+              <button onClick={() => go("home")} style={{ ...linkBtn, color: "#8A8270" }}>Back</button>
+            </>
+          )}
+
+          {view === "forgot" && (
+            <>
+              {!questions ? (
+                <>
+                  <div style={{ fontSize: "13px", color: "#4A4234", lineHeight: 1.4 }}>Answer one of your security questions to set a new password.</div>
+                  {err && <div style={{ fontSize: "13px", color: "#B23B3B" }}>{err}</div>}
+                  <button onClick={loadQuestions} disabled={loading} style={goldBtn}>{loading ? "Please wait..." : "Show my questions"}</button>
+                </>
+              ) : (
+                <>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                    {questions.map((id) => (
+                      <label key={id} style={{ display: "flex", gap: "8px", alignItems: "flex-start", fontSize: "13px", color: "#1B1710", cursor: "pointer" }}>
+                        <input type="radio" name="pq" checked={qid === id} onChange={() => { setQid(id); setAnswer(""); }} style={{ marginTop: "3px", accentColor: "#B8860B" }} />
+                        {questionText(id)}
+                      </label>
+                    ))}
+                  </div>
+                  <input value={answer} onChange={(e) => setAnswer(e.target.value)} placeholder="Your answer" aria-label="Security answer" style={S.input} />
+                  {newFields}
+                  {err && <div style={{ fontSize: "13px", color: "#B23B3B" }}>{err}</div>}
+                  <button onClick={submitAnswer} disabled={loading} style={goldBtn}>{loading ? "Please wait..." : "Change password"}</button>
+                </>
+              )}
+              {!questions && null}
+              <button onClick={() => go("old")} style={{ ...linkBtn, color: "#8A8270" }}>Back</button>
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
