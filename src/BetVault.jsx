@@ -117,9 +117,9 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
     saveSeries(owner, list);
     const saved = await pushSeries(list);
     if (saved === "clash") {
-      alert("Your tournaments were changed on another device, so this change was not saved. The latest list has been loaded. Please make your change again.");
+      alert("Your tournaments and tours were changed on another device, so this change was not saved. The latest list has been loaded. Please make your change again.");
     } else if (!saved) {
-      alert("Could not save your tournaments to the server. They are kept on this device and will be saved the next time you change them.");
+      alert("Could not save your tournaments and tours to the server. They are kept on this device and will be saved the next time you change them.");
     }
   };
 

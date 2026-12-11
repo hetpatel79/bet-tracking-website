@@ -261,14 +261,14 @@ function OverallFilters({ value, onChange }) {
   const set = (patch) => onChange({ ...value, ...patch });
   return (
     <div style={{ ...S.card, padding: "12px 14px", display: "flex", flexDirection: "column", gap: "10px" }}>
-      <input aria-label="Search tournaments" value={value.search} onChange={(e) => set({ search: e.target.value })} placeholder="Search tournament or team..." style={small} />
+      <input aria-label="Search tournaments and tours" value={value.search} onChange={(e) => set({ search: e.target.value })} placeholder="Search tournament, tour or team..." style={small} />
       <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center" }}>
-        {[["profit", "Profit tournaments"], ["loss", "Loss tournaments"]].map(([key, label]) => (
+        {[["profit", "Profit tournaments / tours"], ["loss", "Loss tournaments / tours"]].map(([key, label]) => (
           <button key={key} type="button" aria-pressed={value.result === key} onClick={() => set({ result: value.result === key ? "all" : key })} style={chip(value.result === key)}>{label}</button>
         ))}
       </div>
       <div style={{ display: "flex", gap: "8px" }}>
-        <select aria-label="Sort tournaments by" value={value.sort} onChange={(e) => set({ sort: e.target.value })} style={{ ...small, flex: 1, width: "auto" }}>
+        <select aria-label="Sort tournaments and tours by" value={value.sort} onChange={(e) => set({ sort: e.target.value })} style={{ ...small, flex: 1, width: "auto" }}>
           <option value="added">Sort by: Date added</option>
           <option value="pl">Sort by: {plLabel(value.result)}</option>
           <option value="rate">Sort by: Win %</option>

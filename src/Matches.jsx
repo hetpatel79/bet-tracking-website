@@ -261,7 +261,7 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onAddBet, onDelete
               <input value={matchEditData.sport} onChange={(e) => setMatchEditData({ ...matchEditData, sport: e.target.value })} style={S.input} />
             </div>
             <div>
-              <label style={{ ...S.label, fontSize: "10px" }}>TOURNAMENT</label>
+              <label style={{ ...S.label, fontSize: "10px" }}>TOURNAMENT / TOUR</label>
               <input value={matchEditData.tournament} onChange={(e) => setMatchEditData({ ...matchEditData, tournament: e.target.value })} style={S.input} />
             </div>
           </div>
