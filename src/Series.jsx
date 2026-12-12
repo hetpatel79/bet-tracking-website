@@ -405,7 +405,7 @@ export function SeriesTab({ series, onSaveSeries, onRemoveSeries, onEditSeries, 
             <span style={{ display: "block", fontSize: "14px", fontWeight: "800" }}>All matches</span>
             <span style={{ display: "block", fontSize: "12px", color: "#8A8270", marginTop: "2px" }}>See by date and download, across everything</span>
           </span>
-          <span style={{ fontSize: "13px", fontWeight: "700", color: "#8A6508", whiteSpace: "nowrap" }}>{totalMatches} ▸</span>
+          <span aria-hidden="true" style={{ color: "#8A6508", fontSize: "13px" }}>▸</span>
         </button>
       )}
 
