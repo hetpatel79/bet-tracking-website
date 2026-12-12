@@ -156,10 +156,32 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onAddBet, onDelete
       selection: bet.selection,
       betType: bet.betType || bet.type || "Back",
       remark: bet.remark || "",
+      date: dayOf(bet.date) || "",
+      amount: bet.isManual ? String(Math.abs(Number(bet.profitLoss || 0)) || "") : "",
+      outcome: Number(bet.profitLoss) < 0 ? "loss" : "profit",
     });
   };
 
-  const saveEditBet = (betId) => {
+  const saveEditBet = (betId, manual) => {
+    if (editBetData.date && editBetData.date > new Date().toLocaleDateString("en-CA")) {
+      alert("The date cannot be in the future.");
+      return;
+    }
+    if (manual) {
+      const amount = parseFloat(editBetData.amount);
+      if (!(amount > 0)) {
+        alert("Enter the profit or loss amount.");
+        return;
+      }
+      onUpdateBet(betId, {
+        selection: editBetData.selection,
+        profitLoss: editBetData.outcome === "loss" ? -amount : amount,
+        remark: editBetData.remark,
+        ...(editBetData.date ? { date: editBetData.date } : {}),
+      });
+      setEditingBetId(null);
+      return;
+    }
     const odds = parseFloat(editBetData.odds);
     const stake = parseFloat(editBetData.stake);
     if (isNaN(odds) || isNaN(stake) || odds < 1 || stake < 1) {
@@ -173,6 +195,7 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onAddBet, onDelete
       selection: editBetData.selection,
       betType: editBetData.betType || "Back",
       remark: editBetData.remark,
+      ...(editBetData.date ? { date: editBetData.date } : {}),
     });
     setEditingBetId(null);
   };
@@ -185,6 +208,7 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onAddBet, onDelete
       matchNo: bet0.matchNo || "",
       matchRemark: bet0.matchRemark || "",
       matchInfo: (bets.find((b) => b.matchInfo) || {}).matchInfo || {},
+      date: matchDate,
     });
     setEditingMatch(true);
   };
@@ -194,8 +218,14 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onAddBet, onDelete
       alert("Match name is required");
       return;
     }
+    if (matchEditData.date && matchEditData.date > new Date().toLocaleDateString("en-CA")) {
+      alert("The date cannot be in the future.");
+      return;
+    }
+    const newDate = matchEditData.date && matchEditData.date !== matchDate ? { date: matchEditData.date } : {};
     bets.forEach((bet) =>
       onUpdateBet(bet.id, {
+        ...newDate,
         sport: matchEditData.sport,
         tournament: matchEditData.tournament,
         matchName: matchEditData.matchName,
@@ -274,6 +304,10 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onAddBet, onDelete
             <input value={matchEditData.matchName} onChange={(e) => setMatchEditData({ ...matchEditData, matchName: e.target.value })} style={S.input} />
           </div>
           <div style={{ marginBottom: "10px" }}>
+            <label style={{ ...S.label, fontSize: "10px" }}>DATE</label>
+            <DateInput aria-label="Match date" value={matchEditData.date || ""} max={new Date().toLocaleDateString("en-CA")} onChange={(e) => setMatchEditData({ ...matchEditData, date: e.target.value })} style={S.input} />
+          </div>
+          <div style={{ marginBottom: "10px" }}>
             <label style={{ ...S.label, fontSize: "10px" }}>MATCH NO.</label>
             <input value={matchEditData.matchNo} onChange={(e) => setMatchEditData({ ...matchEditData, matchNo: e.target.value })} style={S.input} />
           </div>
@@ -317,6 +351,39 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onAddBet, onDelete
             {editingBetId === bet.id ? (
               <div style={{ padding: "12px", borderBottom: i < bets.length - 1 ? "1px solid rgba(27,23,16,0.05)" : "none", background: "rgba(184,134,11,0.08)" }}>
                 <p style={{ fontSize: "11px", fontWeight: "700", color: "#D4AF37", marginBottom: "8px" }}>Edit Bet #{i + 1}</p>
+                {bet.isManual ? (
+                  <>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginBottom: "8px" }}>
+                      <div>
+                        <label style={{ ...S.label, fontSize: "10px" }}>YOUR TEAM</label>
+                        <select value={editBetData.selection} onChange={(e) => setEditBetData({ ...editBetData, selection: e.target.value })} style={{ ...S.input, padding: "6px 8px", fontSize: "11px" }}>
+                          {!(isTestMatch ? [...teams, "Draw"] : teams).includes(editBetData.selection) && <option value={editBetData.selection}>{editBetData.selection || "Select"}</option>}
+                          {(isTestMatch ? [...teams, "Draw"] : teams).map((t) => <option key={t} value={t}>{t}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label style={{ ...S.label, fontSize: "10px" }}>RESULT</label>
+                        <select value={editBetData.outcome} onChange={(e) => setEditBetData({ ...editBetData, outcome: e.target.value })} style={{ ...S.input, padding: "6px 8px", fontSize: "11px" }}>
+                          <option value="profit">Profit</option>
+                          <option value="loss">Loss</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label style={{ ...S.label, fontSize: "10px" }}>AMOUNT (₹)</label>
+                        <input type="number" inputMode="decimal" min="0" aria-label="Amount" value={editBetData.amount} onChange={(e) => setEditBetData({ ...editBetData, amount: e.target.value })} style={{ ...S.input, padding: "6px 8px", fontSize: "11px" }} />
+                      </div>
+                      <div>
+                        <label style={{ ...S.label, fontSize: "10px" }}>DATE</label>
+                        <DateInput aria-label="Entry date" value={editBetData.date} max={new Date().toLocaleDateString("en-CA")} onChange={(e) => setEditBetData({ ...editBetData, date: e.target.value })} style={{ ...S.input, padding: "6px 8px", fontSize: "11px" }} />
+                      </div>
+                    </div>
+                    <div style={{ marginBottom: "8px" }}>
+                      <label style={{ ...S.label, fontSize: "10px" }}>REMARK</label>
+                      <input value={editBetData.remark} onChange={(e) => setEditBetData({ ...editBetData, remark: e.target.value })} placeholder="Optional remark" style={{ ...S.input, padding: "6px 8px", fontSize: "11px" }} />
+                    </div>
+                  </>
+                ) : (
+                  <>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "8px", marginBottom: "8px" }}>
                   <div>
                     <label style={{ ...S.label, fontSize: "10px" }}>SELECTION</label>
@@ -351,9 +418,15 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onAddBet, onDelete
                   <label style={{ ...S.label, fontSize: "10px" }}>REMARK</label>
                   <input value={editBetData.remark} onChange={(e) => setEditBetData({ ...editBetData, remark: e.target.value })} placeholder="Optional remark" style={{ ...S.input, padding: "6px 8px", fontSize: "11px" }} />
                 </div>
+                <div style={{ marginBottom: "8px" }}>
+                  <label style={{ ...S.label, fontSize: "10px" }}>DATE</label>
+                  <DateInput aria-label="Entry date" value={editBetData.date} max={new Date().toLocaleDateString("en-CA")} onChange={(e) => setEditBetData({ ...editBetData, date: e.target.value })} style={{ ...S.input, padding: "6px 8px", fontSize: "11px" }} />
+                </div>
+                  </>
+                )}
 
                 <div style={{ display: "flex", gap: "6px" }}>
-                  <button onClick={() => saveEditBet(bet.id)} style={{ flex: 1, padding: "7px", borderRadius: "6px", border: "none", background: "rgba(31,122,77,0.2)", color: "#1F7A4D", fontSize: "11px", fontWeight: "600", cursor: "pointer" }}>
+                  <button onClick={() => saveEditBet(bet.id, bet.isManual)} style={{ flex: 1, padding: "7px", borderRadius: "6px", border: "none", background: "rgba(31,122,77,0.2)", color: "#1F7A4D", fontSize: "11px", fontWeight: "600", cursor: "pointer" }}>
                     Save
                   </button>
 
@@ -388,26 +461,23 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onAddBet, onDelete
                 </div>
 
                 <div style={{ display: "flex", gap: "6px", justifyContent: "flex-end" }}>
+  <button
+    title="Edit bet"
+    onClick={() => startEditBet(bet)}
+    style={actionIconBtn("primary")}
+  >
+    ✏️
+  </button>
   {bet.result === "Pending" && (
-    <>
-      <button
-        title="Edit bet"
-        onClick={() => startEditBet(bet)}
-        style={actionIconBtn("primary")}
-      >
-        ✏️
-      </button>
-
-      <button
-        title="Delete bet"
-        onClick={() =>
-          window.confirm("Delete this bet?") && onDeleteBet(bet.id)
-        }
-        style={actionIconBtn("danger")}
-      >
-        🗑️
-      </button>
-    </>
+    <button
+      title="Delete bet"
+      onClick={() =>
+        window.confirm("Delete this bet?") && onDeleteBet(bet.id)
+      }
+      style={actionIconBtn("danger")}
+    >
+      🗑️
+    </button>
   )}
 </div>
               </div>
