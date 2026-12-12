@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { Activity, Flame } from "lucide-react";
-import { S, withRange } from "./ui.jsx";
+import { S, withRange, DateInput } from "./ui.jsx";
 import { SPORT_ICONS, fmt, fmtD, pl, RC, dayOf, buildMatchSummaries } from "./matchData.js";
 
 export function StatsCards({ bets, statsFilters, onStatsFilterChange }) {
@@ -46,7 +46,7 @@ export function StatsCards({ bets, statsFilters, onStatsFilterChange }) {
         {[["dateFrom", "FROM"], ["dateTo", "TO"]].map(([key, label]) => (
           <label key={key} style={{ minWidth: 0 }}>
             <span style={S.label}>{label}</span>
-            <input type="date" value={statsFilters[key]} min={key === "dateTo" ? statsFilters.dateFrom || undefined : undefined} max={key === "dateFrom" ? statsFilters.dateTo || undefined : undefined} onChange={(e) => onStatsFilterChange(withRange(statsFilters, key, e.target.value))} style={S.input} />
+            <DateInput value={statsFilters[key]} min={key === "dateTo" ? statsFilters.dateFrom || undefined : undefined} max={key === "dateFrom" ? statsFilters.dateTo || undefined : undefined} onChange={(e) => onStatsFilterChange(withRange(statsFilters, key, e.target.value))} style={S.input} />
           </label>
         ))}
         {hasActiveFilter && (

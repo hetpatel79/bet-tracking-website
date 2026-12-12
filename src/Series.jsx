@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { S, CalcToggle, Sheet, primaryButton, withRange } from "./ui.jsx";
+import { S, CalcToggle, Sheet, primaryButton, withRange, DateInput } from "./ui.jsx";
 import { downloadMatches } from "./exportMatches.js";
 import { EMPTY_PICK, startingPick, capitals, shortFrom, seriesTitle, seriesError, emptySeries, backedTeam, teamLabel, fullMatchName, FORMATS } from "./seriesData.js";
 
@@ -351,7 +351,7 @@ function InsideFilters({ value, onChange }) {
         {[["dateFrom", "FROM"], ["dateTo", "TO"]].map(([key, label]) => (
           <label key={key} style={{ minWidth: 0 }}>
             <span style={S.label}>{label}</span>
-            <input type="date" aria-label={`Match date ${label.toLowerCase()}`} value={value[key]} min={key === "dateTo" ? value.dateFrom || undefined : undefined} max={key === "dateFrom" ? value.dateTo || undefined : undefined} onChange={(e) => onChange(withRange(value, key, e.target.value))} style={small} />
+            <DateInput aria-label={`Match date ${label.toLowerCase()}`} value={value[key]} min={key === "dateTo" ? value.dateFrom || undefined : undefined} max={key === "dateFrom" ? value.dateTo || undefined : undefined} onChange={(e) => onChange(withRange(value, key, e.target.value))} style={small} />
           </label>
         ))}
       </div>
@@ -491,7 +491,7 @@ function DownloadSheet({ title, kind, matches, teams, onClose }) {
           {[["FROM", "dateFrom"], ["TO", "dateTo"]].map(([label, key]) => (
             <label key={label} style={{ minWidth: 0 }}>
               <span style={S.label}>{label}</span>
-              <input type="date" aria-label={`Download ${label.toLowerCase()} date`} value={range[key]} min={key === "dateTo" ? from || undefined : undefined} max={key === "dateFrom" ? to || undefined : undefined} onChange={(e) => setRange(withRange(range, key, e.target.value))} style={small} />
+              <DateInput aria-label={`Download ${label.toLowerCase()} date`} value={range[key]} min={key === "dateTo" ? from || undefined : undefined} max={key === "dateFrom" ? to || undefined : undefined} onChange={(e) => setRange(withRange(range, key, e.target.value))} style={small} />
             </label>
           ))}
         </div>

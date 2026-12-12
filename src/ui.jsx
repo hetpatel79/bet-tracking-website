@@ -116,3 +116,14 @@ export function withRange(filters, key, value, fromKey = "dateFrom", toKey = "da
   }
   return next;
 }
+
+// Date field that says "Select date" while empty (phones otherwise show a blank box)
+export function DateInput({ style, value, ...rest }) {
+  return (
+    <span style={{ position: "relative", display: "block" }}>
+      <style>{".bv-empty-date,.bv-empty-date *{color:transparent !important;-webkit-text-fill-color:transparent !important}.bv-empty-date::-webkit-datetime-edit{visibility:hidden}.bv-empty-date::-webkit-calendar-picker-indicator{-webkit-text-fill-color:initial}"}</style>
+      <input type="date" value={value} className={value ? undefined : "bv-empty-date"} style={{ ...style, ...(value ? null : { color: "transparent" }) }} {...rest} />
+      {!value && <span aria-hidden="true" style={{ position: "absolute", left: "14px", top: 0, bottom: 0, display: "flex", alignItems: "center", pointerEvents: "none", color: "#A39A86", fontSize: "14px" }}>Select date</span>}
+    </span>
+  );
+}
