@@ -10,7 +10,7 @@ import {
   sampleBets,
   fullMatchName,
 } from "./seriesData.js";
-import { fmt, fmtD, getMatchKey, buildMatchSummaries } from "./matchData.js";
+import { fmt, getMatchKey, buildMatchSummaries } from "./matchData.js";
 import { apiCall } from "./api.js";
 import { AuthPage } from "./AuthPage.jsx";
 import { ManualBetModal } from "./BetModals.jsx";
@@ -40,7 +40,7 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
   const [showProfile, setShowProfile] = useState(false);
   useBackLayer(tab === "series", () => setTab("matches"));
   useBackLayer(Boolean(matchFocus), () => setMatchFocus(null));
-  const [viewAll, setViewAll] = useState(false); // all matches played across every tournament and tour, for the Home filter
+  const [viewAll, setViewAll] = useState(false); // all matches played across every tournament and tour, 
   useBackLayer(viewAll, () => setViewAll(false));
   const [series, setSeries] = useState(() => (sample ? sampleSeries() : loadSeries(user.id || user.username)));
   const [statsFilters, setStatsFilters] = useState({ tournament: "all", dateFrom: "", dateTo: "" });
@@ -314,17 +314,12 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
     return found ? fullMatchName(found.teams, m.matchName) : "";
   };
 
-  // Every match that fits the Home filter (tournament and dates), across all tournaments and tours
-  const homeMatches = filteredMatchSummaries.filter((m) => {
-    if (statsFilters.tournament !== "all" && m.tournament !== statsFilters.tournament) return false;
-    if (statsFilters.dateFrom && m.date < statsFilters.dateFrom) return false;
-    if (statsFilters.dateTo && m.date > statsFilters.dateTo) return false;
-    return true;
-  });
+  // Every match across all tournaments and tours (the page has its own date filter)
+  const homeMatches = filteredMatchSummaries;
   const allMatchesFor = Object.assign(() => homeMatches, { render: (list) => matchesFor.render(list) });
   const allTeams = series.flatMap((x) => x.teams).filter((t, i, list) => list.findIndex((u) => u.short === t.short) === i);
   const kindOf = (m) => { const found = series.find((x) => seriesTitle(x) === m.tournament); return found ? (found.type === "tour" ? "Tour" : "Tournament") : ""; };
-  const homeTitle = [statsFilters.tournament === "all" ? ALL_TITLE : statsFilters.tournament, statsFilters.dateFrom || statsFilters.dateTo ? `${statsFilters.dateFrom ? fmtD(statsFilters.dateFrom) : "start"} to ${statsFilters.dateTo ? fmtD(statsFilters.dateTo) : "today"}` : ""].filter(Boolean).join(" · ");
+  const homeTitle = ALL_TITLE;
 
   matchesFor.render = (list) => {
     return (
@@ -375,7 +370,7 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
       <main style={{ maxWidth: "1400px", margin: "0 auto", padding: "20px", display: "flex", flexDirection: "column", gap: "16px" }}>
         {viewAll && !matchFocus && (
           <div style={{ width: "100%", maxWidth: "640px", margin: "0 auto" }}>
-            <SeriesMatchesPage key={homeTitle} title={homeTitle} kind={kindOf} teams={[]} downloadTeams={allTeams} matchesFor={allMatchesFor} onBack={() => setViewAll(false)} backLabel="Back to Home" />
+            <SeriesMatchesPage key={homeTitle} title={homeTitle} kind={kindOf} teams={[]} downloadTeams={allTeams} matchesFor={allMatchesFor} onBack={() => setViewAll(false)} backLabel="Back to Tournaments & Tours" />
           </div>
         )}
 
@@ -397,6 +392,8 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
             onEditSeries={renameSeries}
             addSignal={addSignal}
             matchesFor={matchesFor}
+            totalMatches={homeMatches.length}
+            onViewAll={() => { setViewAll(true); window.scrollTo(0, 0); }}
             onViewMatches={(title) => { setMatchFocus(title); window.scrollTo(0, 0); }}
           />
         )}
@@ -405,11 +402,6 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
         {!matchFocus && !viewAll && tab === "matches" && (
           <>
             <StatsCards bets={bets} statsFilters={statsFilters} onStatsFilterChange={setStatsFilters} />
-            {homeMatches.length > 0 && (
-              <button type="button" onClick={() => { setViewAll(true); window.scrollTo(0, 0); }} className="nav-btn" style={{ ...tile, ...tileSoft, width: "100%", minHeight: "48px" }}>
-                View matches &amp; download ({homeMatches.length})
-              </button>
-            )}
             <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
               <p style={{ ...S.label, marginBottom: 0 }}>QUICK ACTIONS</p>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>

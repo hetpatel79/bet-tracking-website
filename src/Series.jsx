@@ -362,7 +362,7 @@ function InsideFilters({ value, onChange }) {
 }
 
 // The "Tournaments & Tours" tab
-export function SeriesTab({ series, onSaveSeries, onRemoveSeries, onEditSeries, matchesFor, onViewMatches, addSignal = 0 }) {
+export function SeriesTab({ series, onSaveSeries, onRemoveSeries, onEditSeries, matchesFor, onViewMatches, totalMatches = 0, onViewAll, addSignal = 0 }) {
   const [editing, setEditing] = useState(null); // series being added or edited
   const [open, setOpen] = useState({}); // which cards show their matches
   useEffect(() => {
@@ -397,6 +397,16 @@ export function SeriesTab({ series, onSaveSeries, onRemoveSeries, onEditSeries, 
         <p style={{ ...S.card, padding: "36px 20px", textAlign: "center", fontSize: "14px", color: "#8A8270" }}>
           No tournaments or tours yet. Use Add Tournament / Tour on the Home screen, then pick them when you enter a match.
         </p>
+      )}
+
+      {totalMatches > 0 && (
+        <button type="button" onClick={onViewAll} className="nav-btn" style={{ ...S.card, display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", width: "100%", padding: "14px", cursor: "pointer", fontFamily: "inherit", textAlign: "left", color: "#1B1710", border: "1px solid rgba(184,134,11,0.35)" }}>
+          <span>
+            <span style={{ display: "block", fontSize: "14px", fontWeight: "800" }}>All matches</span>
+            <span style={{ display: "block", fontSize: "12px", color: "#8A8270", marginTop: "2px" }}>See by date and download, across everything</span>
+          </span>
+          <span style={{ fontSize: "13px", fontWeight: "700", color: "#8A6508", whiteSpace: "nowrap" }}>{totalMatches} ▸</span>
+        </button>
       )}
 
       {series.length > 1 && <OverallFilters value={overall} onChange={setOverall} />}
