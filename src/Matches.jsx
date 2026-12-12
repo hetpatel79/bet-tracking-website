@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import { Activity, Flame } from "lucide-react";
-import { MatchInfoFields, cleanInfo, matchTeams, infoLine } from "./MatchInfo.jsx";
+import { MatchInfoFields, cleanInfo, matchTeams, infoLine, oddsError } from "./MatchInfo.jsx";
 import { S, withRange, DateInput } from "./ui.jsx";
 import { SPORT_ICONS, fmt, fmtD, pl, RC, dayOf, buildMatchSummaries } from "./matchData.js";
 
@@ -162,6 +162,8 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onDeleteBet }) {
   const save = () => {
     if (!form.matchName.trim()) return alert("Match name is required");
     if (form.date && form.date > TODAY()) return alert("The date cannot be in the future.");
+    const oddsProblem = oddsError(form.matchInfo, matchTeams(form.matchName));
+    if (oddsProblem) return alert(oddsProblem);
     const patches = [];
     for (const b of bets) {
       const e = entries[b.id];

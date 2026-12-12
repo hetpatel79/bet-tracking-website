@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MatchInfoFields, cleanInfo, matchTeams } from "./MatchInfo.jsx";
+import { MatchInfoFields, cleanInfo, matchTeams, oddsError } from "./MatchInfo.jsx";
 import { LIMITS } from "./tradingMath.js";
 import { S, CalcToggle, Sheet, primaryButton } from "./ui.jsx";
 import { MatchFields } from "./Series.jsx";
@@ -25,6 +25,8 @@ export function ManualBetModal({ onAdd, onClose, series, onSaveSeries, bets }) {
     if (!(value > 0)) return setErr("Enter the profit or loss amount.");
     if (value > LIMITS.maxAmount) return setErr(`The amount cannot be more than ${LIMITS.maxAmount.toLocaleString("en-IN")}.`);
     if (date && date > today()) return setErr("The date cannot be in the future.");
+    const oddsProblem = oddsError(info, matchTeams(match.matchName));
+    if (oddsProblem) return setErr(oddsProblem);
     const matchInfo = cleanInfo(info, matchTeams(match.matchName), { cricket: match.sport === "Cricket", test: pick.format === "TEST" });
     onAdd({ ...match, ...(matchInfo ? { matchInfo } : {}), selection: onDraw ? "Draw" : mine, isManual: true, profitLoss: outcome === "loss" ? -value : value, remark: remark.trim(), date: date || today() });
     onClose();
@@ -41,7 +43,7 @@ export function ManualBetModal({ onAdd, onClose, series, onSaveSeries, bets }) {
           drawInPick
         />
 
-        <MatchInfoFields teams={infoTeams} value={info} onChange={setInfo} cricket={chosenSeries?.sport === "Cricket"} test={pick.format === "TEST"} />
+        <MatchInfoFields teams={infoTeams} value={info} onChange={(next) => { setInfo(next); setErr(""); }} cricket={chosenSeries?.sport === "Cricket"} test={pick.format === "TEST"} />
 
         <div>
           <span style={S.label}>RESULT</span>

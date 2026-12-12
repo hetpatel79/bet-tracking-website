@@ -7,6 +7,14 @@ export const NO_RESULT = "No result";
 
 export const matchTeams = (matchName) => String(matchName || "").split(/\s+vs\s+/i).map((t) => t.trim()).filter(Boolean).slice(0, 2);
 
+// The odds of both teams must not add up to more than 100% (1/odds of each); returns a message or ""
+export function oddsError(info, teams) {
+  const o = teams.map((t) => Number((info?.odds || {})[t])).filter((n) => Number.isFinite(n) && n >= 1.01);
+  if (o.length < 2) return "";
+  const total = o.reduce((sum, x) => sum + 1 / x, 0);
+  return total > 1 + 1e-9 ? `The odds of both teams add up to ${(total * 100).toFixed(1)}%. They must not be more than 100%.` : "";
+}
+
 // Keeps only filled values that belong to the two teams; returns null when nothing is filled
 export function cleanInfo(info, teams, { cricket = false, test = false } = {}) {
   if (!info || teams.length < 2) return null;
@@ -48,7 +56,7 @@ export function MatchInfoFields({ teams, value, onChange, cricket = false, test 
     const other = teams.find((t) => t !== team);
     const a = Number((v.odds || {})[team]);
     if (!other || !(a > 1) || (v.odds || {})[other]) return;
-    set({ odds: { ...(v.odds || {}), [other]: String(Math.round((a / (a - 1)) * 100) / 100) } });
+    set({ odds: { ...(v.odds || {}), [other]: String(Math.ceil((a / (a - 1)) * 100 - 1e-9) / 100) } }); // rounded up so the total stays within 100%
   };
   const teamOptions = teams.map((t) => ({ key: t, label: t }));
   return (
@@ -64,7 +72,9 @@ export function MatchInfoFields({ teams, value, onChange, cricket = false, test 
             </label>
           ))}
         </div>
-        <p style={{ fontSize: "11px", color: "#8A8270", margin: "6px 0 0" }}>Enter one team's odds and the other is worked out. You can change it.</p>
+        {oddsError(v, teams)
+          ? <p role="alert" style={{ fontSize: "12px", color: "#9B2C2C", fontWeight: "600", margin: "6px 0 0" }}>{oddsError(v, teams)}</p>
+          : <p style={{ fontSize: "11px", color: "#8A8270", margin: "6px 0 0" }}>Enter one team's odds and the other is worked out. You can change it. Both together must not be more than 100%.</p>}
       </div>
       {cricket && (
         <>

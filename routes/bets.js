@@ -3,6 +3,14 @@ import { Prisma } from "@prisma/client";
 
 // Optional match details (odds before the match, toss, winner): keeps only known, well-formed values
 const word = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+// The odds of both teams must not add up to more than 100% (1/odds of each team)
+export function oddsTotalError(info) {
+  const odds = info && typeof info === "object" && info.odds && typeof info.odds === "object" ? Object.values(info.odds).map(Number).filter((n) => Number.isFinite(n) && n >= 1.01) : [];
+  if (odds.length < 2) return "";
+  const total = odds.slice(0, 2).reduce((sum, o) => sum + 1 / o, 0);
+  return total > 1 + 1e-9 ? `The odds of both teams add up to ${(total * 100).toFixed(1)}%. They must not be more than 100%.` : "";
+}
+
 export function cleanMatchInfo(info) {
   if (!info || typeof info !== "object" || Array.isArray(info)) return null;
   const out = {};
@@ -82,6 +90,9 @@ export const addBet = async (req, res) => {
       message: "Missing match fields: sport and matchName are required"
     });
   }
+
+  const oddsProblem = oddsTotalError(matchInfo);
+  if (oddsProblem) return res.status(400).json({ message: oddsProblem });
 
   // If it's not a manual bet or doesn't have bets array, also require tournament and matchNo
   if (!isManual && (!tournament || !matchNo)) {
@@ -242,6 +253,8 @@ export const updateBet = async (req, res) => {
 
   const badDate = dateProblem(updates.date, isManualBet);
   if (badDate) return res.status(400).json({ message: badDate });
+  const oddsProblem = oddsTotalError(updates.matchInfo);
+  if (oddsProblem) return res.status(400).json({ message: oddsProblem });
   if (isManualBet && updates.profitLoss !== undefined && (!Number.isFinite(Number(updates.profitLoss)) || Number(updates.profitLoss) === 0 || Math.abs(Number(updates.profitLoss)) > MAX_AMOUNT)) {
     return res.status(400).json({ message: "Profit/loss amount is not valid" });
   }
