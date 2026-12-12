@@ -90,6 +90,14 @@ function SeriesForm({ initial, series, sports, onSave, onCancel }) {
         <div style={{ flex: 1, display: "flex" }}><Text label="YEAR" value={draft.year} onChange={(v) => set({ year: v.replace(/\D/g, "").slice(0, 4) })} inputMode="numeric" /></div>
       </div>
 
+      {!tour && draft.sport === "Cricket" && (
+        <div>
+          <span style={S.label}>MATCH FORMAT</span>
+          <CalcToggle value={draft.format || ""} onChange={(format) => set({ format })} options={FORMATS.map((f) => ({ key: f, label: f }))} />
+          <p style={{ fontSize: "12px", color: "#6B6252", marginTop: "6px" }}>All matches in this tournament use this format.</p>
+        </div>
+      )}
+
       {!tour && (
         <div>
           <span style={S.label}>NUMBER OF TEAMS</span>
@@ -137,6 +145,8 @@ export function MatchFields({ series, onSaveSeries, value, onChange, afterTeams 
   const word = tour ? "tour" : "tournament";
   const options = series.filter((s) => s.type === value.type);
   const chosen = options.find((s) => s.id === value.seriesId);
+  const fixed = chosen && chosen.type === "tournament" && chosen.sport === "Cricket" ? chosen.format || "" : "";
+  useEffect(() => { if (fixed && value.format !== fixed) onChange({ ...value, format: fixed }); });
   const set = (patch) => onChange({ ...value, ...patch });
   const choose = (seriesId, type = value.type) => onChange({ ...EMPTY_PICK, type, seriesId });
 
@@ -189,7 +199,8 @@ export function MatchFields({ series, onSaveSeries, value, onChange, afterTeams 
 
       {chosen && (
         <>
-          {chosen.sport === "Cricket" && (
+          {chosen.sport === "Cricket" && fixed && <p style={{ fontSize: "13px", color: "#6B6252" }}>Format: <strong>{fixed}</strong></p>}
+          {chosen.sport === "Cricket" && !fixed && (
             <div>
               <span style={S.label}>MATCH FORMAT</span>
               <CalcToggle value={value.format} onChange={(format) => set({ format })} options={FORMATS.map((f) => ({ key: f, label: f }))} />

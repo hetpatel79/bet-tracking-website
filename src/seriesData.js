@@ -37,6 +37,7 @@ export const emptySeries = (type = "tournament") => ({
   sport: "Cricket",
   name: "",
   year: String(new Date().getFullYear()),
+  format: "",
   teams: [{ name: "", short: "" }, { name: "", short: "" }],
 });
 
@@ -46,6 +47,7 @@ export function seriesError(series, others) {
   if (!capitals(series.sport)) return "Enter the sport.";
   if (!tour && !capitals(series.name)) return "Enter the tournament name.";
   if (!/^(19|20)\d\d$/.test(series.year)) return "Enter a 4-digit year.";
+  if (!tour && series.sport === "Cricket" && !FORMATS.includes(series.format)) return "Select the match format.";
   for (let i = 0; i < series.teams.length; i += 1) {
     const label = tour ? (i ? "Touring nation" : "Host nation") : `Team ${i + 1}`;
     const { name, short } = series.teams[i];
@@ -84,14 +86,15 @@ export function matchFromPick(pick, list, bets = []) {
   if (!mine) return { error: "Select your team." };
   if (!other || other === mine) return { error: "Select the opposite team." };
   const cricket = series.sport === "Cricket";
-  if (cricket && !pick.format) return { error: "Select the match format." };
+  const format = series.type === "tournament" && series.format ? series.format : pick.format;
+  if (cricket && !format) return { error: "Select the match format." };
   const number = Number(pick.number);
   if (!Number.isInteger(number) || number < 1 || number > 500) return { error: "Match number must be a whole number from 1 to 500." };
 
   const match = {
     sport: series.sport,
     tournament: seriesTitle(series),
-    matchNo: `${cricket ? `${pick.format} · ` : ""}Match ${number}`,
+    matchNo: `${cricket ? `${format} · ` : ""}Match ${number}`,
     matchName: series.type === "tour" ? `${shorts[0]} vs ${shorts[1]}` : `${mine} vs ${other}`,
   };
   // The same match entered again must keep one name, or it would show as two matches

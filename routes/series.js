@@ -21,6 +21,7 @@ function ensureTable() {
   return ready;
 }
 
+const FORMATS = ["T20", "ODI", "TEST", "T10", "HUNDRED"];
 const text = (value, max) => String(value ?? "").trim().replace(/\s+/g, " ").toUpperCase().slice(0, max);
 
 // Keeps only the fields the app uses and rejects anything malformed
@@ -42,7 +43,7 @@ function clean(list) {
     const sport = String(item.sport ?? "").trim().slice(0, 30);
     if (!sport || (type === "tournament" && !name)) return null;
     seen.add(id);
-    out.push({ id, type, sport, name: type === "tour" ? "" : name, year, teams: cleanTeams });
+    out.push({ id, type, sport, name: type === "tour" ? "" : name, year, teams: cleanTeams, ...(type === "tournament" && sport === "Cricket" && FORMATS.includes(item.format) ? { format: item.format } : {}) });
   }
   return out;
 }

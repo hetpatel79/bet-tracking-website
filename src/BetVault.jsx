@@ -142,6 +142,10 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
       alert("A tournament cannot be changed into a tour (or the other way round) after matches are added. Delete the matches first, or add a new one.");
       return false;
     }
+    if (old.type === "tournament" && old.format && next.format !== old.format) {
+      alert("The match format cannot be changed after matches are added. Delete the matches first, or add a new tournament.");
+      return false;
+    }
     const map = {};
     old.teams.forEach((t, i) => { if (next.teams[i]) map[t.short] = next.teams[i].short; });
     const used = new Set(linked.flatMap((b) => [...String(b.matchName).split(/\s+vs\s+/i), b.selection]));
