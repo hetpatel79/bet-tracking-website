@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { upsertOngoing } from "./ongoing.js";
 import { Target, RotateCcw, Calculator, Info, Share2, Download, X } from "lucide-react";
 import {
   tradeFromInvestment,
@@ -107,29 +108,15 @@ const backingDraw = (info) => info.format === "TEST" && info.pick === "draw";
 const pickedTeam = (info) =>
   backingDraw(info) ? "DRAW" : info.type !== "tour" ? capitals(info.mine) : info.pick ? capitals(info[info.pick]) : "";
 
-// Small optional section under the result: name the match and share it as a PNG.
-function ShareResult({ info, onChange, entries, margin, rows, note }) {
-  const [open, setOpen] = useState(false);
-  const sharing = canShareImage();
-  const Icon = sharing ? Share2 : Download;
-  const button = { display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", padding: "9px", borderRadius: "8px", border: "1px solid rgba(184,134,11,0.35)", cursor: "pointer", fontSize: "12px", fontWeight: "700", fontFamily: "inherit" };
-
-  const set = (key) => (value) => onChange({ ...info, [key]: value });
-  const tour = info.type === "tour";
-  const field = (key, label, placeholder) => (
-    <label style={{ display: "block", flex: 1, minWidth: 0 }}>
-      <span style={S.label}>{label}</span>
-      <input type="text" maxLength={40} autoCapitalize="characters" value={info[key]} onChange={(e) => onChange({ ...info, [key]: e.target.value })} placeholder={placeholder} style={{ ...S.input, textTransform: "uppercase" }} />
-    </label>
-  );
-
-  const send = () => {
+// Everything the picture (and the saved Home card) shows.
+function imageData(info, entries, margin, rows, note) {
+    const tour = info.type === "tour";
     const now = new Date();
     const two = (n) => String(n).padStart(2, "0");
     const [first, second] = matchSides(info);
     // Tour: "INDIA TOUR OF ENGLAND" (touring side first). Tournament: "CSK vs MI".
     const title = first && second ? (tour ? `${second} TOUR OF ${first}` : `${first} vs ${second}`) : "";
-    shareResultImage({
+    return {
       date: now.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
       fileDate: `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`,
       details: [tour ? "" : capitals(info.tournament), info.format, info.number && `MATCH ${info.number}`].filter(Boolean).join("  ·  "),
@@ -148,7 +135,28 @@ function ShareResult({ info, onChange, entries, margin, rows, note }) {
       note: note
         ? `${note.reached ? `If ${note.rate} was reached, then the layered profit will be` : `Compared with cashing out all at ${note.rate}, the layered profit is`} ${note.difference}.`
         : "",
-    });
+    };
+}
+
+// Small optional section under the result: name the match and share it as a PNG.
+function ShareResult({ info, onChange, entries, margin, rows, note, onShared }) {
+  const [open, setOpen] = useState(false);
+  const sharing = canShareImage();
+  const Icon = sharing ? Share2 : Download;
+  const button = { display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", padding: "9px", borderRadius: "8px", border: "1px solid rgba(184,134,11,0.35)", cursor: "pointer", fontSize: "12px", fontWeight: "700", fontFamily: "inherit" };
+
+  const set = (key) => (value) => onChange({ ...info, [key]: value });
+  const tour = info.type === "tour";
+  const field = (key, label, placeholder) => (
+    <label style={{ display: "block", flex: 1, minWidth: 0 }}>
+      <span style={S.label}>{label}</span>
+      <input type="text" maxLength={40} autoCapitalize="characters" value={info[key]} onChange={(e) => onChange({ ...info, [key]: e.target.value })} placeholder={placeholder} style={{ ...S.input, textTransform: "uppercase" }} />
+    </label>
+  );
+
+  const send = () => {
+    shareResultImage(imageData(info, entries, margin, rows, note));
+    if (onShared) onShared();
   };
 
   if (!open) {
@@ -243,22 +251,25 @@ function LayeredResult({ rows, note, team }) {
   );
 }
 
-export function TradingCalculatorModal({ onClose }) {
+export function TradingCalculatorModal({ onClose, owner, saved, onSaved }) {
+  const init = (saved && saved.state) || {};
+  const [savedId, setSavedId] = useState(saved ? saved.id : null);
+  const [savedSig, setSavedSig] = useState(saved ? JSON.stringify(saved.state) : "");
   useBackLayer(true, onClose);
-  const [mode, setMode] = useState("profit"); // "profit" | "investment" | "exit" | "average"
-  const [oppositeOdds, setOppositeOdds] = useState("");
-  const [fromOpposite, setFromOpposite] = useState(false); // which odds box was typed in
-  const [totalStake, setTotalStake] = useState("");
-  const [totalProfit, setTotalProfit] = useState("");
-  const [entryCount, setEntryCount] = useState("1"); // profit tab: "1" | "2" | "3"
-  const [layers, setLayers] = useState([EMPTY_LAYER, EMPTY_LAYER, EMPTY_LAYER]);
-  const [rates, setRates] = useState(["", ""]); // optional common cashout rates S1, S2
-  const [entryOdds, setEntryOdds] = useState("");
-  const [exitOdds, setExitOdds] = useState("");
-  const [amount, setAmount] = useState("");
-  const [target, setTarget] = useState("");
-  const [marginPct, setMarginPct] = useState("");
-  const [matchInfo, setMatchInfo] = useState(EMPTY_MATCH); // only used in the downloaded image
+  const [mode, setMode] = useState(init.mode ?? "profit"); // "profit" | "investment" | "exit" | "average"
+  const [oppositeOdds, setOppositeOdds] = useState(init.oppositeOdds ?? "");
+  const [fromOpposite, setFromOpposite] = useState(init.fromOpposite ?? false); // which odds box was typed in
+  const [totalStake, setTotalStake] = useState(init.totalStake ?? "");
+  const [totalProfit, setTotalProfit] = useState(init.totalProfit ?? "");
+  const [entryCount, setEntryCount] = useState(init.entryCount ?? "1"); // profit tab: "1" | "2" | "3"
+  const [layers, setLayers] = useState(init.layers ?? [EMPTY_LAYER, EMPTY_LAYER, EMPTY_LAYER]);
+  const [rates, setRates] = useState(init.rates ?? ["", ""]); // optional common cashout rates S1, S2
+  const [entryOdds, setEntryOdds] = useState(init.entryOdds ?? "");
+  const [exitOdds, setExitOdds] = useState(init.exitOdds ?? "");
+  const [amount, setAmount] = useState(init.amount ?? "");
+  const [target, setTarget] = useState(init.target ?? "");
+  const [marginPct, setMarginPct] = useState(init.marginPct ?? "");
+  const [matchInfo, setMatchInfo] = useState(init.matchInfo ?? EMPTY_MATCH); // only used in the downloaded image
 
 
   const changeOpposite = (value) => {
@@ -394,6 +405,27 @@ export function TradingCalculatorModal({ onClose }) {
   const complete = !layerError && parsed.every((e) => hasBet(e) && e.exit >= LIMITS.minCashout);
   const levelRows = complete ? layeredLevels(parsed, margin) : null;
 
+  // Keep this result on Home under "Ongoing matches" (or update it when it was opened from there).
+  const ready_rows = layered ? levelRows : singleRows;
+  const state = { mode, oppositeOdds, fromOpposite, totalStake, totalProfit, entryCount, layers, rates, entryOdds, exitOdds, amount, target, marginPct, matchInfo };
+  const justSaved = savedSig === JSON.stringify(state);
+  const canKeep = Boolean(owner) && mode === "profit" && Boolean(ready_rows);
+  const keep = () => {
+    if (!canKeep) return;
+    const entries = layered ? parsed : [{ entry, exit, investment: amt }];
+    const data = imageData(matchInfo, entries, margin, ready_rows, layered ? note : null);
+    const id = savedId || `m${Date.now()}${Math.random().toString(36).slice(2, 6)}`;
+    const next = upsertOngoing(owner, { id, state, summary: { title: data.title || "Untitled match", details: data.details, team: data.team, entries: data.entries, total: data.total, rows: data.rows, note: data.note } });
+    setSavedId(id);
+    setSavedSig(JSON.stringify(state));
+    if (onSaved) onSaved(next);
+  };
+  const keepButton = canKeep && (
+    <button onClick={keep} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", padding: "9px", borderRadius: "8px", border: "1px solid rgba(184,134,11,0.35)", background: justSaved ? "rgba(46,125,79,0.12)" : "transparent", color: justSaved ? "#2E7D4F" : "#8A6508", cursor: "pointer", fontSize: "12px", fontWeight: "700", fontFamily: "inherit", width: "100%" }}>
+      {justSaved ? "Saved on Home" : savedId ? "Update on Home" : "Save to Ongoing matches"}
+    </button>
+  );
+
   // Note: layered against cashing out everything at the lowest of S1 / S2
   const commonRates = rates.slice(0, count - 1).map(parseFloat).filter((r) => r >= LIMITS.minCashout);
   let note = null;
@@ -448,7 +480,7 @@ export function TradingCalculatorModal({ onClose }) {
           </button>
         </div>
         <p style={{ fontSize: "11px", color: "#8A8270", marginBottom: "14px" }}>
-          Not saved — this closes when you close the calculator.
+          Results are not kept unless you save them to Ongoing matches.
         </p>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
@@ -513,7 +545,8 @@ export function TradingCalculatorModal({ onClose }) {
               {singleRows ? (
                 <>
                   <LayeredResult rows={singleRows} note={null} team={pickedTeam(matchInfo)} />
-                  <ShareResult info={matchInfo} onChange={setMatchInfo} entries={[{ entry, exit, investment: amt }]} margin={margin} rows={singleRows} note={null} />
+                  <ShareResult info={matchInfo} onChange={setMatchInfo} entries={[{ entry, exit, investment: amt }]} margin={margin} rows={singleRows} note={null} onShared={keep} />
+                  {keepButton}
                 </>
               ) : !error && (
                 <p style={{ fontSize: "12px", color: "#8A8270", textAlign: "center" }}>Fill odds, investment and cashout odds to see the result.</p>
@@ -541,7 +574,8 @@ export function TradingCalculatorModal({ onClose }) {
               {levelRows ? (
                 <>
                   <LayeredResult rows={levelRows} note={note} team={pickedTeam(matchInfo)} />
-                  <ShareResult info={matchInfo} onChange={setMatchInfo} entries={parsed} margin={margin} rows={levelRows} note={note} />
+                  <ShareResult info={matchInfo} onChange={setMatchInfo} entries={parsed} margin={margin} rows={levelRows} note={note} onShared={keep} />
+                  {keepButton}
                 </>
               ) : (
                 !layerError && <p style={{ fontSize: "12px", color: "#8A8270", textAlign: "center" }}>Fill odds, investment and cashout odds for every entry to see the result.</p>
