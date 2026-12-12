@@ -485,7 +485,8 @@ function DownloadSheet({ title, kind, matches, teams, onClose }) {
       onClose();
     } catch (e) {
       console.error(e);
-      setError("Could not create the file. Please try again.");
+      const stale = /dynamically imported|Importing a module|Failed to fetch|Load failed|ChunkLoad/i.test(String(e && e.message));
+      setError(stale ? "The app was just updated. Close the tab, open BetVault again and retry." : `Could not create the file. Please try again.${e && e.message ? ` (${String(e.message).slice(0, 120)})` : ""}`);
     }
     setBusy(false);
   };
