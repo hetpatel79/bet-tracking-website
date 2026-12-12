@@ -32,6 +32,7 @@ function infoCells(m, t1, t2) {
 function entryRows(matches, kind, teams = []) {
   const rows = [];
   for (const m of matches) {
+    const kindText = typeof kind === "function" ? kind(m) : kind;
     const { format, number } = splitNo(m.matchNo);
     const [t1, t2] = String(m.matchName || "").split(/\s+vs\s+/i);
     const bets = [...m.bets].sort((a, b) => day(a.date).localeCompare(day(b.date)));
@@ -39,7 +40,7 @@ function entryRows(matches, kind, teams = []) {
       const backed = backedTeam(b, m.matchName, teams);
       const against = backed ? [t1, t2].map((t) => teamLabel(teams, t)).find((t) => t !== teamLabel(teams, backed)) || "" : "";
       rows.push([
-        day(b.date) || m.date || "", m.sport || b.sport || "", kind, m.tournament || "", format, number, m.matchName || "",
+        day(b.date) || m.date || "", m.sport || b.sport || "", kindText, m.tournament || "", format, number, m.matchName || "",
         teamLabel(teams, t1), teamLabel(teams, t2),
         b.isManual ? "Manual profit/loss" : "Paper trading", b.isManual ? "" : b.betType || "", b.selection || "", backed ? teamLabel(teams, backed) : /^draw$/i.test(b.selection || "") && b.betType !== "Lay" ? "Draw" : "", against,
         b.isManual ? "" : num(b.odds), b.isManual ? "" : num(b.stake), RESULT[b.result] || b.result || "", num(b.profitLoss),
@@ -53,11 +54,12 @@ function entryRows(matches, kind, teams = []) {
 
 function matchRows(matches, kind, teams = []) {
   return matches.map((m) => {
+    const kindText = typeof kind === "function" ? kind(m) : kind;
     const { format, number } = splitNo(m.matchNo);
     const [t1, t2] = String(m.matchName || "").split(/\s+vs\s+/i);
     const backedList = [...new Set(m.bets.map((b) => backedTeam(b, m.matchName, teams)).filter(Boolean))].map((t) => teamLabel(teams, t)).join(" | ");
     const learning = m.bets.map((b) => b.learningRemark).filter(Boolean).join(" | ");
-    return [m.date || "", m.sport || "", kind, m.tournament || "", format, number, m.matchName || "", teamLabel(teams, t1), teamLabel(teams, t2), backedList, m.bets.length, RESULT[m.result] || m.result || "", num(m.totalStake), num(m.netPL), (m.bets.find((b) => b.matchRemark) || {}).matchRemark || "", learning, ...infoCells(m, t1, t2)];
+    return [m.date || "", m.sport || "", kindText, m.tournament || "", format, number, m.matchName || "", teamLabel(teams, t1), teamLabel(teams, t2), backedList, m.bets.length, RESULT[m.result] || m.result || "", num(m.totalStake), num(m.netPL), (m.bets.find((b) => b.matchRemark) || {}).matchRemark || "", learning, ...infoCells(m, t1, t2)];
   });
 }
 

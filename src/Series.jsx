@@ -622,7 +622,9 @@ function TeamSummary({ teams, stats, team, onPick }) {
 }
 
 // A page with only one tournament's or tour's matches
-export function SeriesMatchesPage({ title, kind = "", teams = [], matchesFor, onBack }) {
+export const ALL_TITLE = "All Tournaments & Tours";
+
+export function SeriesMatchesPage({ title, kind = "", teams = [], downloadTeams, matchesFor, onBack, backLabel = "Back to Tournaments & Tours" }) {
   const [filter, setFilter] = useState(INSIDE);
   const [downloading, setDownloading] = useState(false);
   const [team, setTeam] = useState(""); // short name of the team being looked at
@@ -639,11 +641,11 @@ export function SeriesMatchesPage({ title, kind = "", teams = [], matchesFor, on
   const net = listed.reduce((sum, m) => sum + m.netPL, 0);
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-      <button type="button" onClick={onBack} style={{ ...linkButton, alignSelf: "flex-start", fontSize: "13px" }}>← Back to Tournaments & Tours</button>
+      <button type="button" onClick={onBack} style={{ ...linkButton, alignSelf: "flex-start", fontSize: "13px" }}>← {backLabel}</button>
       <article style={{ ...S.card, padding: "14px" }}>
-        <span style={{ ...S.label, display: "block", marginBottom: "2px" }}>MATCHES</span>
+        <span style={{ ...S.label, display: "block", marginBottom: "2px" }}>{teams.length || title !== ALL_TITLE ? "MATCHES" : "MATCHES PLAYED"}</span>
         <h2 style={{ fontSize: "18px", fontWeight: "800", overflowWrap: "anywhere", margin: "0 0 12px" }}>{title}</h2>
-        {all.length > 0 && (
+        {all.length > 0 && teams.length > 0 && (
           <div style={{ marginBottom: "12px" }}>
             <span style={S.label}>TEAM</span>
             <select aria-label="Team" value={team} onChange={(e) => setTeam(e.target.value)} style={small}>
@@ -674,7 +676,7 @@ export function SeriesMatchesPage({ title, kind = "", teams = [], matchesFor, on
         </article>
       )}
       {listed.length ? matchesFor.render(listed) : <p style={{ fontSize: "13px", color: "#8A8270", textAlign: "center" }}>No matches for these filters.</p>}
-      {downloading && <DownloadSheet title={title} kind={kind} matches={all} teams={teams} onClose={() => setDownloading(false)} />}
+      {downloading && <DownloadSheet title={title} kind={kind} matches={all} teams={downloadTeams || teams} onClose={() => setDownloading(false)} />}
     </div>
   );
 }

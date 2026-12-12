@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { Plus, Wallet, UserCircle2, Calculator, Trophy, ChevronDown, ChevronRight } from "lucide-react";
 import { S, CalcToggle, useBackLayer } from "./ui.jsx";
-import { SeriesTab, SeriesMatchesPage } from "./Series.jsx";
+import { SeriesTab, SeriesMatchesPage, ALL_TITLE } from "./Series.jsx";
 import {
   loadSeries,
   saveSeries,
@@ -10,7 +10,7 @@ import {
   sampleBets,
   fullMatchName,
 } from "./seriesData.js";
-import { fmt, getMatchKey, buildMatchSummaries } from "./matchData.js";
+import { fmt, fmtD, getMatchKey, buildMatchSummaries } from "./matchData.js";
 import { apiCall } from "./api.js";
 import { AuthPage } from "./AuthPage.jsx";
 import { AddBetModal, ManualBetModal } from "./BetModals.jsx";
@@ -41,6 +41,8 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
   const [showProfile, setShowProfile] = useState(false);
   useBackLayer(tab === "series", () => setTab("matches"));
   useBackLayer(Boolean(matchFocus), () => setMatchFocus(null));
+  const [viewAll, setViewAll] = useState(false); // all matches played across every tournament and tour, for the Home filter
+  useBackLayer(viewAll, () => setViewAll(false));
   const [series, setSeries] = useState(() => (sample ? sampleSeries() : loadSeries(user.id || user.username)));
   const [statsFilters, setStatsFilters] = useState({ tournament: "all", dateFrom: "", dateTo: "" });
 
@@ -313,6 +315,18 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
     return found ? fullMatchName(found.teams, m.matchName) : "";
   };
 
+  // Every match that fits the Home filter (tournament and dates), across all tournaments and tours
+  const homeMatches = filteredMatchSummaries.filter((m) => {
+    if (statsFilters.tournament !== "all" && m.tournament !== statsFilters.tournament) return false;
+    if (statsFilters.dateFrom && m.date < statsFilters.dateFrom) return false;
+    if (statsFilters.dateTo && m.date > statsFilters.dateTo) return false;
+    return true;
+  });
+  const allMatchesFor = Object.assign(() => homeMatches, { render: (list) => matchesFor.render(list) });
+  const allTeams = series.flatMap((x) => x.teams).filter((t, i, list) => list.findIndex((u) => u.short === t.short) === i);
+  const kindOf = (m) => { const found = series.find((x) => seriesTitle(x) === m.tournament); return found ? (found.type === "tour" ? "Tour" : "Tournament") : ""; };
+  const homeTitle = [statsFilters.tournament === "all" ? ALL_TITLE : statsFilters.tournament, statsFilters.dateFrom || statsFilters.dateTo ? `${statsFilters.dateFrom ? fmtD(statsFilters.dateFrom) : "start"} to ${statsFilters.dateTo ? fmtD(statsFilters.dateTo) : "today"}` : ""].filter(Boolean).join(" · ");
+
   matchesFor.render = (list) => {
     return (
       <>
@@ -360,17 +374,23 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
       {sample && <p style={{ background: "#FFF6E9", borderBottom: "1px solid rgba(214,140,40,0.35)", color: "#8A5A0B", fontSize: "12px", fontWeight: "600", textAlign: "center", padding: "8px 12px" }}>Sample data for trying the app. Nothing here is saved.</p>}
 
       <main style={{ maxWidth: "1400px", margin: "0 auto", padding: "20px", display: "flex", flexDirection: "column", gap: "16px" }}>
+        {viewAll && !matchFocus && (
+          <div style={{ width: "100%", maxWidth: "640px", margin: "0 auto" }}>
+            <SeriesMatchesPage key={homeTitle} title={homeTitle} kind={kindOf} teams={[]} downloadTeams={allTeams} matchesFor={allMatchesFor} onBack={() => setViewAll(false)} backLabel="Back to Home" />
+          </div>
+        )}
+
         {matchFocus && (
           <div style={{ width: "100%", maxWidth: "640px", margin: "0 auto" }}>
             <SeriesMatchesPage title={matchFocus} kind={(series.find((x) => seriesTitle(x) === matchFocus) || {}).type === "tour" ? "Tour" : "Tournament"} teams={(series.find((x) => seriesTitle(x) === matchFocus) || { teams: [] }).teams} matchesFor={matchesFor} onBack={() => setMatchFocus(null)} />
           </div>
         )}
 
-        {!matchFocus && <div style={{ width: "100%", maxWidth: "420px", margin: "0 auto" }}>
+        {!matchFocus && !viewAll && <div style={{ width: "100%", maxWidth: "420px", margin: "0 auto" }}>
           <CalcToggle value={tab} onChange={setTab} options={[{ key: "matches", label: "Home" }, { key: "series", label: "Tournaments & Tours" }]} />
         </div>}
 
-        {!matchFocus && tab === "series" && (
+        {!matchFocus && !viewAll && tab === "series" && (
           <SeriesTab
             series={series}
             onSaveSeries={updateSeries}
@@ -383,9 +403,14 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
         )}
 
 
-        {!matchFocus && tab === "matches" && (
+        {!matchFocus && !viewAll && tab === "matches" && (
           <>
             <StatsCards bets={bets} statsFilters={statsFilters} onStatsFilterChange={setStatsFilters} />
+            {homeMatches.length > 0 && (
+              <button type="button" onClick={() => { setViewAll(true); window.scrollTo(0, 0); }} className="nav-btn" style={{ ...tile, ...tileSoft, width: "100%", minHeight: "48px" }}>
+                View matches &amp; download ({homeMatches.length})
+              </button>
+            )}
             <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
               <p style={{ ...S.label, marginBottom: 0 }}>QUICK ACTIONS</p>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
