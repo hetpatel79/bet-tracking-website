@@ -1,4 +1,26 @@
 import db from "../db.js";
+import { Prisma } from "@prisma/client";
+
+// Optional match details (odds before the match, toss, winner): keeps only known, well-formed values
+const word = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+export function cleanMatchInfo(info) {
+  if (!info || typeof info !== "object" || Array.isArray(info)) return null;
+  const out = {};
+  if (info.odds && typeof info.odds === "object") {
+    const odds = {};
+    for (const [team, value] of Object.entries(info.odds).slice(0, 2)) {
+      const n = Number(value);
+      if (word(team, 20) && Number.isFinite(n) && n >= 1.01 && n <= 1000) odds[word(team, 20)] = Math.round(n * 100) / 100;
+    }
+    if (Object.keys(odds).length) out.odds = odds;
+  }
+  if (word(info.tossWinner, 20)) {
+    out.tossWinner = word(info.tossWinner, 20);
+    if (info.tossDecision === "Bat" || info.tossDecision === "Bowl") out.tossDecision = info.tossDecision;
+  }
+  if (word(info.winner, 20)) out.winner = word(info.winner, 20);
+  return Object.keys(out).length ? out : null;
+}
 
 const calcProfitLoss = (result, odds, stake, betType = "Back") => {
   const numericOdds = Number(odds);
@@ -52,7 +74,7 @@ function dateProblem(value, manual) {
 
 export const addBet = async (req, res) => {
   const userId = req.user.id;
-  const { sport, tournament, matchName, matchNo, odds, stake, date, matchRemark, bets, isManual, profitLoss: manualPL } = req.body;
+  const { sport, tournament, matchName, matchNo, odds, stake, date, matchRemark, matchInfo, bets, isManual, profitLoss: manualPL } = req.body;
 
   // For manual bets, matchNo and tournament can be optional
   if (!sport || !matchName) {
@@ -109,6 +131,7 @@ export const addBet = async (req, res) => {
         matchName,
         matchNo: matchNo || "Manual",
         matchRemark: matchRemark || "",
+        matchInfo: cleanMatchInfo(matchInfo) || undefined,
         betType,
         selection,
         remark,
@@ -273,6 +296,7 @@ export const updateBet = async (req, res) => {
       matchName: updates.matchName ?? existingBet.matchName,
       matchNo: updates.matchNo ?? existingBet.matchNo,
       matchRemark: updates.matchRemark ?? existingBet.matchRemark,
+      matchInfo: updates.matchInfo === undefined ? undefined : cleanMatchInfo(updates.matchInfo) || Prisma.DbNull,
       betType: updatedBetType,
       selection: updates.selection ?? existingBet.selection,
       remark: updates.remark ?? existingBet.remark,

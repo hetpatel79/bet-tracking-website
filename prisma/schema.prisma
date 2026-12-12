@@ -44,6 +44,7 @@ model Bet {
   selection      String
   remark         String?  @default("")
   learningRemark String?  @default("")
+  matchInfo      Json?
   odds           Float
   stake          Float
   result         String   @default("Pending")

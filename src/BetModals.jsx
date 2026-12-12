@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { MatchInfoFields, cleanInfo, matchTeams } from "./MatchInfo.jsx";
 import { Plus, ChevronDown, Minus } from "lucide-react";
 import { LIMITS } from "./tradingMath.js";
 import { S, CalcToggle, Sheet, primaryButton } from "./ui.jsx";
@@ -230,7 +231,10 @@ export function ManualBetModal({ onAdd, onClose, series, onSaveSeries, bets }) {
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(today);
   const [remark, setRemark] = useState("");
+  const [info, setInfo] = useState({});
   const [err, setErr] = useState("");
+  const chosenSeries = series.find((x) => x.id === pick.seriesId);
+  const infoTeams = !chosenSeries ? [] : chosenSeries.type === "tour" ? chosenSeries.teams.map((t) => t.short) : [pick.mine, pick.other].filter(Boolean);
   const onDraw = pick.draw && pick.format === "TEST"; // Test match: the entry was on the Draw, not on a team
 
   const save = () => {
@@ -240,7 +244,8 @@ export function ManualBetModal({ onAdd, onClose, series, onSaveSeries, bets }) {
     if (!(value > 0)) return setErr("Enter the profit or loss amount.");
     if (value > LIMITS.maxAmount) return setErr(`The amount cannot be more than ${LIMITS.maxAmount.toLocaleString("en-IN")}.`);
     if (date && date > today()) return setErr("The date cannot be in the future.");
-    onAdd({ ...match, selection: onDraw ? "Draw" : mine, isManual: true, profitLoss: outcome === "loss" ? -value : value, remark: remark.trim(), date: date || today() });
+    const matchInfo = cleanInfo(info, matchTeams(match.matchName), { cricket: match.sport === "Cricket", test: pick.format === "TEST" });
+    onAdd({ ...match, ...(matchInfo ? { matchInfo } : {}), selection: onDraw ? "Draw" : mine, isManual: true, profitLoss: outcome === "loss" ? -value : value, remark: remark.trim(), date: date || today() });
     onClose();
   };
 
@@ -254,6 +259,8 @@ export function ManualBetModal({ onAdd, onClose, series, onSaveSeries, bets }) {
           onChange={(next) => { setPick(next); setErr(""); }}
           drawInPick
         />
+
+        <MatchInfoFields teams={infoTeams} value={info} onChange={setInfo} cricket={chosenSeries?.sport === "Cricket"} test={pick.format === "TEST"} />
 
         <div>
           <span style={S.label}>RESULT</span>

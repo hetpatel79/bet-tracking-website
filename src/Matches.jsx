@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
 import { Activity, Flame } from "lucide-react";
+import { MatchInfoFields, cleanInfo, matchTeams, infoLine } from "./MatchInfo.jsx";
 import { S, withRange, DateInput } from "./ui.jsx";
 import { SPORT_ICONS, fmt, fmtD, pl, RC, dayOf, buildMatchSummaries } from "./matchData.js";
 
@@ -183,6 +184,7 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onAddBet, onDelete
       matchName: bet0.matchName || "",
       matchNo: bet0.matchNo || "",
       matchRemark: bet0.matchRemark || "",
+      matchInfo: (bets.find((b) => b.matchInfo) || {}).matchInfo || {},
     });
     setEditingMatch(true);
   };
@@ -199,6 +201,7 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onAddBet, onDelete
         matchName: matchEditData.matchName,
         matchNo: matchEditData.matchNo,
         matchRemark: matchEditData.matchRemark,
+        matchInfo: cleanInfo(matchEditData.matchInfo, matchTeams(matchEditData.matchName), { cricket: matchEditData.sport === "Cricket", test: /^TEST/i.test(matchEditData.matchNo) }) || {},
       }),
     );
     setEditingMatch(false);
@@ -215,6 +218,7 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onAddBet, onDelete
       tournament: bet0.tournament,
       matchName: bet0.matchName,
       matchNo: bet0.matchNo,
+      ...((bets.find((b) => b.matchInfo) || {}).matchInfo ? { matchInfo: (bets.find((b) => b.matchInfo) || {}).matchInfo } : {}),
       bets: [
         {
           betType: newBet.type,
@@ -274,6 +278,9 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onAddBet, onDelete
             <input value={matchEditData.matchNo} onChange={(e) => setMatchEditData({ ...matchEditData, matchNo: e.target.value })} style={S.input} />
           </div>
           <div style={{ marginBottom: "10px" }}>
+            <MatchInfoFields teams={matchTeams(matchEditData.matchName)} value={matchEditData.matchInfo} onChange={(matchInfo) => setMatchEditData({ ...matchEditData, matchInfo })} cricket={matchEditData.sport === "Cricket"} test={/^TEST/i.test(matchEditData.matchNo)} />
+          </div>
+          <div style={{ marginBottom: "10px" }}>
             <label style={{ ...S.label, fontSize: "10px" }}>MATCH REMARK</label>
             <textarea value={matchEditData.matchRemark} onChange={(e) => setMatchEditData({ ...matchEditData, matchRemark: e.target.value })} style={{ ...S.input, resize: "vertical", minHeight: "60px" }} />
           </div>
@@ -289,6 +296,12 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onAddBet, onDelete
       ) : (
         <>
           <p style={{ fontSize: "14px", fontWeight: "600", color: "#3A3323", marginBottom: "10px" }}>{bet0.matchName}{bet0.matchNo && bet0.matchNo !== "Manual" && <span style={{ fontSize: "12px", color: "#8A8270" }}> · {bet0.matchNo}</span>}{fullName && fullName.toUpperCase() !== String(bet0.matchName).toUpperCase() && <span style={{ display: "block", fontSize: "11px", fontWeight: "500", color: "#8A8270", marginTop: "3px", overflowWrap: "anywhere" }}>{fullName}</span>}{matchDate && <span style={{ display: "block", fontSize: "12px", fontWeight: "500", color: "#8A8270", marginTop: "3px" }}>{fmtD(matchDate)}</span>}</p>
+
+          {infoLine((bets.find((b) => b.matchInfo) || {}).matchInfo, matchTeams(bet0.matchName)).length > 0 && (
+            <p style={{ fontSize: "12px", color: "#6B6252", marginTop: "-4px", marginBottom: "10px", lineHeight: 1.5 }}>
+              {infoLine((bets.find((b) => b.matchInfo) || {}).matchInfo, matchTeams(bet0.matchName)).join(" · ")}
+            </p>
+          )}
 
           {bet0.matchRemark && (
             <div style={{ fontSize: "12px", color: "#D4AF37", marginBottom: "12px", padding: "8px 12px", background: "rgba(212,175,55,0.1)", borderRadius: "6px", borderLeft: "2px solid rgba(212,175,55,0.5)" }}>

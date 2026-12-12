@@ -96,6 +96,7 @@ export const buildMatchSummaries = (bets = []) => {
       bets: matchBets,
       sport: bet0.sport || "",
       tournament: bet0.tournament || "",
+      matchInfo: (matchBets.find((b) => b.matchInfo) || {}).matchInfo || null,
       matchNo: bet0.matchNo || "",
       matchName: bet0.matchName || "",
       date: latestDate,

@@ -19,8 +19,15 @@ function splitNo(matchNo) {
   return { format: first, number: (tail.match(/\d+/) || [tail])[0] };
 }
 
-const ENTRY_HEAD = ["Date", "Sport", "Kind", "Tournament / Tour", "Format", "Match no.", "Match", "Team 1", "Team 2", "Entry type", "Bet type", "Selection", "Backed team", "Against team", "Odds", "Stake (₹)", "Entry result", "Entry profit / loss (₹)", "Entry remark", "Learning remark", "Match result", "Match profit / loss (₹)"];
-const MATCH_HEAD = ["Date", "Sport", "Kind", "Tournament / Tour", "Format", "Match no.", "Match", "Team 1", "Team 2", "Backed team(s)", "Entries", "Result", "Total stake (₹)", "Profit / loss (₹)", "Match remark", "Learning remarks"];
+const ENTRY_HEAD = ["Date", "Sport", "Kind", "Tournament / Tour", "Format", "Match no.", "Match", "Team 1", "Team 2", "Entry type", "Bet type", "Selection", "Backed team", "Against team", "Odds", "Stake (₹)", "Entry result", "Entry profit / loss (₹)", "Entry remark", "Learning remark", "Match result", "Match profit / loss (₹)", "Odds before match", "Toss won by", "Toss decision", "Match winner"];
+const MATCH_HEAD = ["Date", "Sport", "Kind", "Tournament / Tour", "Format", "Match no.", "Match", "Team 1", "Team 2", "Backed team(s)", "Entries", "Result", "Total stake (₹)", "Profit / loss (₹)", "Match remark", "Learning remarks", "Odds before match", "Toss won by", "Toss decision", "Match winner"];
+
+// Odds before the match, toss and winner, for the downloads
+function infoCells(m, t1, t2) {
+  const info = (m.bets.find((b) => b.matchInfo) || {}).matchInfo || {};
+  const odds = [t1, t2].filter((t) => t && info.odds && info.odds[t]).map((t) => `${t} ${info.odds[t]}`).join(" / ");
+  return [odds, info.tossWinner || "", info.tossDecision === "Bat" ? "Bat first" : info.tossDecision === "Bowl" ? "Bowl first" : "", info.winner || ""];
+}
 
 function entryRows(matches, kind, teams = []) {
   const rows = [];
@@ -37,6 +44,7 @@ function entryRows(matches, kind, teams = []) {
         b.isManual ? "Manual profit/loss" : "Paper trading", b.isManual ? "" : b.betType || "", b.selection || "", backed ? teamLabel(teams, backed) : /^draw$/i.test(b.selection || "") && b.betType !== "Lay" ? "Draw" : "", against,
         b.isManual ? "" : num(b.odds), b.isManual ? "" : num(b.stake), RESULT[b.result] || b.result || "", num(b.profitLoss),
         b.remark || "", b.learningRemark || "", RESULT[m.result] || m.result || "", num(m.netPL),
+        ...infoCells(m, t1, t2),
       ]);
     }
   }
@@ -49,7 +57,7 @@ function matchRows(matches, kind, teams = []) {
     const [t1, t2] = String(m.matchName || "").split(/\s+vs\s+/i);
     const backedList = [...new Set(m.bets.map((b) => backedTeam(b, m.matchName, teams)).filter(Boolean))].map((t) => teamLabel(teams, t)).join(" | ");
     const learning = m.bets.map((b) => b.learningRemark).filter(Boolean).join(" | ");
-    return [m.date || "", m.sport || "", kind, m.tournament || "", format, number, m.matchName || "", teamLabel(teams, t1), teamLabel(teams, t2), backedList, m.bets.length, RESULT[m.result] || m.result || "", num(m.totalStake), num(m.netPL), (m.bets.find((b) => b.matchRemark) || {}).matchRemark || "", learning];
+    return [m.date || "", m.sport || "", kind, m.tournament || "", format, number, m.matchName || "", teamLabel(teams, t1), teamLabel(teams, t2), backedList, m.bets.length, RESULT[m.result] || m.result || "", num(m.totalStake), num(m.netPL), (m.bets.find((b) => b.matchRemark) || {}).matchRemark || "", learning, ...infoCells(m, t1, t2)];
   });
 }
 
@@ -61,11 +69,11 @@ function tidy(head, rows, matches, widths) {
   const paper = entries.some((b) => !b.isManual);
   const manual = entries.some((b) => b.isManual);
   const dropIf = (h) => {
-    if (!paper && /^(Bet type|Odds|Stake|Total stake)/.test(h)) return true;
+    if (!paper && /^(Bet type|Odds$|Stake|Total stake)/.test(h)) return true;
     if (!(paper && manual) && h === "Entry type") return true;
     return false;
   };
-  const optional = /remark/i;
+  const optional = /remark|^(Odds before match|Toss|Match winner)/i;
   const keep = head.map((h, i) => !dropIf(h) && !(optional.test(h) && rows.every((r) => r[i] === "")));
   const pick = (r) => r.filter((_, i) => keep[i]);
   return { head: pick(head), rows: rows.map(pick), widths: widths ? pick(widths) : undefined };
@@ -147,7 +155,7 @@ export async function downloadMatches({ matches, format, title, kind = "", teams
   // Team 1 and Team 2 already give the full names, so "Backed team(s)" uses the short names only
   const shortBacked = (mm) => [...new Set(mm.bets.map((b) => backedTeam(b, mm.matchName, teams)).filter(Boolean))].join(" | ");
   const matchData = matchRows(matches, kind, teams).map((r, i) => r.map((v, c) => (MATCH_HEAD[c] === "Backed team(s)" ? shortBacked(matches[i]) : v)));
-  const m = noTitleRepeat(view(MATCH_HEAD, matchData, ["Date", "Tournament / Tour", "Format", "Match no.", "Team 1", "Team 2", "Backed team(s)", "Entries", "Result", "Total stake (₹)", "Profit / loss (₹)", "Match remark", "Learning remarks"]));
+  const m = noTitleRepeat(view(MATCH_HEAD, matchData, ["Date", "Tournament / Tour", "Format", "Match no.", "Team 1", "Team 2", "Backed team(s)", "Entries", "Result", "Odds before match", "Toss won by", "Toss decision", "Match winner", "Total stake (₹)", "Profit / loss (₹)", "Match remark", "Learning remarks"]));
   const totalRow = m.head.map((h) => (h === "Team 1" ? `Total (${matches.length})` : h.startsWith("Total stake") ? money(totalStake) : h.startsWith("Profit") ? money(totalNet) : ""));
   autoTable(doc, {
     startY: 68,
