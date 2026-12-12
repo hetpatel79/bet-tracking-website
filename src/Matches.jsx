@@ -141,7 +141,7 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onDeleteBet }) {
       tournament: bet0.tournament || "",
       matchName: bet0.matchName || "",
       matchNo: bet0.matchNo || "",
-      matchRemark: bet0.matchRemark || "",
+      matchRemark: bet0.matchRemark || (isManualMatch ? bet0.remark : "") || "", // one remark for a manual entry
       matchInfo: info || {},
       date: matchDate,
     });
@@ -170,7 +170,7 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onDeleteBet }) {
       if (b.isManual) {
         const amount = parseFloat(e.amount);
         if (!(amount > 0)) return alert("Enter the profit or loss amount.");
-        patches.push({ selection: e.selection, profitLoss: e.outcome === "loss" ? -amount : amount, remark: e.remark });
+        patches.push({ selection: e.selection, profitLoss: e.outcome === "loss" ? -amount : amount, remark: "" });
       } else {
         const odds = parseFloat(e.odds);
         const stake = parseFloat(e.stake);
@@ -247,7 +247,7 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onDeleteBet }) {
                 </>
               )}
             </div>
-            {field("ENTRY REMARK", <input value={e.remark} onChange={(ev) => setE(b.id, { remark: ev.target.value })} placeholder="Optional remark" style={small} />)}
+            {!b.isManual && field("ENTRY REMARK", <input value={e.remark} onChange={(ev) => setE(b.id, { remark: ev.target.value })} placeholder="Optional remark" style={small} />)}
             {bets.length > 1 && (
               <button type="button" onClick={() => window.confirm("Delete this entry?") && onDeleteBet(b.id)} style={{ alignSelf: "flex-start", background: "none", border: "none", color: "#9B2C2C", fontSize: "12px", fontWeight: "600", cursor: "pointer", padding: 0 }}>Delete this entry</button>
             )}
@@ -256,9 +256,8 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onDeleteBet }) {
       })}
 
       <div style={{ paddingTop: "10px", borderTop: "1px solid rgba(184,134,11,0.25)" }}>
-        <MatchInfoFields teams={matchTeams(form.matchName)} value={form.matchInfo} onChange={(matchInfo) => setForm({ ...form, matchInfo })} cricket={form.sport === "Cricket"} test={/^TEST/i.test(form.matchNo)} />
+        <MatchInfoFields teams={matchTeams(form.matchName)} value={form.matchInfo} onChange={(matchInfo) => setForm({ ...form, matchInfo })} cricket={form.sport === "Cricket"} test={/^TEST/i.test(form.matchNo)} remark={form.matchRemark} onRemark={(matchRemark) => setForm({ ...form, matchRemark })} />
       </div>
-      {field("MATCH REMARK", <textarea value={form.matchRemark} onChange={(e) => setForm({ ...form, matchRemark: e.target.value })} style={{ ...small, resize: "vertical", minHeight: "60px" }} />)}
 
       <div style={{ display: "flex", gap: "8px" }}>
         <button type="button" onClick={save} style={{ flex: 1, padding: "10px", borderRadius: "8px", border: "none", background: "rgba(31,122,77,0.2)", color: "#1F7A4D", fontSize: "13px", fontWeight: "700", cursor: "pointer" }}>Save</button>
@@ -303,7 +302,7 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onDeleteBet }) {
                   <span style={{ color: "#6B6252" }}>
                     {bet.isManual ? (bet.selection ? "Your team" : "Entry") : `${bet.betType || bet.type || "Back"} on`} <strong style={{ color: "#3A3323" }}>{bet.selection || (bet.isManual ? "" : "N/A")}</strong>
                   </span>
-                  {bet.remark && <p style={{ fontSize: "11px", color: "#D4AF37", marginTop: "2px", fontStyle: "italic" }}>📝 {bet.remark}</p>}
+                  {bet.remark && bet.remark !== bet0.matchRemark && <p style={{ fontSize: "11px", color: "#D4AF37", marginTop: "2px", fontStyle: "italic" }}>📝 {bet.remark}</p>}
                 </div>
                 {!bet.isManual && (
                   <div style={{ color: "#6B6252", textAlign: "right", minWidth: "80px" }}>

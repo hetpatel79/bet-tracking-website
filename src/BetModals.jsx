@@ -28,7 +28,7 @@ export function ManualBetModal({ onAdd, onClose, series, onSaveSeries, bets }) {
     const oddsProblem = oddsError(info, matchTeams(match.matchName));
     if (oddsProblem) return setErr(oddsProblem);
     const matchInfo = cleanInfo(info, matchTeams(match.matchName), { cricket: match.sport === "Cricket", test: pick.format === "TEST" });
-    onAdd({ ...match, ...(matchInfo ? { matchInfo } : {}), selection: onDraw ? "Draw" : mine, isManual: true, profitLoss: outcome === "loss" ? -value : value, remark: remark.trim(), date: date || today() });
+    onAdd({ ...match, ...(matchInfo ? { matchInfo } : {}), selection: onDraw ? "Draw" : mine, isManual: true, profitLoss: outcome === "loss" ? -value : value, remark: "", matchRemark: remark.trim(), date: date || today() });
     onClose();
   };
 
@@ -43,7 +43,7 @@ export function ManualBetModal({ onAdd, onClose, series, onSaveSeries, bets }) {
           drawInPick
         />
 
-        <MatchInfoFields teams={infoTeams} value={info} onChange={(next) => { setInfo(next); setErr(""); }} cricket={chosenSeries?.sport === "Cricket"} test={pick.format === "TEST"} />
+        <MatchInfoFields teams={infoTeams} value={info} onChange={(next) => { setInfo(next); setErr(""); }} remark={remark} onRemark={setRemark} cricket={chosenSeries?.sport === "Cricket"} test={pick.format === "TEST"} />
 
         <div>
           <span style={S.label}>RESULT</span>
@@ -57,11 +57,6 @@ export function ManualBetModal({ onAdd, onClose, series, onSaveSeries, bets }) {
           <span style={S.label}>DATE</span>
           <input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} style={S.input} />
         </label>
-        <label>
-          <span style={S.label}>NOTES (OPTIONAL)</span>
-          <textarea value={remark} onChange={(e) => setRemark(e.target.value)} placeholder="What happened?" style={{ ...S.input, minHeight: "56px", resize: "vertical" }} />
-        </label>
-
         {err && <p role="alert" style={{ fontSize: "13px", color: "#B23B3B" }}>{err}</p>}
         <button type="button" onClick={save} className="action-btn" style={primaryButton}>Save entry</button>
       </div>

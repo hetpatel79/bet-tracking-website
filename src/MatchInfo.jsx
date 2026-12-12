@@ -48,7 +48,7 @@ export function infoLine(info, teams) {
   return parts;
 }
 
-export function MatchInfoFields({ teams, value, onChange, cricket = false, test = false }) {
+export function MatchInfoFields({ teams, value, onChange, cricket = false, test = false, remark, onRemark }) {
   const [auto, setAuto] = useState({}); // which odds were worked out rather than typed
   if (teams.length < 2) return null;
   const v = value || {};
@@ -110,6 +110,12 @@ export function MatchInfoFields({ teams, value, onChange, cricket = false, test 
         <span style={S.label}>MATCH WON BY</span>
         <CalcToggle value={v.winner || ""} onChange={(winner) => set({ winner: winner === v.winner ? "" : winner })} options={[...teamOptions, ...(test ? [{ key: "Draw", label: "Draw" }] : []), { key: NO_RESULT, label: "No result" }]} />
       </div>
+      {onRemark && (
+        <label style={{ display: "block" }}>
+          <span style={S.label}>REMARK</span>
+          <textarea value={remark || ""} onChange={(e) => onRemark(e.target.value)} placeholder="What happened?" style={{ ...S.input, minHeight: "56px", resize: "vertical" }} />
+        </label>
+      )}
     </div>
   );
 }
