@@ -115,7 +115,7 @@ export const addBet = async (req, res) => {
     let finalResult = betResult;
     if (isManualBet) {
       profitLoss = Number(bInfo.profitLoss || manualPL || 0);
-      if (!Number.isFinite(profitLoss) || Math.abs(profitLoss) > MAX_AMOUNT) throw new Error("Profit/loss amount is not valid");
+      if (!Number.isFinite(profitLoss) || profitLoss === 0 || Math.abs(profitLoss) > MAX_AMOUNT) throw new Error("Profit/loss amount is not valid");
       if (profitLoss > 0) finalResult = "Win";
       else if (profitLoss < 0) finalResult = "Loss";
       else finalResult = "Void";
@@ -242,7 +242,7 @@ export const updateBet = async (req, res) => {
 
   const badDate = dateProblem(updates.date, isManualBet);
   if (badDate) return res.status(400).json({ message: badDate });
-  if (isManualBet && updates.profitLoss !== undefined && (!Number.isFinite(Number(updates.profitLoss)) || Math.abs(Number(updates.profitLoss)) > MAX_AMOUNT)) {
+  if (isManualBet && updates.profitLoss !== undefined && (!Number.isFinite(Number(updates.profitLoss)) || Number(updates.profitLoss) === 0 || Math.abs(Number(updates.profitLoss)) > MAX_AMOUNT)) {
     return res.status(400).json({ message: "Profit/loss amount is not valid" });
   }
 

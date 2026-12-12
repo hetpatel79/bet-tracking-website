@@ -334,16 +334,11 @@ function applyInside(list, f) {
 // Inside one tournament: filter and order its matches
 function InsideFilters({ value, onChange }) {
   const set = (patch) => onChange({ ...value, ...patch });
-  // Pending and void matches have no profit or loss to sort by
-  const noAmount = value.result === "Pending" || value.result === "Void";
-  const pickResult = (key) => {
-    const result = value.result === key ? "all" : key;
-    set({ result, ...(result === "Pending" || result === "Void" ? (value.sort === "pl" ? { sort: "date" } : {}) : {}) });
-  };
+  const pickResult = (key) => set({ result: value.result === key ? "all" : key });
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "12px" }}>
       <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
-        {[["Win", "Profit"], ["Loss", "Loss"], ["Pending", "Pending"], ["Void", "Void"]].map(([key, label]) => (
+        {[["Win", "Profit"], ["Loss", "Loss"]].map(([key, label]) => (
           <button key={key} type="button" aria-pressed={value.result === key} onClick={() => pickResult(key)} style={chip(value.result === key)}>{label}</button>
         ))}
       </div>
@@ -358,7 +353,7 @@ function InsideFilters({ value, onChange }) {
       <div style={{ display: "flex", gap: "8px" }}>
         <select aria-label="Sort matches by" value={value.sort} onChange={(e) => set({ sort: e.target.value })} style={{ ...small, flex: 1, width: "auto" }}>
           <option value="date">Sort by: Date</option>
-          {!noAmount && <option value="pl">Sort by: {plLabel(value.result)}</option>}
+          <option value="pl">Sort by: {plLabel(value.result)}</option>
         </select>
         <OrderButton value={value} onChange={onChange} />
       </div>

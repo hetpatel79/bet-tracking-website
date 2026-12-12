@@ -17,16 +17,15 @@ export function StatsCards({ bets, statsFilters, onStatsFilterChange }) {
   const total = filtered.length;
   const win = filtered.filter((m) => m.result === "Win").length;
   const loss = filtered.filter((m) => m.result === "Loss").length;
-  const pending = filtered.filter((m) => m.result === "Pending").length;
   const netPL = filtered.reduce((sum, m) => sum + Number(m.netPL || 0), 0);
-  const winRate = total - pending > 0 ? Math.round((win / (total - pending)) * 100) : 0;
+  const winRate = total > 0 ? Math.round((win / total) * 100) : 0;
 
   const tournaments = [...new Set(matchSummaries.map((m) => m.tournament))];
   const hasActiveFilter = Object.values(statsFilters).some((v) => v && v !== "all");
 
   const cards = [
     { icon: <Activity size={16} />, label: "Total P/L", val: pl(netPL), sub: `${total} total matches`, col: netPL >= 0 ? "#1F7A4D" : "#9B2C2C" },
-    { icon: <Flame size={16} />, label: "Win Rate", val: `${winRate}%`, sub: `${win}W • ${loss}L • ${pending} Pending`, col: "#B5720E" },
+    { icon: <Flame size={16} />, label: "Win Rate", val: `${winRate}%`, sub: `${win} profit • ${loss} loss`, col: "#B5720E" },
 
   ];
 
