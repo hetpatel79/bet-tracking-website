@@ -43,20 +43,28 @@ export function MatchInfoFields({ teams, value, onChange, cricket = false, test 
   if (teams.length < 2) return null;
   const v = value || {};
   const set = (patch) => onChange({ ...v, ...patch });
+  // Type one team's back odds and the other team's are worked out (1/odds adds up to 1); they can still be changed
+  const fillOther = (team) => {
+    const other = teams.find((t) => t !== team);
+    const a = Number((v.odds || {})[team]);
+    if (!other || !(a > 1) || (v.odds || {})[other]) return;
+    set({ odds: { ...(v.odds || {}), [other]: String(Math.round((a / (a - 1)) * 100) / 100) } });
+  };
   const teamOptions = teams.map((t) => ({ key: t, label: t }));
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "14px", padding: "12px", border: "1px solid rgba(184,134,11,0.25)", borderRadius: "12px", background: "rgba(184,134,11,0.04)" }}>
       <span style={{ ...S.label, marginBottom: 0 }}>MATCH DETAILS (OPTIONAL)</span>
       <div>
-        <span style={S.label}>ODDS BEFORE THE MATCH</span>
+        <span style={S.label}>ODDS BEFORE THE MATCH (BACK)</span>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
           {teams.map((t) => (
             <label key={t} style={{ minWidth: 0 }}>
               <span style={{ ...S.label, fontSize: "10px" }}>{t}</span>
-              <input type="number" inputMode="decimal" min="1" step="0.01" aria-label={`Odds of ${t}`} value={(v.odds || {})[t] ?? ""} onChange={(e) => set({ odds: { ...(v.odds || {}), [t]: e.target.value } })} onWheel={(e) => e.currentTarget.blur()} placeholder="e.g. 1.85" style={S.input} />
+              <input type="number" inputMode="decimal" min="1" step="0.01" aria-label={`Odds of ${t}`} value={(v.odds || {})[t] ?? ""} onChange={(e) => set({ odds: { ...(v.odds || {}), [t]: e.target.value } })} onBlur={() => fillOther(t)} onWheel={(e) => e.currentTarget.blur()} placeholder="e.g. 1.85" style={S.input} />
             </label>
           ))}
         </div>
+        <p style={{ fontSize: "11px", color: "#8A8270", margin: "6px 0 0" }}>Enter one team's odds and the other is worked out. You can change it.</p>
       </div>
       {cricket && (
         <>
