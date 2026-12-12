@@ -3,6 +3,18 @@ import { Prisma } from "@prisma/client";
 
 // Optional match details (odds before the match, toss, winner): keeps only known, well-formed values
 const word = (v, max) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+// Longest text accepted for each field, so one request cannot store huge strings
+const TEXT_LIMITS = { remark: 1000, matchRemark: 1000, learningRemark: 1000, matchName: 120, tournament: 120, sport: 40, matchNo: 60, selection: 40 };
+const clipFields = (o) => {
+  if (!o || typeof o !== "object") return;
+  for (const [key, max] of Object.entries(TEXT_LIMITS)) if (typeof o[key] === "string" && o[key].length > max) o[key] = o[key].slice(0, max);
+};
+export function clipText(req, _res, next) {
+  clipFields(req.body);
+  if (req.body && Array.isArray(req.body.bets)) req.body.bets.forEach(clipFields);
+  next();
+}
+
 // The odds of both teams must not add up to more than 100% (1/odds of each team)
 export function oddsTotalError(info) {
   const odds = info && typeof info === "object" && info.odds && typeof info.odds === "object" ? Object.values(info.odds).map(Number).filter((n) => Number.isFinite(n) && n >= 1.01) : [];

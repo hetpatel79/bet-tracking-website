@@ -184,7 +184,8 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onDeleteBet }) {
       matchName: form.matchName,
       matchNo: form.matchNo,
       matchRemark: form.matchRemark,
-      matchInfo: cleanInfo(form.matchInfo, matchTeams(form.matchName), { cricket: form.sport === "Cricket", test: /^TEST/i.test(form.matchNo) }) || {},
+      // the details are only touched when the match name still names two teams
+      ...(matchTeams(form.matchName).length === 2 ? { matchInfo: cleanInfo(form.matchInfo, matchTeams(form.matchName), { cricket: form.sport === "Cricket", test: /^TEST/i.test(form.matchNo) }) || {} } : {}),
       ...(form.date && form.date !== matchDate ? { date: form.date } : {}),
     };
     bets.forEach((b, i) => onUpdateBet(b.id, { ...matchPatch, ...patches[i] }));

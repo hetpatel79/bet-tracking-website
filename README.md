@@ -8,7 +8,7 @@ Live site: https://bet-tracking-website.netlify.app/
 
 - **Home:** profit/loss and win rate with tournament and date filters, wallet balance, and quick actions.
 - **Tournaments and tours:** save each one with its teams and short names. Open one to see only its matches, with filters, sorting, and a team summary (backed vs against).
-- **Entries:** paper-trading bets (back or lay, odds, stake) and manual profit/loss entries, with remarks and learning notes.
+- **Entries:** manual profit/loss entries (team, profit or loss, amount, date) with one remark, optional match details (odds before the match, toss, bat or bowl, match winner) and learning notes. Paper trading was removed from the screens; older paper entries still display and can be edited.
 - **Trading calculator:** works out stakes and exit odds for hedging, and shares the result as an image.
 - **Downloads:** export any tournament's matches as CSV, Excel or PDF, for chosen dates, team and matches.
 - **Wallet:** deposits, withdrawals, and funds locked in pending bets.
@@ -28,7 +28,7 @@ src/
   BetVault.jsx          App shell and Home dashboard
   AuthPage.jsx          Log in and sign up
   Matches.jsx           Stats cards and match cards
-  BetModals.jsx         Paper trading and manual profit/loss forms
+  BetModals.jsx         Add Profit or Loss form
   TradingCalculator.jsx Calculator and result sharing
   WalletModal.jsx       Deposit and withdraw
   Series.jsx            Tournaments and tours: forms, list, matches page, downloads

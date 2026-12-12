@@ -3,7 +3,7 @@ import express from "express";
 import cors from "cors";
 import authMiddleware from "./middleware/auth.js";
 import { login, signup, forgotQuestions, resetPassword, changePassword, changeSecurityQuestions } from "./routes/auth.js";
-import { getBets, addBet, updateBet, deleteBet, getStats } from "./routes/bets.js";
+import { getBets, addBet, updateBet, deleteBet, getStats, clipText } from "./routes/bets.js";
 import { getMe, updateWallet } from "./routes/users.js";
 import { getSeries, saveSeries } from "./routes/series.js";
 import { resetIfRequested } from "./resetData.js";
@@ -86,9 +86,9 @@ app.get("/api/series", authMiddleware, safe(getSeries));
 app.put("/api/series", authMiddleware, safe(saveSeries));
 
 app.get("/api/bets", authMiddleware, safe(getBets));
-app.post("/api/bets", authMiddleware, safe(addBet));
+app.post("/api/bets", authMiddleware, clipText, safe(addBet));
 app.get("/api/bets/stats", authMiddleware, safe(getStats));
-app.put("/api/bets/:betId", authMiddleware, safe(updateBet));
+app.put("/api/bets/:betId", authMiddleware, clipText, safe(updateBet));
 app.delete("/api/bets/:betId", authMiddleware, safe(deleteBet));
 
 app.use((req, res) => res.status(404).json({ message: "Not found" }));
