@@ -13,7 +13,7 @@ import {
 import { fmt, fmtD, getMatchKey, buildMatchSummaries } from "./matchData.js";
 import { apiCall } from "./api.js";
 import { AuthPage } from "./AuthPage.jsx";
-import { AddBetModal, ManualBetModal } from "./BetModals.jsx";
+import { ManualBetModal } from "./BetModals.jsx";
 import { TradingCalculatorModal } from "./TradingCalculator.jsx";
 import { WalletModal } from "./WalletModal.jsx";
 import { ProfileModal } from "./ProfileModal.jsx";
@@ -27,7 +27,6 @@ const tileSoft = { border: "1px solid rgba(184,134,11,0.35)", background: "rgba(
 
 function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
   const [bets, setBets] = useState((user && user.bets) ? user.bets : []);
-  const [showAdd, setShowAdd] = useState(false);
   const [showWallet, setShowWallet] = useState(false);
   const [showCalculator, setShowCalculator] = useState(false);
   const [showManualBetModal, setShowManualBetModal] = useState(false);
@@ -332,7 +331,7 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
       <>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(min(320px,100%),1fr))", gap: "16px" }}>
           {list.map((summary) => (
-            <MatchCard key={summary.key} fullName={fullNameOf(summary)} bets={summary.bets} onUpdateBet={updateBet} onAddBet={addBet} onDeleteBet={deleteBet} availableBalance={availableBalance} lockedAmount={lockedAmount} totalWalletBalance={user.walletBalance} />
+            <MatchCard key={summary.key} fullName={fullNameOf(summary)} bets={summary.bets} onUpdateBet={updateBet} onDeleteBet={deleteBet} />
           ))}
         </div>
       </>
@@ -415,7 +414,6 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
               <p style={{ ...S.label, marginBottom: 0 }}>QUICK ACTIONS</p>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                 <button onClick={() => needSeries() || setShowManualBetModal(true)} className="action-btn" style={{ ...tile, ...tileGold }}><Plus size={18} />Add Profit/Loss</button>
-                {SHOW_PAPER_TRADING && <button onClick={() => needSeries() || setShowAdd(true)} className="nav-btn" style={{ ...tile, ...tileSoft }}><Plus size={18} />Paper Trading</button>}
                 <button onClick={() => { setTab("series"); setAddSignal((n) => n + 1); }} className="nav-btn" style={{ ...tile, ...tileSoft }}><Trophy size={18} />Add Tournament / Tour</button>
                 <button onClick={() => setShowCalculator(true)} className="nav-btn" style={{ ...tile, gridColumn: "1 / -1", flexDirection: "row", justifyContent: "flex-start", gap: "14px", minHeight: "64px", padding: "12px 16px", textAlign: "left", color: "#1B1710" }}>
                   <span style={{ width: "42px", height: "42px", borderRadius: "12px", background: "rgba(184,134,11,0.12)", color: "#8A6508", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Calculator size={22} /></span>
@@ -429,18 +427,6 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
         )}
       </main>
 
-      {showAdd && (
-        <AddBetModal
-          onAdd={addBet}
-          onClose={() => setShowAdd(false)}
-          series={series}
-          onSaveSeries={updateSeries}
-          matches={bets}
-          availableBalance={availableBalance}
-          lockedAmount={lockedAmount}
-          totalWalletBalance={user.walletBalance}
-        />
-      )}
       {showProfile && <ProfileModal user={user} onClose={() => setShowProfile(false)} onLogout={onLogout} onPasswordChanged={onPasswordChanged} />}
       {showWallet && <WalletModal balance={user.walletBalance} lockedAmount={lockedAmount} onDeposit={handleDeposit} onWithdraw={handleWithdraw} onClose={() => setShowWallet(false)} />}
       {showCalculator && <TradingCalculatorModal onClose={() => setShowCalculator(false)} />}
@@ -458,8 +444,6 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
   );
 }
 
-// Paper Trading is hidden for now; the code is kept. Set to true to show the button again.
-const SHOW_PAPER_TRADING = false;
 
 export default function App() {
   const [user, setUser] = useState(null);
