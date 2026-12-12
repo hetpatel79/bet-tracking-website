@@ -1,9 +1,10 @@
 import { X } from "lucide-react";
 import { useState } from "react";
-import { S } from "./ui.jsx";
+import { S, useBackLayer } from "./ui.jsx";
 import { fmt } from "./matchData.js";
 
 export function WalletModal({ balance, lockedAmount, onDeposit, onWithdraw, onClose }) {
+  useBackLayer(true, onClose);
   const [tab, setTab] = useState("deposit");
   const [amt, setAmt] = useState("");
   const [err, setErr] = useState("");

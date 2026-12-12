@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { Plus, Wallet, UserCircle2, Calculator, Trophy, ChevronDown, ChevronRight } from "lucide-react";
-import { S, CalcToggle } from "./ui.jsx";
+import { S, CalcToggle, useBackLayer } from "./ui.jsx";
 import { SeriesTab, SeriesMatchesPage } from "./Series.jsx";
 import {
   loadSeries,
@@ -39,6 +39,8 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
   const sample = useMemo(() => new URLSearchParams(window.location.search).has("sample"), []);
   const notSaved = () => alert("Sample mode: changes are not saved. Open the site without ?sample to use your own data.");
   const [showProfile, setShowProfile] = useState(false);
+  useBackLayer(tab === "series", () => setTab("matches"));
+  useBackLayer(Boolean(matchFocus), () => setMatchFocus(null));
   const [series, setSeries] = useState(() => (sample ? sampleSeries() : loadSeries(user.id || user.username)));
   const [statsFilters, setStatsFilters] = useState({ tournament: "all", dateFrom: "", dateTo: "" });
 

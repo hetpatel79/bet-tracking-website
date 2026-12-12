@@ -1,3 +1,13 @@
+import { useEffect, useRef } from "react";
+import { pushLayer } from "./backNav.js";
+
+// While `active`, the phone's back gesture calls onBack (to close this popup or page)
+export function useBackLayer(active, onBack) {
+  const ref = useRef(onBack);
+  ref.current = onBack;
+  useEffect(() => (active ? pushLayer(() => ref.current()) : undefined), [active]);
+}
+
 // Shared look of cards, fields and toggle buttons
 export const S = {
   card: {
@@ -77,6 +87,7 @@ export function CalcToggle({ options, value, onChange }) {
 
 // Bottom-safe popup used by the entry forms: scrolls when the form is taller than the screen
 export function Sheet({ title, subtitle, onClose, children, maxWidth = 440 }) {
+  useBackLayer(true, onClose);
   return (
     <div style={{ position: "fixed", inset: 0, background: "rgba(27, 20, 10, 0.55)", backdropFilter: "blur(6px)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: "16px" }}>
       <div role="dialog" aria-label={title} style={{ ...S.card, width: "100%", maxWidth, maxHeight: "100%", overflowY: "auto", padding: "clamp(16px, 4.5vw, 24px)" }}>

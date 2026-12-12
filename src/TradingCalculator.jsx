@@ -17,7 +17,7 @@ import {
   layeredLevels,
 } from "./tradingMath.js";
 import { shareResultImage, canShareImage } from "./shareImage.js";
-import { S, CalcToggle } from "./ui.jsx";
+import { S, CalcToggle, useBackLayer } from "./ui.jsx";
 import { capitals, FORMATS } from "./seriesData.js";
 
 const EMPTY_LAYER = { opp: "", back: "", stake: "", cashout: "", fromOpp: false };
@@ -244,6 +244,7 @@ function LayeredResult({ rows, note, team }) {
 }
 
 export function TradingCalculatorModal({ onClose }) {
+  useBackLayer(true, onClose);
   const [mode, setMode] = useState("profit"); // "profit" | "investment" | "exit" | "average"
   const [oppositeOdds, setOppositeOdds] = useState("");
   const [fromOpposite, setFromOpposite] = useState(false); // which odds box was typed in

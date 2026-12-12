@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { X, UserCircle2, KeyRound, AlertTriangle, LogOut, ShieldQuestion, CheckCircle2 } from "lucide-react";
-import { S } from "./ui.jsx";
+import { S, useBackLayer } from "./ui.jsx";
 import { apiCall } from "./api.js";
 import { SECURITY_QUESTIONS, questionText, MIN_ANSWER_LENGTH } from "../shared/securityQuestions.js";
 
@@ -8,6 +8,7 @@ const warnBox = { display: "flex", gap: "8px", padding: "10px 12px", background:
 
 // Profile: shows the account and lets the user change the password with the old one, or with a security answer
 export function ProfileModal({ user, onClose, onLogout, onPasswordChanged }) {
+  useBackLayer(true, onClose);
   const [view, setView] = useState("home"); // home | old | forgot
   const [oldPw, setOldPw] = useState("");
   const [pw, setPw] = useState("");
