@@ -388,7 +388,7 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
               <p style={{ ...S.label, marginBottom: 0 }}>QUICK ACTIONS</p>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                 <button onClick={() => needSeries() || setShowManualBetModal(true)} className="action-btn" style={{ ...tile, ...tileGold }}><Plus size={18} />Add Profit/Loss</button>
-                <button onClick={() => needSeries() || setShowAdd(true)} className="nav-btn" style={{ ...tile, ...tileSoft }}><Plus size={18} />Paper Trading</button>
+                {SHOW_PAPER_TRADING && <button onClick={() => needSeries() || setShowAdd(true)} className="nav-btn" style={{ ...tile, ...tileSoft }}><Plus size={18} />Paper Trading</button>}
                 <button onClick={() => { setTab("series"); setAddSignal((n) => n + 1); }} className="nav-btn" style={{ ...tile, ...tileSoft }}><Trophy size={18} />Add Tournament / Tour</button>
                 <button onClick={() => setShowCalculator(true)} className="nav-btn" style={tile}><Calculator size={18} />Calculator</button>
               </div>
@@ -426,6 +426,9 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
     </div>
   );
 }
+
+// Paper Trading is hidden for now; the code is kept. Set to true to show the button again.
+const SHOW_PAPER_TRADING = false;
 
 export default function App() {
   const [user, setUser] = useState(null);

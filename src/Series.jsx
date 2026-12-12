@@ -442,7 +442,7 @@ export function SeriesTab({ series, onSaveSeries, onRemoveSeries, onEditSeries, 
                   <button type="button" style={{ ...linkButton, color: "#9B2C2C" }} onClick={() => onRemoveSeries(s)}>Delete</button>
                 </div>
                 {found.length === 0 ? (
-                  <p style={{ fontSize: "13px", color: "#8A8270" }}>No matches yet. Use Add Profit/Loss or Paper Trading.</p>
+                  <p style={{ fontSize: "13px", color: "#8A8270" }}>No matches yet. Use Add Profit/Loss.</p>
                 ) : (
                   <button type="button" onClick={() => onViewMatches(seriesTitle(s))} style={{ ...primaryButton, width: "100%" }}>View {found.length} {found.length === 1 ? "match" : "matches"}</button>
                 )}
