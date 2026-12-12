@@ -157,18 +157,34 @@ export async function downloadMatches({ matches, format, title, kind = "", teams
     columnStyles: { ...right(m.head), ...(m.head.indexOf("Date") >= 0 ? { [m.head.indexOf("Date")]: { cellWidth: 62 } } : {}) },
     didParseCell: (d) => { if (d.section === "body" && d.row.index === m.rows.length) d.cell.styles.fontStyle = "bold"; },
   });
-  doc.addPage();
-  doc.setFontSize(12);
-  doc.text("All entries", 40, 40);
-  // One bet column ("Back" or "Lay KKR") and the backed team: the raw "Selection" would only say the same thing again
-  const entryData = entryRows(matches, kind, teams).map((r) => r.map((v, c) => (ENTRY_HEAD[c] === "Bet type" && v === "Lay" ? `Lay ${r[ENTRY_HEAD.indexOf("Selection")]}` : v)));
-  const e = view(ENTRY_HEAD, entryData, ["Date", "Match", "Entry type", "Bet type", "Backed team", "Odds", "Stake (₹)", "Entry result", "Entry profit / loss (₹)", "Entry remark", "Learning remark"]);
-  autoTable(doc, {
-    startY: 52,
-    head: [e.head.map(rs)],
-    body: e.rows.map((r) => r.map(money)),
-    ...style,
-    columnStyles: { ...right(e.head), ...(e.head.indexOf("Date") >= 0 ? { [e.head.indexOf("Date")]: { cellWidth: 62 } } : {}) },
-  });
+  // The matches table already says everything about a match with a single manual profit/loss entry
+  // (date, match, backed team, result, profit/loss), so only the entries that add something are listed:
+  // matches with several entries, paper trades (odds, stake) and remarks not already shown above
+  const adds = (mm, b) => {
+    if (mm.bets.length > 1 || !b.isManual) return true;
+    const shown = [(mm.bets.find((x) => x.matchRemark) || {}).matchRemark, b.learningRemark].filter(Boolean);
+    return Boolean(b.remark && !shown.includes(b.remark));
+  };
+  const listed = matches.map((mm) => ({ ...mm, bets: mm.bets.filter((b) => adds(mm, b)) })).filter((mm) => mm.bets.length);
+  if (listed.length) {
+    doc.addPage();
+    doc.setFontSize(12);
+    doc.text(listed.length === matches.length ? "All entries" : "Entries", 40, 40);
+    // One bet column ("Back" or "Lay KKR"); the backed team uses short names because the Match column names both teams
+    const entryData = entryRows(listed, kind, teams).map((r) => r.map((v, c) => {
+      if (ENTRY_HEAD[c] === "Bet type" && v === "Lay") return `Lay ${r[ENTRY_HEAD.indexOf("Selection")]}`;
+      if (ENTRY_HEAD[c] === "Backed team" && v && v !== "Draw") return r[ENTRY_HEAD.indexOf("Selection")] && r[ENTRY_HEAD.indexOf("Bet type")] !== "Lay" ? r[ENTRY_HEAD.indexOf("Selection")] : v;
+      return v;
+    }));
+    const cols = ["Date", "Match", "Entry type", "Bet type", "Backed team", "Odds", "Stake (₹)", "Entry result", "Entry profit / loss (₹)", "Entry remark", "Learning remark"];
+    const e = view(ENTRY_HEAD, entryData, cols);
+    autoTable(doc, {
+      startY: 52,
+      head: [e.head.map(rs)],
+      body: e.rows.map((r) => r.map(money)),
+      ...style,
+      columnStyles: { ...right(e.head), ...(e.head.indexOf("Date") >= 0 ? { [e.head.indexOf("Date")]: { cellWidth: 62 } } : {}) },
+    });
+  }
   doc.save(`${base}.pdf`);
 }
