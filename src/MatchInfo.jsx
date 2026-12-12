@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { S, CalcToggle } from "./ui.jsx";
 
 // Optional match details kept for analysis: odds before the match, the toss and the match winner.
@@ -48,15 +49,23 @@ export function infoLine(info, teams) {
 }
 
 export function MatchInfoFields({ teams, value, onChange, cricket = false, test = false }) {
+  const [auto, setAuto] = useState({}); // which odds were worked out rather than typed
   if (teams.length < 2) return null;
   const v = value || {};
   const set = (patch) => onChange({ ...v, ...patch });
-  // Type one team's back odds and the other team's are worked out (1/odds adds up to 1); they can still be changed
-  const fillOther = (team) => {
+  // Type one team's back odds and the other team's are worked out as you type (1/odds adds up to 1).
+  // They can be changed; a number you typed yourself is never overwritten.
+  const changeOdds = (team, text) => {
     const other = teams.find((t) => t !== team);
-    const a = Number((v.odds || {})[team]);
-    if (!other || !(a > 1) || (v.odds || {})[other]) return;
-    set({ odds: { ...(v.odds || {}), [other]: String(Math.ceil((a / (a - 1)) * 100 - 1e-9) / 100) } }); // rounded up so the total stays within 100%
+    const odds = { ...(v.odds || {}), [team]: text };
+    const nextAuto = { ...auto, [team]: false };
+    const a = Number(text);
+    if (other && (!(v.odds || {})[other] || auto[other])) {
+      if (a > 1) { odds[other] = String(Math.ceil((a / (a - 1)) * 100 - 1e-9) / 100); nextAuto[other] = true; }
+      else { odds[other] = ""; nextAuto[other] = false; }
+    }
+    setAuto(nextAuto);
+    set({ odds });
   };
   const teamOptions = teams.map((t) => ({ key: t, label: t }));
   return (
@@ -68,10 +77,17 @@ export function MatchInfoFields({ teams, value, onChange, cricket = false, test 
           {teams.map((t) => (
             <label key={t} style={{ minWidth: 0 }}>
               <span style={{ ...S.label, fontSize: "10px" }}>{t}</span>
-              <input type="number" inputMode="decimal" min="1" step="0.01" aria-label={`Odds of ${t}`} value={(v.odds || {})[t] ?? ""} onChange={(e) => set({ odds: { ...(v.odds || {}), [t]: e.target.value } })} onBlur={() => fillOther(t)} onWheel={(e) => e.currentTarget.blur()} placeholder="e.g. 1.85" style={S.input} />
+              <input type="number" inputMode="decimal" min="1" step="0.01" aria-label={`Odds of ${t}`} value={(v.odds || {})[t] ?? ""} onChange={(e) => changeOdds(t, e.target.value)} onWheel={(e) => e.currentTarget.blur()} placeholder="e.g. 1.85" style={S.input} />
             </label>
           ))}
         </div>
+        {(() => {
+          const filled = teams.filter((t) => Number((v.odds || {})[t]) > 1);
+          const empty = teams.find((t) => !(v.odds || {})[t]);
+          return filled.length === 1 && empty ? (
+            <button type="button" onClick={() => changeOdds(filled[0], String((v.odds || {})[filled[0]]))} style={{ marginTop: "8px", padding: "6px 10px", borderRadius: "8px", border: "1px solid rgba(184,134,11,0.35)", background: "rgba(184,134,11,0.1)", color: "#8A6508", fontSize: "12px", fontWeight: "700", cursor: "pointer", fontFamily: "inherit" }}>Work out {empty} odds</button>
+          ) : null;
+        })()}
         {oddsError(v, teams)
           ? <p role="alert" style={{ fontSize: "12px", color: "#9B2C2C", fontWeight: "600", margin: "6px 0 0" }}>{oddsError(v, teams)}</p>
           : <p style={{ fontSize: "11px", color: "#8A8270", margin: "6px 0 0" }}>Enter one team's odds and the other is worked out. You can change it. Both together must not be more than 100%.</p>}
