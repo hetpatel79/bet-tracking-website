@@ -139,7 +139,7 @@ function SeriesForm({ initial, series, sports, onSave, onCancel }) {
 const sportsOf = (series) => [...new Set(["Cricket", ...series.map((s) => s.sport)])];
 
 // The match part of both entry forms: pick a saved tournament or tour, then the teams
-export function MatchFields({ series, onSaveSeries, value, onChange, afterTeams = null }) {
+export function MatchFields({ series, onSaveSeries, value, onChange, drawInPick = false }) {
   const [adding, setAdding] = useState(false);
   const tour = value.type === "tour";
   const word = tour ? "tour" : "tournament";
@@ -147,6 +147,8 @@ export function MatchFields({ series, onSaveSeries, value, onChange, afterTeams 
   const chosen = options.find((s) => s.id === value.seriesId);
   const fixed = chosen && chosen.type === "tournament" && chosen.sport === "Cricket" ? chosen.format || "" : "";
   useEffect(() => { if (fixed && value.format !== fixed) onChange({ ...value, format: fixed }); });
+  const canDraw = drawInPick && value.format === "TEST";
+  const onDraw = canDraw && value.draw;
   const set = (patch) => onChange({ ...value, ...patch });
   const choose = (seriesId, type = value.type) => onChange({ ...EMPTY_PICK, type, seriesId });
 
@@ -212,15 +214,28 @@ export function MatchFields({ series, onSaveSeries, value, onChange, afterTeams 
               {chosen.type === "tour" ? (
                 <div>
                   <span style={S.label}>YOUR PICK</span>
-                  <CalcToggle value={value.mine} onChange={(mine) => set({ mine })} options={chosen.teams.map((t) => ({ key: t.short, label: t.name }))} />
+                  <CalcToggle
+                    value={onDraw ? "DRAW" : value.mine}
+                    onChange={(k) => (k === "DRAW" ? set({ draw: true, mine: chosen.teams[0].short }) : set({ draw: false, mine: k }))}
+                    options={[...chosen.teams.map((t) => ({ key: t.short, label: t.name })), ...(canDraw ? [{ key: "DRAW", label: "Draw" }] : [])]}
+                  />
                 </div>
               ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-                  {teamSelect("mine", "YOUR PICK", value.other)}
-                  {teamSelect("other", "OPPOSITE TEAM", value.mine)}
+                  {canDraw ? (
+                    <label style={{ display: "block", minWidth: 0 }}>
+                      <span style={S.label}>YOUR PICK</span>
+                      <select aria-label="YOUR PICK" value={onDraw ? "DRAW" : value.mine} onChange={(e) => (e.target.value === "DRAW" ? set({ draw: true, mine: "", other: "" }) : set({ draw: false, mine: e.target.value }))} style={S.input}>
+                        <option value="">Select</option>
+                        {chosen.teams.filter((t) => t.short !== value.other).map((t) => <option key={t.short} value={t.short}>{t.short} · {t.name}</option>)}
+                        <option value="DRAW">Draw</option>
+                      </select>
+                    </label>
+                  ) : teamSelect("mine", "YOUR PICK", value.other)}
+                  {onDraw ? teamSelect("mine", "MATCH BETWEEN", value.other) : null}
+                  {teamSelect("other", onDraw ? "AND" : "OPPOSITE TEAM", value.mine)}
                 </div>
               )}
-              {value.format === "TEST" && afterTeams}
             </>
           )}
           <label>

@@ -231,8 +231,7 @@ export function ManualBetModal({ onAdd, onClose, series, onSaveSeries, bets }) {
   const [date, setDate] = useState(today);
   const [remark, setRemark] = useState("");
   const [err, setErr] = useState("");
-  const [drawPick, setDrawPick] = useState(false); // Test match: the entry was on the Draw, not on a team
-  const onDraw = drawPick && pick.format === "TEST";
+  const onDraw = pick.draw && pick.format === "TEST"; // Test match: the entry was on the Draw, not on a team
 
   const save = () => {
     const { match, mine, error } = matchFromPick(pick, series, bets);
@@ -253,12 +252,7 @@ export function ManualBetModal({ onAdd, onClose, series, onSaveSeries, bets }) {
           onSaveSeries={onSaveSeries}
           value={pick}
           onChange={(next) => { setPick(next); setErr(""); }}
-          afterTeams={
-            <div>
-              <span style={S.label}>BACKED ON</span>
-              <CalcToggle value={onDraw ? "draw" : "team"} onChange={(v) => setDrawPick(v === "draw")} options={[{ key: "team", label: "Team above" }, { key: "draw", label: "Draw" }]} />
-            </div>
-          }
+          drawInPick
         />
 
         <div>

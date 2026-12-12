@@ -67,7 +67,7 @@ export function seriesError(series, others) {
 // Cricket match formats
 export const FORMATS = ["T20", "ODI", "TEST", "T10", "HUNDRED"];
 
-export const EMPTY_PICK = { type: "tournament", seriesId: "", mine: "", other: "", format: "", number: "" };
+export const EMPTY_PICK = { type: "tournament", seriesId: "", mine: "", other: "", format: "", number: "", draw: false };
 
 // Where a new entry starts: the kind added last, already selected if it is the only one
 export function startingPick(list) {
