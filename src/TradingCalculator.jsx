@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Target, RotateCcw, Calculator, Info, Share2, Download, X } from "lucide-react";
+import { useState, useId } from "react";
+import { Target, RotateCcw, Calculator, Info, Share2, Download, X, Lock, LockOpen } from "lucide-react";
 import {
   tradeFromInvestment,
   investmentForProfit,
@@ -50,7 +50,8 @@ const signed = (n, format) => {
 const pct = (n) => `${Math.sign(n) * Math.ceil(Math.abs(n) - 0.5 - 1e-9)}%`;
 
 // kind: "odds" | "cashout" | "opposite" | "amount" | "target" (may be negative) | "margin"
-function CalcField({ label, value, onChange, placeholder, kind = "odds" }) {
+// lock: { locked, onToggle } makes a saved value read-only until it is unlocked
+function CalcField({ label, value, onChange, placeholder, kind = "odds", lock }) {
   const signedValue = kind === "target";
   const limits = {
     odds: [LIMITS.minOdds, LIMITS.maxOdds],
@@ -61,12 +62,23 @@ function CalcField({ label, value, onChange, placeholder, kind = "odds" }) {
     margin: [0, LIMITS.maxMargin],
   }[kind];
   const blocked = signedValue ? ["e", "E", "+"] : ["e", "E", "+", "-"];
+  const id = useId();
 
   return (
-    <label style={{ display: "block", flex: 1, minWidth: 0 }}>
-      <span style={S.label}>{label}</span>
+    <div style={{ display: "block", flex: 1, minWidth: 0 }}>
+      <div style={{ ...S.label, display: "flex", justifyContent: "space-between", alignItems: "center", gap: "6px" }}>
+        <label htmlFor={id}>{label}</label>
+        {lock && (
+          <button type="button" onClick={lock.onToggle} aria-label={lock.locked ? "Unlock to edit" : "Lock again"} style={{ display: "flex", alignItems: "center", gap: "3px", background: "none", border: "none", cursor: "pointer", color: lock.locked ? "#8A6508" : "#2E7D4F", fontSize: "11px", fontWeight: "700", fontFamily: "inherit", padding: 0 }}>
+            {lock.locked ? <Lock size={12} aria-hidden="true" /> : <LockOpen size={12} aria-hidden="true" />}
+            {lock.locked ? "Edit" : "Lock"}
+          </button>
+        )}
+      </div>
       <input
+        id={id}
         type="number"
+        readOnly={Boolean(lock && lock.locked)}
         inputMode={signedValue ? "text" : "decimal"}
         step="any"
         min={limits[0]}
@@ -76,9 +88,9 @@ function CalcField({ label, value, onChange, placeholder, kind = "odds" }) {
         onKeyDown={(e) => blocked.includes(e.key) && e.preventDefault()}
         onWheel={(e) => e.currentTarget.blur()} // scrolling must not change a typed value
         placeholder={placeholder}
-        style={S.input}
+        style={lock && lock.locked ? { ...S.input, background: "rgba(27,23,16,0.05)", color: "#6B6252" } : S.input}
       />
-    </label>
+    </div>
   );
 }
 
@@ -285,6 +297,11 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
   const init = ongoing ? { ...(ongoing.init || {}), matchInfo: ongoing.info } : {};
   const [savedSig, setSavedSig] = useState(ongoing && ongoing.init ? JSON.stringify(init) : "");
   const [saving, setSaving] = useState(false);
+  // Investments already saved with the match are locked until you choose to edit them
+  const savedCount = ongoing && ongoing.init ? Number(init.entryCount) || 1 : 0;
+  const [locked, setLocked] = useState([0, 1, 2].map((i) => i < savedCount));
+  const [lockable, setLockable] = useState(savedCount); // how many entries have been saved
+  const lockFor = (i) => (i < lockable ? { locked: locked[i], onToggle: () => setLocked(locked.map((x, j) => (j === i ? !x : x))) } : undefined);
   useBackLayer(true, onClose);
   const [mode, setMode] = useState(init.mode ?? "profit"); // "profit" | "investment" | "exit" | "average"
   const [oppositeOdds, setOppositeOdds] = useState(init.oppositeOdds ?? "");
@@ -318,6 +335,8 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
   const removeLayer = (index) => {
     setLayers([...shown.filter((_, i) => i !== index), EMPTY_LAYER]);
     setTouched([true, true, true]);
+    setLocked([...locked.filter((_, i) => i !== index), false]);
+    if (index < lockable) setLockable(lockable - 1);
     setEntryCount(String(Number(entryCount) - 1));
   };
   const changeLayer = (index, field, value) => {
@@ -456,7 +475,12 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
     setSaving(true);
     const ok = await ongoing.onSave(state, { title: data.title, details: data.details, team: data.team, teamLabel: data.teamLabel, entries: data.entries, total: data.total, fee: data.fee, rows: data.rows, note: data.note });
     setSaving(false);
-    if (ok) setSavedSig(JSON.stringify(state));
+    if (ok) {
+      setSavedSig(JSON.stringify(state));
+      const n = layered ? Number(entryCount) : 1;
+      setLocked([0, 1, 2].map((i) => i < n));
+      setLockable(n);
+    }
   };
   const keepButton = canKeep && (
     <button onClick={keep} disabled={saving} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", padding: "9px", borderRadius: "8px", border: "1px solid rgba(184,134,11,0.35)", background: justSaved ? "rgba(46,125,79,0.12)" : "rgba(184,134,11,0.14)", color: justSaved ? "#2E7D4F" : "#8A6508", cursor: "pointer", fontSize: "12px", fontWeight: "700", fontFamily: "inherit", width: "100%" }}>
@@ -542,7 +566,7 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
                     <CalcField label="BACK ODDS" value={l.back} onChange={(v) => changeLayer(i, "back", v)} placeholder="e.g. 2.26" />
                   </div>
                   <div style={{ display: "flex", gap: "10px" }}>
-                    <CalcField label="INVESTMENT (₹)" value={l.stake} onChange={(v) => changeLayer(i, "stake", v)} placeholder="e.g. 1000" kind="amount" />
+                    <CalcField label="INVESTMENT (₹)" value={l.stake} onChange={(v) => changeLayer(i, "stake", v)} placeholder="e.g. 1000" kind="amount" lock={lockFor(i)} />
                     <CalcField kind="cashout" label="CASHOUT ODDS" value={l.cashout} onChange={(v) => changeLayer(i, "cashout", v)} placeholder="e.g. 1.30" />
                   </div>
                 </fieldset>
@@ -567,7 +591,7 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
           {needsExit && <CalcField kind="cashout" label="CASHOUT ODDS" value={exitOdds} onChange={setExitOdds} placeholder="e.g. 1.30" />}
 
           {needsAmount && (
-            <CalcField label="INVESTMENT (₹)" value={amount} onChange={setAmount} placeholder="e.g. 1000" kind="amount" />
+            <CalcField label="INVESTMENT (₹)" value={amount} onChange={setAmount} placeholder="e.g. 1000" kind="amount" lock={lockFor(0)} />
           )}
           {needsTarget && (
             <CalcField label={mode === "exit" ? "TARGET PROFIT (₹, minus for loss)" : "TARGET PROFIT (₹)"} value={target} onChange={setTarget} placeholder="e.g. 500" kind={mode === "exit" ? "target" : "amount"} />
