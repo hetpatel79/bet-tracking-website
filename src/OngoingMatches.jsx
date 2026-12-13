@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, ChevronRight, Share2, Download } from "lucide-react";
+import { ChevronDown, ChevronRight, Share2, Download, Lock } from "lucide-react";
 import { MatchFields } from "./Series.jsx";
 import { MatchInfoFields, cleanInfo, matchTeams, oddsError, infoLine } from "./MatchInfo.jsx";
 import { S, CalcToggle, Sheet, primaryButton } from "./ui.jsx";
@@ -260,6 +260,11 @@ function OngoingCard({ item, onEntries, onEdit, onResult, onDiscard, onRemoveEnt
             ))}
             {sm.total && <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", fontWeight: "700", color: "#4A4234" }}><span>Total</span><span>{sm.total}</span></div>}
           </div>
+          {!over && (
+            <button type="button" onClick={() => onEntries(true)} style={{ alignSelf: "flex-start", display: "flex", alignItems: "center", gap: "5px", background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: "inherit", fontSize: "12px", fontWeight: "700", color: "#8A6508" }}>
+              <Lock size={12} aria-hidden="true" />Investment locked · Unlock and edit
+            </button>
+          )}
           <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
             {sm.rows.map((r, i) => (
               <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: "8px", fontSize: "13px" }}>
@@ -278,7 +283,7 @@ function OngoingCard({ item, onEntries, onEdit, onResult, onDiscard, onRemoveEnt
       <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
         {over
           ? <p style={{ margin: 0, flex: "1 1 100%", fontSize: "12px", color: "#8A6508" }}>{item.matchInfo.winner === "No result" || item.matchInfo.winner === "Draw" ? `Result: ${item.matchInfo.winner}.` : `${item.matchInfo.winner} won.`} Enter the profit or loss to finish.</p>
-          : <button onClick={onEntries} style={{ ...small, border: "1px solid rgba(184,134,11,0.35)", background: "rgba(184,134,11,0.14)", color: "#8A6508" }}>Add / Edit Entries</button>}
+          : <button onClick={() => onEntries(false)} style={{ ...small, border: "1px solid rgba(184,134,11,0.35)", background: "rgba(184,134,11,0.14)", color: "#8A6508" }}>Add / Edit Entries</button>}
         <button onClick={onResult} style={{ ...small, border: "none", background: "linear-gradient(135deg,#B8860B,#D4AF37)", color: "#1B1710" }}>Enter result</button>
       </div>
       <div style={{ display: "flex", gap: "8px" }}>
@@ -316,7 +321,7 @@ export function OngoingSection({ items, error, onEntries, onEdit, onResult, onDi
       {error && <p style={{ margin: 0, fontSize: "12px", color: "#B23B3B" }}>{error}</p>}
       {items.length === 0 && !error && <p style={{ margin: 0, fontSize: "12px", color: "#8A8270" }}>Matches you are following appear here. Use Add Match to start one.</p>}
       {items.map((m) => (
-        <OngoingCard key={m.id} item={m} onEntries={() => onEntries(m)} onEdit={() => onEdit(m)} onResult={() => onResult(m)} onDiscard={() => onDiscard(m)} onRemoveEntry={(i) => onRemoveEntry(m, i)} />
+        <OngoingCard key={m.id} item={m} onEntries={(unlock) => onEntries(m, unlock)} onEdit={() => onEdit(m)} onResult={() => onResult(m)} onDiscard={() => onDiscard(m)} onRemoveEntry={(i) => onRemoveEntry(m, i)} />
       ))}
     </div>
   );

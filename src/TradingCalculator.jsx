@@ -299,7 +299,7 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
   const [saving, setSaving] = useState(false);
   // Investments already saved with the match are locked until you choose to edit them
   const savedCount = ongoing && ongoing.init ? Number(init.entryCount) || 1 : 0;
-  const [locked, setLocked] = useState([0, 1, 2].map((i) => i < savedCount));
+  const [locked, setLocked] = useState([0, 1, 2].map((i) => i < savedCount && !(ongoing && ongoing.unlocked)));
   const [lockable, setLockable] = useState(savedCount); // how many entries have been saved
   const lockFor = (i) => (i < lockable ? { locked: locked[i], onToggle: () => setLocked(locked.map((x, j) => (j === i ? !x : x))) } : undefined);
   useBackLayer(true, onClose);

@@ -34,6 +34,7 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
   const [ongoingError, setOngoingError] = useState("");
   const [ongoingForm, setOngoingForm] = useState(null); // "new" or the match being edited
   const [resultFor, setResultFor] = useState(null);
+  const [calcUnlock, setCalcUnlock] = useState(false); // open the calculator with investments unlocked
   const [calcFor, setCalcFor] = useState(null); // the ongoing match whose entries are open in the calculator
   const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState("matches"); // "matches" (Home) | "series"
@@ -457,7 +458,7 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
             <OngoingSection
               items={ongoing}
               error={ongoingError}
-              onEntries={setCalcFor}
+              onEntries={(m, unlock) => { setCalcUnlock(Boolean(unlock)); setCalcFor(m); }}
               onEdit={setOngoingForm}
               onResult={setResultFor}
               onDiscard={discardOngoing}
@@ -487,7 +488,7 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
         <TradingCalculatorModal
           key={calcFor.id}
           onClose={() => setCalcFor(null)}
-          ongoing={{ info: calcInfoFor(calcFor, series), init: calcFor.calc, onSave: (calc, summary) => saveOngoingItem({ ...calcFor, calc, summary }).then((ok) => { if (ok) setCalcFor((cur) => (cur ? { ...cur, calc, summary } : cur)); return ok; }) }}
+          ongoing={{ info: calcInfoFor(calcFor, series), init: calcFor.calc, unlocked: calcUnlock, onSave: (calc, summary) => saveOngoingItem({ ...calcFor, calc, summary }).then((ok) => { if (ok) setCalcFor((cur) => (cur ? { ...cur, calc, summary } : cur)); return ok; }) }}
         />
       )}
       {ongoingForm && (
