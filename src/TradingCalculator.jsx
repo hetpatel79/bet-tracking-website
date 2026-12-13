@@ -264,6 +264,9 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
   const [totalProfit, setTotalProfit] = useState(init.totalProfit ?? "");
   const [entryCount, setEntryCount] = useState(init.entryCount ?? "1"); // profit tab: "1" | "2" | "3"
   const [layers, setLayers] = useState(init.layers ?? [EMPTY_LAYER, EMPTY_LAYER, EMPTY_LAYER]);
+  // Entry 2 and 3 copy the entry before them until you change them yourself
+  const [touched, setTouched] = useState(init.touched ?? (init.layers ? [true, true, true] : [true, false, false]));
+  const shown = layers.reduce((acc, l, i) => [...acc, i === 0 || touched[i] ? l : acc[i - 1]], []);
   const [rates, setRates] = useState(init.rates ?? ["", ""]); // optional common cashout rates S1, S2
   const [entryOdds, setEntryOdds] = useState(init.entryOdds ?? "");
   const [exitOdds, setExitOdds] = useState(init.exitOdds ?? "");
@@ -287,7 +290,8 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
     const patch = { [field]: value };
     if (field === "opp") Object.assign(patch, { back: otherOdds(value, LIMITS.maxOdds), fromOpp: true });
     if (field === "back") Object.assign(patch, { opp: otherOdds(value, LIMITS.maxOpposite), fromOpp: false });
-    setLayers(layers.map((l, i) => (i === index ? { ...l, ...patch } : l)));
+    setLayers(shown.map((l, i) => (i === index ? { ...l, ...patch } : l)));
+    if (index > 0) setTouched(touched.map((t, i) => t || i === index));
   };
 
   const entry = exactBackOdds(entryOdds, oppositeOdds, fromOpposite);
@@ -381,7 +385,7 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
   // Layered entries (profit tab with 2 or 3 entries)
   const layered = mode === "profit" && entryCount !== "1";
   const count = Number(entryCount);
-  const parsed = layers.slice(0, count).map((l) => ({
+  const parsed = shown.slice(0, count).map((l) => ({
     entry: exactBackOdds(l.back, l.opp, l.fromOpp),
     investment: parseFloat(l.stake),
     exit: parseFloat(l.cashout),
@@ -389,7 +393,7 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
   const hasBet = (e) => e.entry >= LIMITS.minOdds && e.investment > 0;
 
   const layerError =
-    layers
+    shown
       .slice(0, count)
       .map((l, i) => {
         const found =
@@ -408,7 +412,7 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
 
   // Save the entries and the result with the ongoing match
   const ready_rows = layered ? levelRows : singleRows;
-  const state = { mode, oppositeOdds, fromOpposite, totalStake, totalProfit, entryCount, layers, rates, entryOdds, exitOdds, amount, target, marginPct, matchInfo };
+  const state = { mode, oppositeOdds, fromOpposite, totalStake, totalProfit, entryCount, layers: shown, touched, rates, entryOdds, exitOdds, amount, target, marginPct, matchInfo };
   const justSaved = savedSig === JSON.stringify(state);
   const canKeep = Boolean(ongoing) && mode === "profit" && Boolean(ready_rows);
   const keep = async () => {
@@ -494,7 +498,7 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
 
           {layered && (
             <>
-              {layers.slice(0, count).map((l, i) => (
+              {shown.slice(0, count).map((l, i) => (
                 <fieldset key={i} style={{ border: "1px solid rgba(184,134,11,0.25)", borderRadius: "10px", padding: "10px", display: "flex", flexDirection: "column", gap: "10px", minWidth: 0 }}>
                   <legend style={{ padding: "0 6px", fontSize: "11px", fontWeight: "800", color: "#8A6508" }}>ENTRY {i + 1}</legend>
                   <div style={{ display: "flex", alignItems: "flex-end", gap: "8px" }}>

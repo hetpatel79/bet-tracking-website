@@ -175,16 +175,23 @@ export function ResultSheet({ item, onSave, onClose }) {
 }
 
 function OngoingCard({ item, onEntries, onEdit, onResult, onDiscard }) {
+  const [open, setOpen] = useState(false);
   const sm = item.summary;
   const lines = infoLine(item.matchInfo, matchTeams(item.matchName));
   const draw = item.selection === "Draw";
+  const Icon = open ? ChevronDown : ChevronRight;
   return (
-    <div style={{ ...S.card, padding: "14px", display: "flex", flexDirection: "column", gap: "8px" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: "8px", alignItems: "baseline" }}>
-        <span style={{ fontSize: "14px", fontWeight: "800", color: "#1B1710", overflowWrap: "anywhere" }}>{sm?.title || item.matchName}</span>
+    <div style={{ ...S.card, padding: "0", overflow: "hidden" }}>
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} style={{ width: "100%", display: "flex", alignItems: "center", gap: "8px", padding: "12px 14px", background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div style={{ fontSize: "14px", fontWeight: "800", color: "#1B1710", overflowWrap: "anywhere" }}>{sm?.title || item.matchName}</div>
+          <div style={{ fontSize: "11px", color: "#8A8270", marginTop: "2px" }}>{[item.tournament, item.matchNo].join("  ·  ")}</div>
+        </div>
         <span style={{ fontSize: "11px", color: "#8A8270", flexShrink: 0 }}>{timeLeft(item.expiresAt)}</span>
-      </div>
-      <p style={{ fontSize: "12px", color: "#6B6252", fontWeight: "600" }}>{[item.tournament, item.matchNo].join("  ·  ")}</p>
+        <Icon size={16} color="#8A6508" style={{ flexShrink: 0 }} />
+      </button>
+      {open && (
+    <div style={{ padding: "0 14px 14px", display: "flex", flexDirection: "column", gap: "8px" }}>
       <p style={{ fontSize: "12px", color: "#6B6252" }}>Starts {startText(item.startsAt)}  ·  {draw ? "Your pick" : "Your team"}: <b style={{ color: "#1B1710" }}>{item.selection}</b></p>
       {lines.length > 0 && <p style={{ fontSize: "12px", color: "#6B6252" }}>{lines.join("  ·  ")}</p>}
       {sm ? (
@@ -220,6 +227,8 @@ function OngoingCard({ item, onEntries, onEdit, onResult, onDiscard }) {
         <button onClick={onEdit} style={{ ...small, border: "1px solid rgba(27,23,16,0.12)", background: "transparent", color: "#6B6252" }}>Edit match</button>
         <button onClick={onDiscard} style={{ ...small, border: "1px solid rgba(178,59,59,0.3)", background: "transparent", color: "#B23B3B" }}>Discard</button>
       </div>
+    </div>
+      )}
     </div>
   );
 }
