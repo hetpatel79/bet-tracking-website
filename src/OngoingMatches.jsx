@@ -141,7 +141,8 @@ export function ResultSheet({ item, onSave, onClose }) {
   const [outcome, setOutcome] = useState("profit");
   const [amount, setAmount] = useState("");
   const [winner, setWinner] = useState(item.matchInfo?.winner || "");
-  const [date, setDate] = useState(() => { const d = toLocalInput(item.startsAt).slice(0, 10); return d > today() ? today() : d; });
+  // The match date is the day it started (never later than today)
+  const date = (() => { const d = toLocalInput(item.startsAt).slice(0, 10); return d > today() ? today() : d; })();
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(null); // the saved result, so it can be shared
@@ -152,7 +153,6 @@ export function ResultSheet({ item, onSave, onClose }) {
     const value = Number(amount);
     if (!(value > 0)) return setErr("Enter the profit or loss amount.");
     if (value > LIMITS.maxAmount) return setErr(`The amount cannot be more than ${LIMITS.maxAmount.toLocaleString("en-IN")}.`);
-    if (date > today()) return setErr("The date cannot be in the future.");
     const matchInfo = winner ? { ...(item.matchInfo || {}), winner } : item.matchInfo;
     setBusy(true);
     const ok = await onSave({
@@ -206,11 +206,7 @@ export function ResultSheet({ item, onSave, onClose }) {
           <span style={S.label}>AMOUNT (₹)</span>
           <input type="number" inputMode="decimal" min="0" value={amount} onChange={(e) => { setAmount(e.target.value); setErr(""); }} onWheel={(e) => e.currentTarget.blur()} placeholder="e.g. 500" style={S.input} />
         </label>
-        <label>
-          <span style={S.label}>DATE</span>
-          <input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} style={S.input} />
-        </label>
-        <p style={{ margin: 0, fontSize: "11px", color: "#8A8270" }}>Saving adds this to your matches and removes it from Ongoing matches. You can share the result image next.</p>
+        <p style={{ margin: 0, fontSize: "11px", color: "#8A8270" }}>Saving adds this to your matches and removes it from Upcoming / Ongoing. You can share the result image next.</p>
         {err && <p role="alert" style={{ fontSize: "13px", color: "#B23B3B" }}>{err}</p>}
         <button type="button" onClick={save} disabled={busy} className="action-btn" style={primaryButton}>{busy ? "Saving..." : "Save result"}</button>
       </div>
