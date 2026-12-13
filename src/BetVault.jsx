@@ -13,7 +13,6 @@ import {
 import { fmt, getMatchKey, buildMatchSummaries } from "./matchData.js";
 import { apiCall } from "./api.js";
 import { AuthPage } from "./AuthPage.jsx";
-import { ManualBetModal } from "./BetModals.jsx";
 import { TradingCalculatorModal } from "./TradingCalculator.jsx";
 import { OngoingSection, OngoingModal, ResultSheet, calcInfoFor } from "./OngoingMatches.jsx";
 import { fetchOngoing, saveOngoing, deleteOngoing } from "./ongoing.js";
@@ -36,7 +35,6 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
   const [ongoingForm, setOngoingForm] = useState(null); // "new" or the match being edited
   const [resultFor, setResultFor] = useState(null);
   const [calcFor, setCalcFor] = useState(null); // the ongoing match whose entries are open in the calculator
-  const [showManualBetModal, setShowManualBetModal] = useState(false);
   const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState("matches"); // "matches" (Home) | "series"
   const [matchFocus, setMatchFocus] = useState(null); // title of the tournament or tour whose matches page is open
@@ -448,7 +446,6 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
             <OngoingSection
               items={ongoing}
               error={ongoingError}
-              onAdd={() => needSeries() || setOngoingForm("new")}
               onEntries={setCalcFor}
               onEdit={setOngoingForm}
               onResult={setResultFor}
@@ -457,7 +454,7 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
             <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
               <p style={{ ...S.label, marginBottom: 0 }}>QUICK ACTIONS</p>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-                <button onClick={() => needSeries() || setShowManualBetModal(true)} className="action-btn" style={{ ...tile, ...tileGold }}><Plus size={18} />Add Profit/Loss</button>
+                <button onClick={() => needSeries() || setOngoingForm("new")} className="action-btn" style={{ ...tile, ...tileGold }}><Plus size={18} />Add Match</button>
                 <button onClick={() => { setTab("series"); setAddSignal((n) => n + 1); }} className="nav-btn" style={{ ...tile, ...tileSoft }}><Trophy size={18} />Add Tournament / Tour</button>
                 <button onClick={() => setShowCalculator(true)} className="nav-btn" style={{ ...tile, gridColumn: "1 / -1", flexDirection: "row", justifyContent: "flex-start", gap: "14px", minHeight: "64px", padding: "12px 16px", textAlign: "left", color: "#1B1710" }}>
                   <span style={{ width: "42px", height: "42px", borderRadius: "12px", background: "rgba(184,134,11,0.12)", color: "#8A6508", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Calculator size={22} /></span>
@@ -482,7 +479,7 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
         />
       )}
       {ongoingForm && (
-        <OngoingModal initial={ongoingForm === "new" ? null : ongoingForm} series={series} onSaveSeries={updateSeries} bets={bets} onSave={saveOngoingItem} onClose={() => setOngoingForm(null)} />
+        <OngoingModal initial={ongoingForm === "new" ? null : ongoingForm} series={series} onSaveSeries={updateSeries} bets={bets} onSave={saveOngoingItem} onAddBet={addBet} onClose={() => setOngoingForm(null)} />
       )}
       {resultFor && (
         <ResultSheet item={resultFor} onClose={() => setResultFor(null)} onSave={async (bet) => {
@@ -492,15 +489,6 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
           setOngoing((list) => list.filter((m) => m.id !== resultFor.id));
           return true;
         }} />
-      )}
-      {showManualBetModal && (
-        <ManualBetModal
-          onAdd={addBet}
-          onClose={() => setShowManualBetModal(false)}
-          series={series}
-          onSaveSeries={updateSeries}
-          bets={bets}
-        />
       )}
       {loading && <div style={{ position: "fixed", right: 20, bottom: 20, background: "rgba(27, 20, 10, 0.85)", color: "#1B1710", padding: "8px 12px", borderRadius: 8 }}>Saving...</div>}
     </div>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 import { MatchFields } from "./Series.jsx";
 import { MatchInfoFields, cleanInfo, matchTeams, oddsError, infoLine } from "./MatchInfo.jsx";
 import { S, CalcToggle, Sheet, primaryButton } from "./ui.jsx";
@@ -24,11 +25,30 @@ export function calcInfoFor(item, series) {
   return { ...base, tournament: capitals(s ? s.name : item.tournament), mine, other: pk.other || (mine === a ? b : a) };
 }
 
-export function OngoingModal({ initial, series, onSaveSeries, bets, onSave, onClose }) {
+// A heading that opens and closes its content, so the form stays short
+function Fold({ title, summary, children, open: start = false }) {
+  const [open, setOpen] = useState(start);
+  const Icon = open ? ChevronDown : ChevronRight;
+  return (
+    <div style={{ border: "1px solid rgba(27,23,16,0.1)", borderRadius: "12px", overflow: "hidden" }}>
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} style={{ width: "100%", display: "flex", alignItems: "center", gap: "8px", padding: "12px", background: "rgba(27,23,16,0.03)", border: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
+        <Icon size={16} color="#8A6508" />
+        <span style={{ fontSize: "12px", fontWeight: "800", letterSpacing: "0.6px", color: "#4A4234" }}>{title}</span>
+        {summary && !open && <span style={{ marginLeft: "auto", fontSize: "12px", color: "#8A8270", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", minWidth: 0 }}>{summary}</span>}
+      </button>
+      {open && <div style={{ padding: "12px", display: "flex", flexDirection: "column", gap: "14px" }}>{children}</div>}
+    </div>
+  );
+}
+
+export function OngoingModal({ initial, series, onSaveSeries, bets, onSave, onAddBet, onClose }) {
   const [pick, setPick] = useState(() => (initial ? initial.pick : startingPick(series)));
   const [info, setInfo] = useState(() => initial?.matchInfo || {});
   const [remark, setRemark] = useState(initial?.remark || "");
   const [startsAt, setStartsAt] = useState(() => toLocalInput(initial?.startsAt));
+  const [outcome, setOutcome] = useState("profit");
+  const [amount, setAmount] = useState("");
+  const [resultDate, setResultDate] = useState(today);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const chosen = series.find((x) => x.id === pick.seriesId);
@@ -38,10 +58,26 @@ export function OngoingModal({ initial, series, onSaveSeries, bets, onSave, onCl
   const save = async () => {
     const { match, mine, error } = matchFromPick(pick, series, bets);
     if (error) return setErr(error);
+    const value = Number(amount);
+    if (!initial && amount !== "") {
+      // The match is over: save it straight to your matches
+      if (!(value > 0)) return setErr("Enter the profit or loss amount.");
+      if (value > LIMITS.maxAmount) return setErr(`The amount cannot be more than ${LIMITS.maxAmount.toLocaleString("en-IN")}.`);
+      if (resultDate > today()) return setErr("The date cannot be in the future.");
+      const problem = oddsError(info, matchTeams(match.matchName));
+      if (problem) return setErr(problem);
+      const done = match.sport === "Cricket" ? (chosen.type === "tournament" && chosen.format ? chosen.format : pick.format) : "";
+      const matchInfo = cleanInfo(info, matchTeams(match.matchName), { cricket: match.sport === "Cricket", test: done === "TEST" });
+      setBusy(true);
+      const ok = await onAddBet({ ...match, ...(matchInfo ? { matchInfo } : {}), selection: onDraw ? "Draw" : mine, isManual: true, profitLoss: outcome === "loss" ? -value : value, remark: "", matchRemark: remark.trim(), date: resultDate || today() });
+      setBusy(false);
+      if (ok) onClose();
+      return;
+    }
     const start = new Date(startsAt);
     if (Number.isNaN(start.getTime())) return setErr("Enter the match start date and time.");
     const format = match.sport === "Cricket" ? (chosen.type === "tournament" && chosen.format ? chosen.format : pick.format) : "";
-    if (expiryOf(format, start).getTime() <= Date.now()) return setErr("That match has already finished. Use Add Profit/Loss instead.");
+    if (expiryOf(format, start).getTime() <= Date.now()) return setErr("That match has already finished. Enter its profit or loss under Result instead.");
     const problem = oddsError(info, matchTeams(match.matchName));
     if (problem) return setErr(problem);
     const matchInfo = cleanInfo(info, matchTeams(match.matchName), { cricket: match.sport === "Cricket", test: format === "TEST" });
@@ -56,17 +92,37 @@ export function OngoingModal({ initial, series, onSaveSeries, bets, onSave, onCl
   };
 
   return (
-    <Sheet title={initial ? "Edit ongoing match" : "Add ongoing match"} subtitle="A match you are following, before the result" onClose={onClose}>
-      <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+    <Sheet title={initial ? "Edit match" : "Add match"} subtitle={initial ? "A match you are following" : "Follow a match, or record a finished one"} onClose={onClose}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
         <MatchFields series={series} onSaveSeries={onSaveSeries} value={pick} onChange={(next) => { setPick(next); setErr(""); }} drawInPick />
-        <label>
-          <span style={S.label}>MATCH START (DATE AND TIME)</span>
-          <input type="datetime-local" value={startsAt} onChange={(e) => { setStartsAt(e.target.value); setErr(""); }} style={S.input} />
-        </label>
-        <MatchInfoFields teams={infoTeams} value={info} onChange={(next) => { setInfo(next); setErr(""); }} remark={remark} onRemark={setRemark} cricket={chosen?.sport === "Cricket"} test={pick.format === "TEST"} />
-        <p style={{ fontSize: "11px", color: "#8A8270" }}>Add the toss and odds when you have them. The match leaves this list by itself two hours after it should have finished.</p>
+        {!(amount !== "" && !initial) && (
+          <Fold title="START TIME" summary={startText(new Date(startsAt || Date.now()))}>
+            <label>
+              <span style={S.label}>MATCH START (DATE AND TIME)</span>
+              <input type="datetime-local" value={startsAt} onChange={(e) => { setStartsAt(e.target.value); setErr(""); }} style={S.input} />
+            </label>
+            <p style={{ fontSize: "11px", color: "#8A8270" }}>The match leaves your list by itself two hours after it should have finished.</p>
+          </Fold>
+        )}
+        <Fold title="ODDS, TOSS AND REMARK (OPTIONAL)" summary={infoLine(info, infoTeams).length || remark ? "Added" : ""}>
+          <MatchInfoFields teams={infoTeams} value={info} onChange={(next) => { setInfo(next); setErr(""); }} remark={remark} onRemark={setRemark} cricket={chosen?.sport === "Cricket"} test={pick.format === "TEST"} />
+        </Fold>
+        {!initial && (
+          <Fold title="RESULT (IF THE MATCH IS OVER)" summary={amount !== "" ? `${outcome === "loss" ? "Loss" : "Profit"} ₹${amount}` : ""}>
+            <CalcToggle value={outcome} onChange={setOutcome} options={[{ key: "profit", label: "Profit" }, { key: "loss", label: "Loss" }]} />
+            <label>
+              <span style={S.label}>AMOUNT (₹)</span>
+              <input type="number" inputMode="decimal" min="0" value={amount} onChange={(e) => { setAmount(e.target.value); setErr(""); }} onWheel={(e) => e.currentTarget.blur()} placeholder="e.g. 500" style={S.input} />
+            </label>
+            <label>
+              <span style={S.label}>DATE</span>
+              <input type="date" value={resultDate} max={today()} onChange={(e) => setResultDate(e.target.value)} style={S.input} />
+            </label>
+            <p style={{ fontSize: "11px", color: "#8A8270" }}>Fill this only for a finished match. It is saved to your matches straight away.</p>
+          </Fold>
+        )}
         {err && <p role="alert" style={{ fontSize: "13px", color: "#B23B3B" }}>{err}</p>}
-        <button type="button" onClick={save} disabled={busy} className="action-btn" style={primaryButton}>{busy ? "Saving..." : initial ? "Save changes" : "Add match"}</button>
+        <button type="button" onClick={save} disabled={busy} className="action-btn" style={primaryButton}>{busy ? "Saving..." : initial ? "Save changes" : amount !== "" ? "Save result" : "Add match"}</button>
       </div>
     </Sheet>
   );
@@ -168,15 +224,14 @@ function OngoingCard({ item, onEntries, onEdit, onResult, onDiscard }) {
   );
 }
 
-export function OngoingSection({ items, error, onAdd, onEntries, onEdit, onResult, onDiscard }) {
+export function OngoingSection({ items, error, onEntries, onEdit, onResult, onDiscard }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <p style={{ ...S.label, marginBottom: 0 }}>ONGOING MATCHES</p>
-        <button onClick={onAdd} style={{ background: "none", border: "none", color: "#8A6508", fontSize: "12px", fontWeight: "700", cursor: "pointer", fontFamily: "inherit", padding: "4px" }}>+ Add match</button>
       </div>
       {error && <p style={{ fontSize: "12px", color: "#B23B3B" }}>{error}</p>}
-      {items.length === 0 && !error && <p style={{ fontSize: "12px", color: "#8A8270" }}>Add a match you are following. Add entries, then enter the result when it ends.</p>}
+      {items.length === 0 && !error && <p style={{ fontSize: "12px", color: "#8A8270" }}>Matches you are following appear here. Use Add Match to start one.</p>}
       {items.map((m) => (
         <OngoingCard key={m.id} item={m} onEntries={() => onEntries(m)} onEdit={() => onEdit(m)} onResult={() => onResult(m)} onDiscard={() => onDiscard(m)} />
       ))}
