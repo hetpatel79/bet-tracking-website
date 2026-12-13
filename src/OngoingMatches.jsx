@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, ChevronRight, Share2, Download, Lock } from "lucide-react";
+import { ChevronDown, ChevronRight, Share2, Download, Lock, Check } from "lucide-react";
 import { MatchFields } from "./Series.jsx";
 import { MatchInfoFields, cleanInfo, matchTeams, oddsError, infoLine } from "./MatchInfo.jsx";
 import { S, CalcToggle, Sheet, primaryButton } from "./ui.jsx";
@@ -14,6 +14,9 @@ const stamp = () => {
   const now = new Date();
   return { date: now.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }), fileDate: `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}` };
 };
+
+const tickRow = { display: "flex", alignItems: "center", gap: "8px", background: "none", border: "none", padding: "4px 0", cursor: "pointer", fontFamily: "inherit", fontSize: "13px", color: "#4A4234", textAlign: "left" };
+const tickBox = (on) => ({ width: "18px", height: "18px", borderRadius: "5px", border: `1.5px solid ${on ? "#B8860B" : "rgba(27,23,16,0.3)"}`, background: on ? "#D4AF37" : "transparent", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 });
 
 const small = { padding: "9px 6px", borderRadius: "8px", fontSize: "12px", fontWeight: "700", cursor: "pointer", fontFamily: "inherit", flex: 1 };
 
@@ -227,6 +230,9 @@ const stakesOf = (calc) => (Number(calc.entryCount) > 1 ? calc.layers.slice(0, N
 function OngoingCard({ item, onEntries, onEdit, onResult, onDiscard, onRemoveEntry, onEditInvestment }) {
   const [stakes, setStakes] = useState(null); // investments being edited, or null while locked
   const [stakeErr, setStakeErr] = useState("");
+  const [pickMenu, setPickMenu] = useState(false); // choosing which investments to unlock
+  const [picked, setPicked] = useState([]);
+  const [editIdx, setEditIdx] = useState([]); // the unlocked ones
   const [savingStakes, setSavingStakes] = useState(false);
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false); // choosing which entry to delete
@@ -269,16 +275,16 @@ function OngoingCard({ item, onEntries, onEdit, onResult, onDiscard, onRemoveEnt
           {!over && item.calc && (stakes ? (
             <div style={{ border: "1px solid rgba(184,134,11,0.3)", borderRadius: "10px", padding: "10px", display: "flex", flexDirection: "column", gap: "8px" }}>
               <p style={{ margin: 0, fontSize: "12px", fontWeight: "700", color: "#4A4234" }}>Edit investment</p>
-              {stakes.map((v, i) => (
+              {stakes.map((v, i) => (!editIdx.includes(i) ? null : (
                 <label key={i} style={{ display: "flex", alignItems: "center", gap: "8px", fontSize: "12px", color: "#6B6252" }}>
                   <span style={{ width: "22px", fontWeight: "700" }}>L{i + 1}</span>
                   <input type="number" inputMode="decimal" min="0" aria-label={`Investment of L${i + 1}`} value={v} onChange={(e) => { setStakes(stakes.map((x, j) => (j === i ? e.target.value : x))); setStakeErr(""); }} onWheel={(e) => e.currentTarget.blur()} style={{ ...S.input, padding: "8px 10px", flex: 1, minWidth: 0 }} />
                 </label>
-              ))}
+              )))}
               {stakeErr && <p role="alert" style={{ margin: 0, fontSize: "12px", color: "#B23B3B" }}>{stakeErr}</p>}
               <div style={{ display: "flex", gap: "8px" }}>
                 <button type="button" disabled={savingStakes} onClick={async () => {
-                  const bad = stakes.map((v, i) => (v === "" || !(Number(v) > 0) ? `L${i + 1}: enter the investment.` : amountError(v, "Investment") ? `L${i + 1}: ${amountError(v, "Investment")}.` : "")).find(Boolean);
+                  const bad = stakes.map((v, i) => (!editIdx.includes(i) ? "" : v === "" || !(Number(v) > 0) ? `L${i + 1}: enter the investment.` : amountError(v, "Investment") ? `L${i + 1}: ${amountError(v, "Investment")}.` : "")).find(Boolean);
                   if (bad) return setStakeErr(bad.replace("..", "."));
                   setSavingStakes(true);
                   const ok = await onEditInvestment(stakes);
@@ -289,10 +295,26 @@ function OngoingCard({ item, onEntries, onEdit, onResult, onDiscard, onRemoveEnt
               </div>
             </div>
           ) : (
-            <button type="button" onClick={() => setStakes(stakesOf(item.calc))} style={{ alignSelf: "flex-start", display: "flex", alignItems: "center", gap: "5px", background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: "inherit", fontSize: "12px", fontWeight: "700", color: "#8A6508" }}>
-              <Lock size={12} aria-hidden="true" />Investment locked · Unlock and edit
+            <button type="button" onClick={() => setPickMenu(!pickMenu)} aria-expanded={pickMenu} style={{ alignSelf: "flex-start", display: "flex", alignItems: "center", gap: "5px", background: "none", border: "none", padding: 0, cursor: "pointer", fontFamily: "inherit", fontSize: "12px", fontWeight: "700", color: "#8A6508" }}>
+              <Lock size={12} aria-hidden="true" />Investment locked · Unlock
             </button>
           ))}
+          {!over && item.calc && !stakes && pickMenu && (
+            <div style={{ border: "1px solid rgba(184,134,11,0.3)", borderRadius: "10px", padding: "10px", display: "flex", flexDirection: "column", gap: "6px" }}>
+              <p style={{ margin: 0, fontSize: "12px", fontWeight: "700", color: "#4A4234" }}>Tick the investments to unlock</p>
+              {sm.entries.map((e, i) => (
+                <button key={i} type="button" role="checkbox" aria-checked={picked.includes(i)} onClick={() => setPicked(picked.includes(i) ? picked.filter((x) => x !== i) : [...picked, i])} style={tickRow}>
+                  <span style={tickBox(picked.includes(i))}>{picked.includes(i) && <Check size={12} color="#1B1710" aria-hidden="true" />}</span>{e.label}  {e.bet}
+                </button>
+              ))}
+              {sm.entries.length > 1 && (
+                <button type="button" role="checkbox" aria-checked={picked.length === sm.entries.length} onClick={() => setPicked(picked.length === sm.entries.length ? [] : sm.entries.map((_, i) => i))} style={tickRow}>
+                  <span style={tickBox(picked.length === sm.entries.length)}>{picked.length === sm.entries.length && <Check size={12} color="#1B1710" aria-hidden="true" />}</span>All
+                </button>
+              )}
+              <button type="button" disabled={!picked.length} onClick={() => { setEditIdx(picked); setStakes(stakesOf(item.calc)); setPickMenu(false); setPicked([]); }} style={{ ...small, flex: "none", border: "none", background: picked.length ? "linear-gradient(135deg,#B8860B,#D4AF37)" : "rgba(27,23,16,0.08)", color: "#1B1710", opacity: picked.length ? 1 : 0.6 }}>Unlock selected</button>
+            </div>
+          )}
           <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
             {sm.rows.map((r, i) => (
               <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: "8px", fontSize: "13px" }}>
