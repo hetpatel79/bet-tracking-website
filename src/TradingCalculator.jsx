@@ -137,6 +137,29 @@ function imageData(info, entries, margin, rows, note) {
     };
 }
 
+// The saved state and picture data for entries typed into the Add Match form: [{ back, stake, cashout }].
+// Margin is left empty there; it can be set later in the calculator.
+export function entriesSummary(info, typed) {
+  const parsed = typed.map((l) => ({ entry: parseFloat(l.back), investment: parseFloat(l.stake), exit: parseFloat(l.cashout) }));
+  let rows;
+  if (parsed.length === 1) {
+    const [e] = parsed;
+    const trade = tradeFromInvestment({ entry: e.entry, exit: e.exit, investment: e.investment, marginPct: 0 });
+    rows = [...(e.exit > e.entry ? [] : [{ level: null, profit: -trade.investment, returnPct: -100 }]), { level: e.exit, profit: trade.profit, returnPct: trade.returnPct }];
+  } else {
+    rows = layeredLevels(parsed, 0);
+  }
+  const data = imageData(info, parsed, 0, rows, null);
+  const layers = [0, 1, 2].map((i) => (typed[i] ? { opp: otherOdds(typed[i].back, LIMITS.maxOpposite), back: typed[i].back, stake: typed[i].stake, cashout: typed[i].cashout, fromOpp: false } : EMPTY_LAYER));
+  const first = typed[0];
+  const calc = {
+    mode: "profit", entryCount: String(typed.length), layers, touched: [true, true, true],
+    entryOdds: first.back, oppositeOdds: otherOdds(first.back, LIMITS.maxOpposite), fromOpposite: false, amount: first.stake, exitOdds: first.cashout, marginPct: "", matchInfo: info,
+  };
+  const summary = { title: data.title, details: data.details, team: data.team, teamLabel: data.teamLabel, entries: data.entries, total: data.total, fee: data.fee, rows: data.rows, note: data.note };
+  return { calc, summary };
+}
+
 // Small optional section under the result: name the match and share it as a PNG.
 function ShareResult({ info, onChange, entries, margin, rows, note, onShared }) {
   const [open, setOpen] = useState(false);
