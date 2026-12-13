@@ -111,23 +111,33 @@ export function OngoingModal({ initial, series, onSaveSeries, bets, onSave, onAd
             <p style={{ margin: 0, fontSize: "11px", color: "#8A8270" }}>The match leaves your list by itself two hours after it should have finished.</p>
           </Fold>
         )}
-        <Fold title="ODDS, TOSS AND REMARK (OPTIONAL)" summary={infoLine(info, infoTeams).length || remark ? "Added" : ""}>
-          <MatchInfoFields teams={infoTeams} value={info} onChange={(next) => { setInfo(next); setErr(""); }} remark={remark} onRemark={setRemark} cricket={chosen?.sport === "Cricket"} test={pick.format === "TEST"} />
+        <Fold title="ODDS AND TOSS (OPTIONAL)" summary={infoLine({ ...info, winner: "" }, infoTeams).length ? "Added" : ""}>
+          <MatchInfoFields teams={infoTeams} value={info} onChange={(next) => { setInfo(next); setErr(""); }} hideWinner cricket={chosen?.sport === "Cricket"} test={pick.format === "TEST"} />
         </Fold>
-        {!initial && (
-          <Fold title="RESULT (IF THE MATCH IS OVER)" summary={amount !== "" ? `${outcome === "loss" ? "Loss" : "Profit"} ₹${amount}` : ""}>
-            <CalcToggle value={outcome} onChange={setOutcome} options={[{ key: "profit", label: "Profit" }, { key: "loss", label: "Loss" }]} />
-            <label>
-              <span style={S.label}>AMOUNT (₹)</span>
-              <input type="number" inputMode="decimal" min="0" value={amount} onChange={(e) => { setAmount(e.target.value); setErr(""); }} onWheel={(e) => e.currentTarget.blur()} placeholder="e.g. 500" style={S.input} />
-            </label>
-            <label>
-              <span style={S.label}>DATE</span>
-              <input type="date" value={resultDate} max={today()} onChange={(e) => setResultDate(e.target.value)} style={S.input} />
-            </label>
-            <p style={{ margin: 0, fontSize: "11px", color: "#8A8270" }}>Fill this only for a finished match. It is saved to your matches straight away.</p>
-          </Fold>
-        )}
+        <Fold title={initial ? "WINNER AND REMARK" : "RESULT (IF THE MATCH IS OVER)"} summary={!initial && amount !== "" ? `${outcome === "loss" ? "Loss" : "Profit"} ₹${amount}` : info.winner || (remark ? "Remark added" : "")}>
+          <div>
+            <span style={S.label}>MATCH WON BY</span>
+            <CalcToggle value={info.winner || ""} onChange={(w) => { setInfo({ ...info, winner: w === info.winner ? "" : w }); setErr(""); }} options={[...infoTeams.map((t) => ({ key: t, label: t })), ...(pick.format === "TEST" ? [{ key: "Draw", label: "Draw" }] : []), { key: "No result", label: "No result" }]} />
+          </div>
+          {!initial && (
+            <>
+              <CalcToggle value={outcome} onChange={setOutcome} options={[{ key: "profit", label: "Profit" }, { key: "loss", label: "Loss" }]} />
+              <label>
+                <span style={S.label}>AMOUNT (₹)</span>
+                <input type="number" inputMode="decimal" min="0" value={amount} onChange={(e) => { setAmount(e.target.value); setErr(""); }} onWheel={(e) => e.currentTarget.blur()} placeholder="e.g. 500" style={S.input} />
+              </label>
+              <label>
+                <span style={S.label}>DATE</span>
+                <input type="date" value={resultDate} max={today()} onChange={(e) => setResultDate(e.target.value)} style={S.input} />
+              </label>
+            </>
+          )}
+          <label style={{ display: "block" }}>
+            <span style={S.label}>REMARK</span>
+            <textarea value={remark} onChange={(e) => setRemark(e.target.value)} placeholder="What happened?" style={{ ...S.input, minHeight: "56px", resize: "vertical" }} />
+          </label>
+          {!initial && <p style={{ margin: 0, fontSize: "11px", color: "#8A8270" }}>Enter the amount only for a finished match. It is saved to your matches straight away.</p>}
+        </Fold>
         {err && <p role="alert" style={{ fontSize: "13px", color: "#B23B3B" }}>{err}</p>}
         <button type="button" onClick={save} disabled={busy} className="action-btn" style={primaryButton}>{busy ? "Saving..." : initial ? "Save changes" : amount !== "" ? "Save result" : "Add match"}</button>
       </div>
