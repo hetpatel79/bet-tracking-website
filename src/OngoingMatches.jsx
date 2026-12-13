@@ -221,6 +221,7 @@ export function ResultSheet({ item, onSave, onClose }) {
 function OngoingCard({ item, onEntries, onEdit, onResult, onDiscard, onRemoveEntry }) {
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false); // choosing which entry to delete
+  const live = new Date(item.startsAt).getTime() <= Date.now();
   const over = Boolean(item.matchInfo?.winner); // the result is already declared, so no new entries
   const sharing = canShareImage();
   const ShareIcon = sharing ? Share2 : Download;
@@ -235,12 +236,16 @@ function OngoingCard({ item, onEntries, onEdit, onResult, onDiscard, onRemoveEnt
           <div style={{ fontSize: "14px", fontWeight: "800", color: "#1B1710", overflowWrap: "anywhere" }}>{item.matchName}</div>
           <div style={{ fontSize: "11px", color: "#8A8270", marginTop: "2px" }}>{[item.tournament, item.matchNo].join("  ·  ")}</div>
         </div>
-        <span style={{ fontSize: "11px", color: "#8A8270", flexShrink: 0 }}>{timeLeft(item.expiresAt)}</span>
+        <span style={{ fontSize: "11px", fontWeight: "700", flexShrink: 0, color: live ? "#2E7D4F" : "#8A6508", display: "flex", alignItems: "center", gap: "5px" }}>
+          {live && <span aria-hidden="true" style={{ width: "7px", height: "7px", borderRadius: "50%", background: "#2E7D4F" }} />}
+          {live ? "Live" : startText(item.startsAt)}
+        </span>
         <Icon size={16} color="#8A6508" style={{ flexShrink: 0 }} />
       </button>
       {open && (
     <div style={{ padding: "0 14px 14px", display: "flex", flexDirection: "column", gap: "8px" }}>
-      <p style={{ margin: 0, fontSize: "12px", color: "#6B6252" }}>Starts {startText(item.startsAt)}  ·  {draw ? "Your pick" : "Your team"}: <b style={{ color: "#1B1710" }}>{item.selection}</b></p>
+      <p style={{ margin: 0, fontSize: "12px", color: "#6B6252" }}>{live ? "Started" : "Starts"} {startText(item.startsAt)}  ·  {draw ? "Your pick" : "Your team"}: <b style={{ color: "#1B1710" }}>{item.selection}</b></p>
+      <p style={{ margin: 0, fontSize: "12px", color: "#8A6508", fontWeight: "600" }}>Result to be declared within {timeLeft(item.expiresAt).replace(" left", "")}</p>
       {lines.length > 0 && <p style={{ margin: 0, fontSize: "12px", color: "#6B6252" }}>{lines.join("  ·  ")}</p>}
       {sm ? (
         <>
@@ -270,7 +275,7 @@ function OngoingCard({ item, onEntries, onEdit, onResult, onDiscard, onRemoveEnt
       <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
         {over
           ? <p style={{ margin: 0, flex: "1 1 100%", fontSize: "12px", color: "#8A6508" }}>{item.matchInfo.winner === "No result" || item.matchInfo.winner === "Draw" ? `Result: ${item.matchInfo.winner}.` : `${item.matchInfo.winner} won.`} Enter the profit or loss to finish.</p>
-          : <button onClick={onEntries} style={{ ...small, border: "1px solid rgba(184,134,11,0.35)", background: "rgba(184,134,11,0.14)", color: "#8A6508" }}>{sm ? "Edit entries" : "Add entries"}</button>}
+          : <button onClick={onEntries} style={{ ...small, border: "1px solid rgba(184,134,11,0.35)", background: "rgba(184,134,11,0.14)", color: "#8A6508" }}>Add / Edit Entries</button>}
         <button onClick={onResult} style={{ ...small, border: "none", background: "linear-gradient(135deg,#B8860B,#D4AF37)", color: "#1B1710" }}>Enter result</button>
       </div>
       <div style={{ display: "flex", gap: "8px" }}>
@@ -303,7 +308,7 @@ export function OngoingSection({ items, error, onEntries, onEdit, onResult, onDi
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <p style={{ margin: 0, ...S.label, marginBottom: 0 }}>ONGOING MATCHES</p>
+        <p style={{ margin: 0, ...S.label, marginBottom: 0 }}>UPCOMING / ONGOING</p>
       </div>
       {error && <p style={{ margin: 0, fontSize: "12px", color: "#B23B3B" }}>{error}</p>}
       {items.length === 0 && !error && <p style={{ margin: 0, fontSize: "12px", color: "#8A8270" }}>Matches you are following appear here. Use Add Match to start one.</p>}
