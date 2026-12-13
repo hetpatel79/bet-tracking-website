@@ -6,6 +6,7 @@ import { login, signup, forgotQuestions, resetPassword, changePassword, changeSe
 import { getBets, addBet, updateBet, deleteBet, getStats, clipText } from "./routes/bets.js";
 import { getMe, updateWallet } from "./routes/users.js";
 import { getSeries, saveSeries } from "./routes/series.js";
+import { getOngoing, saveOngoing, deleteOngoing } from "./routes/ongoing.js";
 import { resetIfRequested } from "./resetData.js";
 
 const app = express();
@@ -84,6 +85,10 @@ app.put("/api/users/wallet", authMiddleware, safe(updateWallet));
 
 app.get("/api/series", authMiddleware, safe(getSeries));
 app.put("/api/series", authMiddleware, safe(saveSeries));
+
+app.get("/api/ongoing", authMiddleware, safe(getOngoing));
+app.put("/api/ongoing/:id", authMiddleware, safe(saveOngoing));
+app.delete("/api/ongoing/:id", authMiddleware, safe(deleteOngoing));
 
 app.get("/api/bets", authMiddleware, safe(getBets));
 app.post("/api/bets", authMiddleware, clipText, safe(addBet));

@@ -15,7 +15,8 @@ import { apiCall } from "./api.js";
 import { AuthPage } from "./AuthPage.jsx";
 import { ManualBetModal } from "./BetModals.jsx";
 import { TradingCalculatorModal } from "./TradingCalculator.jsx";
-import { loadOngoing, removeOngoing, timeLeft } from "./ongoing.js";
+import { OngoingSection, OngoingModal, ResultSheet, calcInfoFor } from "./OngoingMatches.jsx";
+import { fetchOngoing, saveOngoing, deleteOngoing } from "./ongoing.js";
 import { WalletModal } from "./WalletModal.jsx";
 import { ProfileModal } from "./ProfileModal.jsx";
 import { StatsCards, MatchCard } from "./Matches.jsx";
@@ -30,13 +31,11 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
   const [bets, setBets] = useState((user && user.bets) ? user.bets : []);
   const [showWallet, setShowWallet] = useState(false);
   const [showCalculator, setShowCalculator] = useState(false);
-  const [calcItem, setCalcItem] = useState(null); // an ongoing match opened for editing
-  const [ongoing, setOngoing] = useState(() => loadOngoing(user.id || user.username));
-  useEffect(() => {
-    const owner = user.id || user.username;
-    const id = setInterval(() => setOngoing(loadOngoing(owner)), 60000);
-    return () => clearInterval(id);
-  }, [user]);
+  const [ongoing, setOngoing] = useState([]);
+  const [ongoingError, setOngoingError] = useState("");
+  const [ongoingForm, setOngoingForm] = useState(null); // "new" or the match being edited
+  const [resultFor, setResultFor] = useState(null);
+  const [calcFor, setCalcFor] = useState(null); // the ongoing match whose entries are open in the calculator
   const [showManualBetModal, setShowManualBetModal] = useState(false);
   const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState("matches"); // "matches" (Home) | "series"
@@ -235,10 +234,46 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
       if (res.bets) setBets((prev) => [...res.bets, ...prev]);
       else if (res.bet) setBets((prev) => [res.bet, ...prev]);
       onUpdateUser({ walletBalance: res.walletBalance });
+      return true;
     } catch (e) {
       alert(`Failed to add bet: ${e.message}`);
+      return false;
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Ongoing matches live on the account, so they show on every device
+  useEffect(() => {
+    if (sample) return;
+    let alive = true;
+    const load = () => fetchOngoing().then((list) => { if (alive) { setOngoing(list); setOngoingError(""); } }).catch(() => { if (alive) setOngoingError("Could not load ongoing matches. Check your connection."); });
+    load();
+    const id = setInterval(load, 5 * 60 * 1000);
+    const tick = setInterval(() => setOngoing((list) => list.filter((m) => new Date(m.expiresAt).getTime() > Date.now())), 60000);
+    return () => { alive = false; clearInterval(id); clearInterval(tick); };
+  }, [sample]);
+
+  const saveOngoingItem = async (item) => {
+    if (sample) { notSaved(); return false; }
+    try {
+      const saved = await saveOngoing(item);
+      setOngoing((list) => (list.some((m) => m.id === saved.id) ? list.map((m) => (m.id === saved.id ? saved : m)) : [saved, ...list]));
+      return true;
+    } catch (e) {
+      alert(`Could not save the match: ${e.message}`);
+      return false;
+    }
+  };
+
+  const discardOngoing = async (m) => {
+    if (sample) return notSaved();
+    if (!window.confirm("Discard this match?")) return;
+    try {
+      await deleteOngoing(m.id);
+      setOngoing((list) => list.filter((x) => x.id !== m.id));
+    } catch (e) {
+      alert(`Could not discard the match: ${e.message}`);
     }
   };
 
@@ -410,42 +445,21 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
         {!matchFocus && !viewAll && tab === "matches" && (
           <>
             <StatsCards bets={bets} statsFilters={statsFilters} onStatsFilterChange={setStatsFilters} />
-            {ongoing.length > 0 && (
-              <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-                <p style={{ ...S.label, marginBottom: 0 }}>ONGOING MATCHES</p>
-                {ongoing.map((m) => (
-                  <div key={m.id} style={{ ...S.card, padding: "14px", display: "flex", flexDirection: "column", gap: "8px" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", gap: "8px", alignItems: "baseline" }}>
-                      <span style={{ fontSize: "14px", fontWeight: "800", color: "#1B1710", overflowWrap: "anywhere" }}>{m.summary.title}</span>
-                      <span style={{ fontSize: "11px", color: "#8A8270", flexShrink: 0 }}>{timeLeft(m.expiresAt)}</span>
-                    </div>
-                    {(m.summary.details || m.summary.team) && (
-                      <p style={{ fontSize: "12px", color: "#6B6252" }}>{[m.summary.details, m.summary.team && `Your team: ${m.summary.team}`].filter(Boolean).join("  ·  ")}</p>
-                    )}
-                    <p style={{ fontSize: "12px", color: "#6B6252" }}>{m.summary.entries.map((e) => `${e.label} ${e.bet}, ${e.cashout.toLowerCase()}`).join("  |  ")}</p>
-                    <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-                      {m.summary.rows.map((r, i) => (
-                        <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: "8px", fontSize: "13px" }}>
-                          <span style={{ color: "#4A4234" }}>{r.label}</span>
-                          <span style={{ fontWeight: "700", fontFamily: "DM Mono,monospace", color: r.loss ? "#B23B3B" : "#2E7D4F" }}>{r.amount}</span>
-                        </div>
-                      ))}
-                    </div>
-                    {m.summary.note && <p style={{ fontSize: "11px", color: "#8A8270" }}>{m.summary.note}</p>}
-                    <div style={{ display: "flex", gap: "8px" }}>
-                      <button onClick={() => { setCalcItem(m); setShowCalculator(true); }} style={{ flex: 1, padding: "8px", borderRadius: "8px", border: "1px solid rgba(184,134,11,0.35)", background: "transparent", color: "#8A6508", fontSize: "12px", fontWeight: "700", cursor: "pointer", fontFamily: "inherit" }}>Edit</button>
-                      <button onClick={() => { if (window.confirm("Discard this match?")) setOngoing(removeOngoing(user.id || user.username, m.id)); }} style={{ flex: 1, padding: "8px", borderRadius: "8px", border: "1px solid rgba(178,59,59,0.3)", background: "transparent", color: "#B23B3B", fontSize: "12px", fontWeight: "700", cursor: "pointer", fontFamily: "inherit" }}>Discard</button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
+            <OngoingSection
+              items={ongoing}
+              error={ongoingError}
+              onAdd={() => needSeries() || setOngoingForm("new")}
+              onEntries={setCalcFor}
+              onEdit={setOngoingForm}
+              onResult={setResultFor}
+              onDiscard={discardOngoing}
+            />
             <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
               <p style={{ ...S.label, marginBottom: 0 }}>QUICK ACTIONS</p>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                 <button onClick={() => needSeries() || setShowManualBetModal(true)} className="action-btn" style={{ ...tile, ...tileGold }}><Plus size={18} />Add Profit/Loss</button>
                 <button onClick={() => { setTab("series"); setAddSignal((n) => n + 1); }} className="nav-btn" style={{ ...tile, ...tileSoft }}><Trophy size={18} />Add Tournament / Tour</button>
-                <button onClick={() => { setCalcItem(null); setShowCalculator(true); }} className="nav-btn" style={{ ...tile, gridColumn: "1 / -1", flexDirection: "row", justifyContent: "flex-start", gap: "14px", minHeight: "64px", padding: "12px 16px", textAlign: "left", color: "#1B1710" }}>
+                <button onClick={() => setShowCalculator(true)} className="nav-btn" style={{ ...tile, gridColumn: "1 / -1", flexDirection: "row", justifyContent: "flex-start", gap: "14px", minHeight: "64px", padding: "12px 16px", textAlign: "left", color: "#1B1710" }}>
                   <span style={{ width: "42px", height: "42px", borderRadius: "12px", background: "rgba(184,134,11,0.12)", color: "#8A6508", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Calculator size={22} /></span>
                   <span style={{ fontSize: "15px", fontWeight: "700" }}>Trading Calculator</span>
                   <ChevronRight size={18} style={{ marginLeft: "auto", color: "#B8860B", flexShrink: 0 }} />
@@ -459,7 +473,26 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
 
       {showProfile && <ProfileModal user={user} onClose={() => setShowProfile(false)} onLogout={onLogout} onPasswordChanged={onPasswordChanged} />}
       {showWallet && <WalletModal balance={user.walletBalance} lockedAmount={lockedAmount} onDeposit={handleDeposit} onWithdraw={handleWithdraw} onClose={() => setShowWallet(false)} />}
-      {showCalculator && <TradingCalculatorModal key={calcItem ? calcItem.id : "new"} owner={user.id || user.username} saved={calcItem} onSaved={setOngoing} onClose={() => { setShowCalculator(false); setCalcItem(null); setOngoing(loadOngoing(user.id || user.username)); }} />}
+      {showCalculator && <TradingCalculatorModal onClose={() => setShowCalculator(false)} />}
+      {calcFor && (
+        <TradingCalculatorModal
+          key={calcFor.id}
+          onClose={() => setCalcFor(null)}
+          ongoing={{ info: calcInfoFor(calcFor, series), init: calcFor.calc, onSave: (calc, summary) => saveOngoingItem({ ...calcFor, calc, summary }).then((ok) => { if (ok) setCalcFor((cur) => (cur ? { ...cur, calc, summary } : cur)); return ok; }) }}
+        />
+      )}
+      {ongoingForm && (
+        <OngoingModal initial={ongoingForm === "new" ? null : ongoingForm} series={series} onSaveSeries={updateSeries} bets={bets} onSave={saveOngoingItem} onClose={() => setOngoingForm(null)} />
+      )}
+      {resultFor && (
+        <ResultSheet item={resultFor} onClose={() => setResultFor(null)} onSave={async (bet) => {
+          const ok = await addBet(bet);
+          if (!ok) return false;
+          try { await deleteOngoing(resultFor.id); } catch { /* it leaves the list by itself when it expires */ }
+          setOngoing((list) => list.filter((m) => m.id !== resultFor.id));
+          return true;
+        }} />
+      )}
       {showManualBetModal && (
         <ManualBetModal
           onAdd={addBet}

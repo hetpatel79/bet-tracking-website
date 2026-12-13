@@ -1,0 +1,185 @@
+import { useState } from "react";
+import { MatchFields } from "./Series.jsx";
+import { MatchInfoFields, cleanInfo, matchTeams, oddsError, infoLine } from "./MatchInfo.jsx";
+import { S, CalcToggle, Sheet, primaryButton } from "./ui.jsx";
+import { matchFromPick, startingPick, capitals } from "./seriesData.js";
+import { today } from "./matchData.js";
+import { LIMITS } from "./tradingMath.js";
+import { expiryOf, newId, timeLeft, startText, toLocalInput } from "./ongoing.js";
+
+const small = { padding: "9px 6px", borderRadius: "8px", fontSize: "12px", fontWeight: "700", cursor: "pointer", fontFamily: "inherit", flex: 1 };
+
+// What the calculator needs to know about the match (its names, format and your team)
+export function calcInfoFor(item, series) {
+  const s = series.find((x) => x.id === item.pick?.seriesId);
+  const pk = item.pick || {};
+  const draw = item.format === "TEST" && pk.draw;
+  const base = { type: "tournament", tournament: "", first: "", second: "", pick: draw ? "draw" : "", mine: "", other: "", format: item.format || "", number: String(pk.number || "") };
+  if (s && s.type === "tour") {
+    const [host, touring] = s.teams;
+    return { ...base, type: "tour", first: capitals(host.name), second: capitals(touring.name), pick: draw ? "draw" : pk.mine === host.short ? "first" : "second" };
+  }
+  const [a, b] = matchTeams(item.matchName);
+  const mine = pk.mine || (item.selection !== "Draw" ? item.selection : a);
+  return { ...base, tournament: capitals(s ? s.name : item.tournament), mine, other: pk.other || (mine === a ? b : a) };
+}
+
+export function OngoingModal({ initial, series, onSaveSeries, bets, onSave, onClose }) {
+  const [pick, setPick] = useState(() => (initial ? initial.pick : startingPick(series)));
+  const [info, setInfo] = useState(() => initial?.matchInfo || {});
+  const [remark, setRemark] = useState(initial?.remark || "");
+  const [startsAt, setStartsAt] = useState(() => toLocalInput(initial?.startsAt));
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const chosen = series.find((x) => x.id === pick.seriesId);
+  const infoTeams = !chosen ? [] : chosen.type === "tour" ? chosen.teams.map((t) => t.short) : [pick.mine, pick.other].filter(Boolean);
+  const onDraw = pick.draw && pick.format === "TEST";
+
+  const save = async () => {
+    const { match, mine, error } = matchFromPick(pick, series, bets);
+    if (error) return setErr(error);
+    const start = new Date(startsAt);
+    if (Number.isNaN(start.getTime())) return setErr("Enter the match start date and time.");
+    const format = match.sport === "Cricket" ? (chosen.type === "tournament" && chosen.format ? chosen.format : pick.format) : "";
+    if (expiryOf(format, start).getTime() <= Date.now()) return setErr("That match has already finished. Use Add Profit/Loss instead.");
+    const problem = oddsError(info, matchTeams(match.matchName));
+    if (problem) return setErr(problem);
+    const matchInfo = cleanInfo(info, matchTeams(match.matchName), { cricket: match.sport === "Cricket", test: format === "TEST" });
+    const selection = onDraw ? "Draw" : mine;
+    // Entries were worked out for a particular match and team; changing those starts them again
+    const same = initial && initial.matchName === match.matchName && initial.tournament === match.tournament && initial.selection === selection && initial.format === format;
+    if (initial && initial.calc && !same && !window.confirm("You changed the match or your team, so the saved entries will be cleared. Continue?")) return;
+    setBusy(true);
+    const ok = await onSave({ ...(initial || {}), id: initial?.id || newId(), ...match, selection, format, startsAt: start.toISOString(), pick, matchInfo, remark: remark.trim(), calc: same ? initial.calc : null, summary: same ? initial.summary : null });
+    setBusy(false);
+    if (ok) onClose();
+  };
+
+  return (
+    <Sheet title={initial ? "Edit ongoing match" : "Add ongoing match"} subtitle="A match you are following, before the result" onClose={onClose}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+        <MatchFields series={series} onSaveSeries={onSaveSeries} value={pick} onChange={(next) => { setPick(next); setErr(""); }} drawInPick />
+        <label>
+          <span style={S.label}>MATCH START (DATE AND TIME)</span>
+          <input type="datetime-local" value={startsAt} onChange={(e) => { setStartsAt(e.target.value); setErr(""); }} style={S.input} />
+        </label>
+        <MatchInfoFields teams={infoTeams} value={info} onChange={(next) => { setInfo(next); setErr(""); }} remark={remark} onRemark={setRemark} cricket={chosen?.sport === "Cricket"} test={pick.format === "TEST"} />
+        <p style={{ fontSize: "11px", color: "#8A8270" }}>Add the toss and odds when you have them. The match leaves this list by itself two hours after it should have finished.</p>
+        {err && <p role="alert" style={{ fontSize: "13px", color: "#B23B3B" }}>{err}</p>}
+        <button type="button" onClick={save} disabled={busy} className="action-btn" style={primaryButton}>{busy ? "Saving..." : initial ? "Save changes" : "Add match"}</button>
+      </div>
+    </Sheet>
+  );
+}
+
+// Profit or loss for an ongoing match: saves it as a normal match entry and takes it off Home
+export function ResultSheet({ item, onSave, onClose }) {
+  const [outcome, setOutcome] = useState("profit");
+  const [amount, setAmount] = useState("");
+  const [date, setDate] = useState(() => { const d = toLocalInput(item.startsAt).slice(0, 10); return d > today() ? today() : d; });
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const save = async () => {
+    const value = Number(amount);
+    if (!(value > 0)) return setErr("Enter the profit or loss amount.");
+    if (value > LIMITS.maxAmount) return setErr(`The amount cannot be more than ${LIMITS.maxAmount.toLocaleString("en-IN")}.`);
+    if (date > today()) return setErr("The date cannot be in the future.");
+    setBusy(true);
+    const ok = await onSave({
+      sport: item.sport, tournament: item.tournament, matchNo: item.matchNo, matchName: item.matchName,
+      ...(item.matchInfo ? { matchInfo: item.matchInfo } : {}),
+      selection: item.selection, isManual: true, profitLoss: outcome === "loss" ? -value : value, remark: "", matchRemark: item.remark || "", date: date || today(),
+    });
+    setBusy(false);
+    if (ok) onClose();
+  };
+
+  return (
+    <Sheet title="Enter result" subtitle={`${item.matchName} · ${item.matchNo}`} onClose={onClose}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+        <div>
+          <span style={S.label}>RESULT</span>
+          <CalcToggle value={outcome} onChange={setOutcome} options={[{ key: "profit", label: "Profit" }, { key: "loss", label: "Loss" }]} />
+        </div>
+        <label>
+          <span style={S.label}>AMOUNT (₹)</span>
+          <input type="number" inputMode="decimal" min="0" value={amount} onChange={(e) => { setAmount(e.target.value); setErr(""); }} onWheel={(e) => e.currentTarget.blur()} placeholder="e.g. 500" style={S.input} />
+        </label>
+        <label>
+          <span style={S.label}>DATE</span>
+          <input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} style={S.input} />
+        </label>
+        <p style={{ fontSize: "11px", color: "#8A8270" }}>Saving adds this to your matches and removes it from Ongoing matches.</p>
+        {err && <p role="alert" style={{ fontSize: "13px", color: "#B23B3B" }}>{err}</p>}
+        <button type="button" onClick={save} disabled={busy} className="action-btn" style={primaryButton}>{busy ? "Saving..." : "Save result"}</button>
+      </div>
+    </Sheet>
+  );
+}
+
+function OngoingCard({ item, onEntries, onEdit, onResult, onDiscard }) {
+  const sm = item.summary;
+  const lines = infoLine(item.matchInfo, matchTeams(item.matchName));
+  const draw = item.selection === "Draw";
+  return (
+    <div style={{ ...S.card, padding: "14px", display: "flex", flexDirection: "column", gap: "8px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: "8px", alignItems: "baseline" }}>
+        <span style={{ fontSize: "14px", fontWeight: "800", color: "#1B1710", overflowWrap: "anywhere" }}>{sm?.title || item.matchName}</span>
+        <span style={{ fontSize: "11px", color: "#8A8270", flexShrink: 0 }}>{timeLeft(item.expiresAt)}</span>
+      </div>
+      <p style={{ fontSize: "12px", color: "#6B6252", fontWeight: "600" }}>{[item.tournament, item.matchNo].join("  ·  ")}</p>
+      <p style={{ fontSize: "12px", color: "#6B6252" }}>Starts {startText(item.startsAt)}  ·  {draw ? "Your pick" : "Your team"}: <b style={{ color: "#1B1710" }}>{item.selection}</b></p>
+      {lines.length > 0 && <p style={{ fontSize: "12px", color: "#6B6252" }}>{lines.join("  ·  ")}</p>}
+      {sm ? (
+        <>
+          <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
+            {sm.entries.map((e, i) => (
+              <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: "8px", fontSize: "12px", color: "#6B6252" }}>
+                <span>{e.label}  {e.bet}</span><span>{e.cashout}</span>
+              </div>
+            ))}
+            {sm.total && <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", fontWeight: "700", color: "#4A4234" }}><span>Total</span><span>{sm.total}</span></div>}
+          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+            {sm.rows.map((r, i) => (
+              <div key={i} style={{ display: "flex", justifyContent: "space-between", gap: "8px", fontSize: "13px" }}>
+                <span style={{ color: "#4A4234" }}>{r.label}</span>
+                <span style={{ fontWeight: "700", fontFamily: "DM Mono,monospace", color: r.loss ? "#B23B3B" : "#2E7D4F" }}>{r.amount}</span>
+              </div>
+            ))}
+          </div>
+          {sm.note && <p style={{ fontSize: "11px", color: "#8A8270" }}>{sm.note}</p>}
+          {sm.fee > 0 && <p style={{ fontSize: "11px", color: "#8A8270" }}>Includes {sm.fee}% platform fee</p>}
+        </>
+      ) : (
+        <p style={{ fontSize: "12px", color: "#8A8270" }}>No entries yet.</p>
+      )}
+      {item.remark && <p style={{ fontSize: "12px", color: "#6B6252" }}>Remark: {item.remark}</p>}
+      <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+        <button onClick={onEntries} style={{ ...small, border: "1px solid rgba(184,134,11,0.35)", background: "rgba(184,134,11,0.14)", color: "#8A6508" }}>{sm ? "Edit entries" : "Add entries"}</button>
+        <button onClick={onResult} style={{ ...small, border: "none", background: "linear-gradient(135deg,#B8860B,#D4AF37)", color: "#1B1710" }}>Enter result</button>
+      </div>
+      <div style={{ display: "flex", gap: "8px" }}>
+        <button onClick={onEdit} style={{ ...small, border: "1px solid rgba(27,23,16,0.12)", background: "transparent", color: "#6B6252" }}>Edit match</button>
+        <button onClick={onDiscard} style={{ ...small, border: "1px solid rgba(178,59,59,0.3)", background: "transparent", color: "#B23B3B" }}>Discard</button>
+      </div>
+    </div>
+  );
+}
+
+export function OngoingSection({ items, error, onAdd, onEntries, onEdit, onResult, onDiscard }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <p style={{ ...S.label, marginBottom: 0 }}>ONGOING MATCHES</p>
+        <button onClick={onAdd} style={{ background: "none", border: "none", color: "#8A6508", fontSize: "12px", fontWeight: "700", cursor: "pointer", fontFamily: "inherit", padding: "4px" }}>+ Add match</button>
+      </div>
+      {error && <p style={{ fontSize: "12px", color: "#B23B3B" }}>{error}</p>}
+      {items.length === 0 && !error && <p style={{ fontSize: "12px", color: "#8A8270" }}>Add a match you are following. Add entries, then enter the result when it ends.</p>}
+      {items.map((m) => (
+        <OngoingCard key={m.id} item={m} onEntries={() => onEntries(m)} onEdit={() => onEdit(m)} onResult={() => onResult(m)} onDiscard={() => onDiscard(m)} />
+      ))}
+    </div>
+  );
+}

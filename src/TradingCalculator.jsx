@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { upsertOngoing } from "./ongoing.js";
 import { Target, RotateCcw, Calculator, Info, Share2, Download, X } from "lucide-react";
 import {
   tradeFromInvestment,
@@ -251,10 +250,12 @@ function LayeredResult({ rows, note, team }) {
   );
 }
 
-export function TradingCalculatorModal({ onClose, owner, saved, onSaved }) {
-  const init = (saved && saved.state) || {};
-  const [savedId, setSavedId] = useState(saved ? saved.id : null);
-  const [savedSig, setSavedSig] = useState(saved ? JSON.stringify(saved.state) : "");
+// ongoing (optional): { info, init, onSave } when opened from an ongoing match on Home. The match details come
+// from the match, and "Save entries" stores the entries and result with it.
+export function TradingCalculatorModal({ onClose, ongoing }) {
+  const init = ongoing ? { ...(ongoing.init || {}), matchInfo: ongoing.info } : {};
+  const [savedSig, setSavedSig] = useState(ongoing && ongoing.init ? JSON.stringify(init) : "");
+  const [saving, setSaving] = useState(false);
   useBackLayer(true, onClose);
   const [mode, setMode] = useState(init.mode ?? "profit"); // "profit" | "investment" | "exit" | "average"
   const [oppositeOdds, setOppositeOdds] = useState(init.oppositeOdds ?? "");
@@ -405,24 +406,23 @@ export function TradingCalculatorModal({ onClose, owner, saved, onSaved }) {
   const complete = !layerError && parsed.every((e) => hasBet(e) && e.exit >= LIMITS.minCashout);
   const levelRows = complete ? layeredLevels(parsed, margin) : null;
 
-  // Keep this result on Home under "Ongoing matches" (or update it when it was opened from there).
+  // Save the entries and the result with the ongoing match
   const ready_rows = layered ? levelRows : singleRows;
   const state = { mode, oppositeOdds, fromOpposite, totalStake, totalProfit, entryCount, layers, rates, entryOdds, exitOdds, amount, target, marginPct, matchInfo };
   const justSaved = savedSig === JSON.stringify(state);
-  const canKeep = Boolean(owner) && mode === "profit" && Boolean(ready_rows);
-  const keep = () => {
-    if (!canKeep) return;
+  const canKeep = Boolean(ongoing) && mode === "profit" && Boolean(ready_rows);
+  const keep = async () => {
+    if (!canKeep || saving) return;
     const entries = layered ? parsed : [{ entry, exit, investment: amt }];
     const data = imageData(matchInfo, entries, margin, ready_rows, layered ? note : null);
-    const id = savedId || `m${Date.now()}${Math.random().toString(36).slice(2, 6)}`;
-    const next = upsertOngoing(owner, { id, state, summary: { title: data.title || "Untitled match", details: data.details, team: data.team, entries: data.entries, total: data.total, rows: data.rows, note: data.note } });
-    setSavedId(id);
-    setSavedSig(JSON.stringify(state));
-    if (onSaved) onSaved(next);
+    setSaving(true);
+    const ok = await ongoing.onSave(state, { title: data.title, details: data.details, team: data.team, teamLabel: data.teamLabel, entries: data.entries, total: data.total, fee: data.fee, rows: data.rows, note: data.note });
+    setSaving(false);
+    if (ok) setSavedSig(JSON.stringify(state));
   };
   const keepButton = canKeep && (
-    <button onClick={keep} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", padding: "9px", borderRadius: "8px", border: "1px solid rgba(184,134,11,0.35)", background: justSaved ? "rgba(46,125,79,0.12)" : "transparent", color: justSaved ? "#2E7D4F" : "#8A6508", cursor: "pointer", fontSize: "12px", fontWeight: "700", fontFamily: "inherit", width: "100%" }}>
-      {justSaved ? "Saved on Home" : savedId ? "Update on Home" : "Save to Ongoing matches"}
+    <button onClick={keep} disabled={saving} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", padding: "9px", borderRadius: "8px", border: "1px solid rgba(184,134,11,0.35)", background: justSaved ? "rgba(46,125,79,0.12)" : "rgba(184,134,11,0.14)", color: justSaved ? "#2E7D4F" : "#8A6508", cursor: "pointer", fontSize: "12px", fontWeight: "700", fontFamily: "inherit", width: "100%" }}>
+      {saving ? "Saving..." : justSaved ? "Entries saved on Home" : "Save entries to this match"}
     </button>
   );
 
@@ -480,7 +480,7 @@ export function TradingCalculatorModal({ onClose, owner, saved, onSaved }) {
           </button>
         </div>
         <p style={{ fontSize: "11px", color: "#8A8270", marginBottom: "14px" }}>
-          Results are not kept unless you save them to Ongoing matches.
+          {ongoing ? "Saved with this match on Home when you press Save entries." : "Not saved — this closes when you close the calculator."}
         </p>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
