@@ -55,7 +55,6 @@ export function OngoingModal({ initial, series, onSaveSeries, bets, onSave, onAd
   const [startsAt, setStartsAt] = useState(() => toLocalInput(initial?.startsAt));
   const [outcome, setOutcome] = useState("profit");
   const [amount, setAmount] = useState("");
-  const [resultDate, setResultDate] = useState(today);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const chosen = series.find((x) => x.id === pick.seriesId);
@@ -70,7 +69,9 @@ export function OngoingModal({ initial, series, onSaveSeries, bets, onSave, onAd
       // The match is over: save it straight to your matches
       if (!(value > 0)) return setErr("Enter the profit or loss amount.");
       if (value > LIMITS.maxAmount) return setErr(`The amount cannot be more than ${LIMITS.maxAmount.toLocaleString("en-IN")}.`);
-      if (resultDate > today()) return setErr("The date cannot be in the future.");
+      const played = new Date(startsAt);
+      if (Number.isNaN(played.getTime())) return setErr("Enter the match start date and time.");
+      const resultDate = toLocalInput(played).slice(0, 10) > today() ? today() : toLocalInput(played).slice(0, 10); // the day the match started
       const done = match.sport === "Cricket" ? (chosen.type === "tournament" && chosen.format ? chosen.format : pick.format) : "";
       const problem = oddsError(info, matchTeams(match.matchName), done === "TEST");
       if (problem) return setErr(problem);
@@ -102,13 +103,13 @@ export function OngoingModal({ initial, series, onSaveSeries, bets, onSave, onAd
     <Sheet title={initial ? "Edit match" : "Add match"} subtitle={initial ? "A match you are following" : "Follow a match, or record a finished one"} onClose={onClose}>
       <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
         <MatchFields series={series} onSaveSeries={onSaveSeries} value={pick} onChange={(next) => { setPick(next); setErr(""); }} drawInPick />
-        {!(amount !== "" && !initial) && (
+        {(
           <Fold title="START TIME" summary={startText(new Date(startsAt || Date.now()))}>
             <label>
               <span style={S.label}>MATCH START (DATE AND TIME)</span>
               <input type="datetime-local" value={startsAt} onChange={(e) => { setStartsAt(e.target.value); setErr(""); }} style={S.input} />
             </label>
-            <p style={{ margin: 0, fontSize: "11px", color: "#8A8270" }}>The match leaves your list by itself two hours after it should have finished.</p>
+            <p style={{ margin: 0, fontSize: "11px", color: "#8A8270" }}>{amount !== "" && !initial ? "A finished match is saved on this date." : "The match leaves your list by itself two hours after it should have finished."}</p>
           </Fold>
         )}
         <Fold title="ODDS AND TOSS (OPTIONAL)" summary={infoLine({ ...info, winner: "" }, infoTeams).length ? "Added" : ""}>
@@ -125,10 +126,6 @@ export function OngoingModal({ initial, series, onSaveSeries, bets, onSave, onAd
               <label>
                 <span style={S.label}>AMOUNT (₹)</span>
                 <input type="number" inputMode="decimal" min="0" value={amount} onChange={(e) => { setAmount(e.target.value); setErr(""); }} onWheel={(e) => e.currentTarget.blur()} placeholder="e.g. 500" style={S.input} />
-              </label>
-              <label>
-                <span style={S.label}>DATE</span>
-                <input type="date" value={resultDate} max={today()} onChange={(e) => setResultDate(e.target.value)} style={S.input} />
               </label>
             </>
           )}
