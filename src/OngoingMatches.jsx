@@ -5,8 +5,7 @@ import { MatchInfoFields, cleanInfo, matchTeams, oddsError, infoLine } from "./M
 import { S, CalcToggle, Sheet, primaryButton } from "./ui.jsx";
 import { matchFromPick, startingPick, capitals } from "./seriesData.js";
 import { today } from "./matchData.js";
-import { LIMITS, oddsError as backOddsError, cashoutError, amountError } from "./tradingMath.js";
-import { entriesSummary } from "./TradingCalculator.jsx";
+import { LIMITS } from "./tradingMath.js";
 import { shareResultImage, canShareImage } from "./shareImage.js";
 import { expiryOf, newId, timeLeft, startText, toLocalInput } from "./ongoing.js";
 
@@ -54,22 +53,6 @@ export function OngoingModal({ initial, series, onSaveSeries, bets, onSave, onAd
   const [info, setInfo] = useState(() => initial?.matchInfo || {});
   const [remark, setRemark] = useState(initial?.remark || "");
   const [startsAt, setStartsAt] = useState(() => toLocalInput(initial?.startsAt));
-  const [count, setCount] = useState("1");
-  const [typed, setTyped] = useState([{ back: "", stake: "", cashout: "" }, { back: "", stake: "", cashout: "" }, { back: "", stake: "", cashout: "" }]);
-  const [typedTouched, setTypedTouched] = useState([true, false, false]);
-  // Entry 2 and 3 copy the entry before them until you change them yourself
-  const shownEntries = typed.reduce((acc, l, i) => [...acc, i === 0 || typedTouched[i] ? l : acc[i - 1]], []);
-  const changeEntry = (i, field, value) => {
-    setTyped(shownEntries.map((l, j) => (j === i ? { ...l, [field]: value } : l)));
-    if (i > 0) setTypedTouched(typedTouched.map((t, j) => t || j === i));
-    setErr("");
-  };
-  const removeEntry = (i) => {
-    const rest = shownEntries.filter((_, j) => j !== i);
-    setTyped([...rest, { back: "", stake: "", cashout: "" }]);
-    setTypedTouched([true, true, true]);
-    setCount(String(Number(count) - 1));
-  };
   const [outcome, setOutcome] = useState("profit");
   const [amount, setAmount] = useState("");
   const [resultDate, setResultDate] = useState(today);
@@ -109,19 +92,8 @@ export function OngoingModal({ initial, series, onSaveSeries, bets, onSave, onAd
     // Entries were worked out for a particular match and team; changing those starts them again
     const same = initial && initial.matchName === match.matchName && initial.tournament === match.tournament && initial.selection === selection && initial.format === format;
     if (initial && initial.calc && !same && !window.confirm("You changed the match or your team, so the saved entries will be cleared. Continue?")) return;
-    let calc = same ? initial.calc : null;
-    let summary = same ? initial.summary : null;
-    const entered = shownEntries.slice(0, Number(count));
-    if (!initial && entered[0] && (entered[0].back || entered[0].stake || entered[0].cashout)) {
-      for (let i = 0; i < entered.length; i += 1) {
-        const e = entered[i];
-        const found = !e.back || !e.stake || !e.cashout ? "fill the back odds, investment and cashout odds" : backOddsError(e.back, "Back odds") || amountError(e.stake, "Investment") || cashoutError(e.cashout, "Cashout odds");
-        if (found) return setErr(`Entry ${i + 1}: ${found}.`.replace("..", "."));
-      }
-      ({ calc, summary } = entriesSummary(calcInfoFor({ pick, format, matchName: match.matchName, selection, tournament: match.tournament }, series), entered));
-    }
     setBusy(true);
-    const ok = await onSave({ ...(initial || {}), id: initial?.id || newId(), ...match, selection, format, startsAt: start.toISOString(), pick, matchInfo, remark: remark.trim(), calc, summary });
+    const ok = await onSave({ ...(initial || {}), id: initial?.id || newId(), ...match, selection, format, startsAt: start.toISOString(), pick, matchInfo, remark: remark.trim(), calc: same ? initial.calc : null, summary: same ? initial.summary : null });
     setBusy(false);
     if (ok) onClose();
   };
@@ -142,26 +114,6 @@ export function OngoingModal({ initial, series, onSaveSeries, bets, onSave, onAd
         <Fold title="ODDS, TOSS AND REMARK (OPTIONAL)" summary={infoLine(info, infoTeams).length || remark ? "Added" : ""}>
           <MatchInfoFields teams={infoTeams} value={info} onChange={(next) => { setInfo(next); setErr(""); }} remark={remark} onRemark={setRemark} cricket={chosen?.sport === "Cricket"} test={pick.format === "TEST"} />
         </Fold>
-        {!initial && amount === "" && (
-          <Fold title="ENTRIES (OPTIONAL)" summary={shownEntries[0].back || shownEntries[0].stake ? `${count} ${Number(count) > 1 ? "entries" : "entry"}` : ""}>
-            <CalcToggle value={count} onChange={setCount} options={[{ key: "1", label: "1 entry" }, { key: "2", label: "2 entries" }, { key: "3", label: "3 entries" }]} />
-            {shownEntries.slice(0, Number(count)).map((l, i) => (
-              <div key={i} role="group" aria-label={`ENTRY ${i + 1}`} style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-                <div style={{ gridColumn: "1 / -1", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ ...S.label, marginBottom: 0 }}>L{i + 1}</span>
-                  {Number(count) > 1 && <button type="button" onClick={() => removeEntry(i)} style={{ background: "none", border: "none", color: "#B23B3B", fontSize: "12px", fontWeight: "700", cursor: "pointer", fontFamily: "inherit" }}>Remove</button>}
-                </div>
-                {[["back", "BACK ODDS", "e.g. 2.26"], ["stake", "INVESTMENT (₹)", "e.g. 1000"], ["cashout", "CASHOUT ODDS", "e.g. 1.30"]].map(([key, label, ph]) => (
-                  <label key={key} style={{ minWidth: 0 }}>
-                    <span style={{ ...S.label, fontSize: "10px" }}>{label}</span>
-                    <input type="number" inputMode="decimal" min="0" aria-label={label} value={l[key]} onChange={(e) => changeEntry(i, key, e.target.value)} onWheel={(e) => e.currentTarget.blur()} placeholder={ph} style={S.input} />
-                  </label>
-                ))}
-              </div>
-            ))}
-            <p style={{ fontSize: "11px", color: "#8A8270" }}>Add the entries you have taken. Entry 2 and 3 copy the one before until you change them. You can add the platform fee later with Edit entries.</p>
-          </Fold>
-        )}
         {!initial && (
           <Fold title="RESULT (IF THE MATCH IS OVER)" summary={amount !== "" ? `${outcome === "loss" ? "Loss" : "Profit"} ₹${amount}` : ""}>
             <CalcToggle value={outcome} onChange={setOutcome} options={[{ key: "profit", label: "Profit" }, { key: "loss", label: "Loss" }]} />
