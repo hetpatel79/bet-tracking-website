@@ -65,6 +65,18 @@ model UserSeries {
   updatedAt DateTime @default(now()) @db.Timestamptz(6)
 }
 
+// Matches a user is following but has not settled. routes/ongoing.js creates this table if it is missing;
+// it is listed here so that `prisma db push` keeps it instead of offering to drop it.
+model UserOngoing {
+  id        String   @id
+  userId    String
+  data      Json
+  expiresAt DateTime @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([userId])
+}
+
 // Remembers which RESET_ALL_DATA values have already run, so a reset happens only once
 model ResetLog {
   token  String   @id
