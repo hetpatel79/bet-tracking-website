@@ -15,7 +15,7 @@ import { apiCall } from "./api.js";
 import { AuthPage } from "./AuthPage.jsx";
 import { TradingCalculatorModal, entriesWithout } from "./TradingCalculator.jsx";
 import { OngoingSection, OngoingModal, ResultSheet, calcInfoFor } from "./OngoingMatches.jsx";
-import { fetchOngoing, saveOngoing, deleteOngoing } from "./ongoing.js";
+import { fetchOngoing, saveOngoing, deleteOngoing, lockedInvestment } from "./ongoing.js";
 import { WalletModal } from "./WalletModal.jsx";
 import { ProfileModal } from "./ProfileModal.jsx";
 import { StatsCards, MatchCard } from "./Matches.jsx";
@@ -349,8 +349,8 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
         }
 
         return sum + stake;
-      }, 0);
-  }, [bets]);
+      }, 0) + ongoing.reduce((sum, m) => sum + lockedInvestment(m), 0); // entries of upcoming / ongoing matches
+  }, [bets, ongoing]);
 
   const availableBalance = useMemo(() => {
     return Math.max(0, Number(user.walletBalance || 0) - lockedAmount);

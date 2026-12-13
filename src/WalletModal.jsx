@@ -17,7 +17,7 @@ export function WalletModal({ balance, lockedAmount, onDeposit, onWithdraw, onCl
       return;
     }
     if (tab === "withdraw" && a > available) {
-      setErr(`Max withdrawable: ${fmt(available)} (${fmt(lockedAmount)} locked in pending bets)`);
+      setErr(`Max withdrawable: ${fmt(available)} (${fmt(lockedAmount)} locked in ongoing matches)`);
       return;
     }
     tab === "deposit" ? onDeposit(a) : onWithdraw(a);
@@ -34,15 +34,18 @@ export function WalletModal({ balance, lockedAmount, onDeposit, onWithdraw, onCl
           </button>
         </div>
 
-        <div style={{ textAlign: "center", padding: "16px 0 20px", borderBottom: "1px solid rgba(27,23,16,0.06)" }}>
-          <p style={{ fontSize: "11px", color: "#A69C87", marginBottom: "4px", fontWeight: "700", letterSpacing: "1px" }}>TOTAL BALANCE</p>
-          <p style={{ fontSize: "30px", fontWeight: "800", color: "#1B1710", fontFamily: "DM Mono,monospace", letterSpacing: "-1px" }}>{fmt(balance)}</p>
-          {Number(lockedAmount) > 0 && (
-            <div style={{ marginTop: "8px", display: "flex", gap: "12px", justifyContent: "center", flexWrap: "wrap" }}>
-              <span style={{ fontSize: "11px", color: "#B5720E" }}>🔒 Locked: {fmt(lockedAmount)}</span>
-              <span style={{ fontSize: "11px", color: "#1F7A4D" }}>✅ Available: {fmt(available)}</span>
+        <div style={{ padding: "16px 0 20px", borderBottom: "1px solid rgba(27,23,16,0.06)" }}>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
+            <div style={{ textAlign: "center", padding: "12px 8px", borderRadius: "12px", background: "rgba(31,122,77,0.08)" }}>
+              <p style={{ fontSize: "10px", color: "#1F7A4D", marginBottom: "4px", fontWeight: "800", letterSpacing: "1px" }}>AVAILABLE TO USE</p>
+              <p style={{ fontSize: "20px", fontWeight: "800", color: "#1B1710", fontFamily: "DM Mono,monospace", letterSpacing: "-0.5px" }}>{fmt(available)}</p>
             </div>
-          )}
+            <div style={{ textAlign: "center", padding: "12px 8px", borderRadius: "12px", background: "rgba(181,114,14,0.08)" }}>
+              <p style={{ fontSize: "10px", color: "#B5720E", marginBottom: "4px", fontWeight: "800", letterSpacing: "1px" }}>LOCKED</p>
+              <p style={{ fontSize: "20px", fontWeight: "800", color: "#1B1710", fontFamily: "DM Mono,monospace", letterSpacing: "-0.5px" }}>{fmt(Number(lockedAmount) || 0)}</p>
+            </div>
+          </div>
+          <p style={{ fontSize: "11px", color: "#A69C87", marginTop: "10px", textAlign: "center" }}>Total {fmt(balance)}. Locked is money in the entries of upcoming / ongoing matches, free again when you enter the result.</p>
         </div>
 
         <div style={{ display: "flex", gap: "8px", margin: "20px 0 18px" }}>

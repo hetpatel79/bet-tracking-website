@@ -37,3 +37,12 @@ export const toLocalInput = (value) => {
   const two = (n) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}T${two(d.getHours())}:${two(d.getMinutes())}`;
 };
+
+// Money put into the entries of an ongoing match. It stays locked until the result is entered.
+export function lockedInvestment(item) {
+  const calc = item && item.calc;
+  if (!calc) return 0;
+  const count = Number(calc.entryCount) || 1;
+  const stakes = count === 1 ? [calc.amount] : (calc.layers || []).slice(0, count).map((l) => l.stake);
+  return stakes.reduce((sum, v) => sum + (Number(v) > 0 ? Number(v) : 0), 0);
+}
