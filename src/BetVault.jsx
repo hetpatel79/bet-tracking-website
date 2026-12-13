@@ -264,6 +264,10 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
     }
   };
 
+  const clearEntries = async (m) => {
+    if (window.confirm("Delete the entries of this match?")) await saveOngoingItem({ ...m, calc: null, summary: null });
+  };
+
   const discardOngoing = async (m) => {
     if (sample) return notSaved();
     if (!window.confirm("Discard this match?")) return;
@@ -450,6 +454,7 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
               onEdit={setOngoingForm}
               onResult={setResultFor}
               onDiscard={discardOngoing}
+              onClearEntries={clearEntries}
             />
             <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
               <p style={{ ...S.label, marginBottom: 0 }}>QUICK ACTIONS</p>

@@ -309,6 +309,11 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
     setEntryOdds(value);
     setOppositeOdds(otherOdds(value, LIMITS.maxOpposite));
   };
+  const removeLayer = (index) => {
+    setLayers([...shown.filter((_, i) => i !== index), EMPTY_LAYER]);
+    setTouched([true, true, true]);
+    setEntryCount(String(Number(entryCount) - 1));
+  };
   const changeLayer = (index, field, value) => {
     const patch = { [field]: value };
     if (field === "opp") Object.assign(patch, { back: otherOdds(value, LIMITS.maxOdds), fromOpp: true });
@@ -524,6 +529,7 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
               {shown.slice(0, count).map((l, i) => (
                 <fieldset key={i} style={{ border: "1px solid rgba(184,134,11,0.25)", borderRadius: "10px", padding: "10px", display: "flex", flexDirection: "column", gap: "10px", minWidth: 0 }}>
                   <legend style={{ padding: "0 6px", fontSize: "11px", fontWeight: "800", color: "#8A6508" }}>ENTRY {i + 1}</legend>
+                  {count > 1 && <button type="button" onClick={() => removeLayer(i)} aria-label={`Remove entry ${i + 1}`} style={{ alignSelf: "flex-end", background: "none", border: "none", color: "#B23B3B", fontSize: "12px", fontWeight: "700", cursor: "pointer", fontFamily: "inherit", padding: 0 }}>Remove entry</button>}
                   <div style={{ display: "flex", alignItems: "flex-end", gap: "8px" }}>
                     <CalcField kind="opposite" label="OPPOSITE LAY ODDS" value={l.opp} onChange={(v) => changeLayer(i, "opp", v)} placeholder="e.g. 1.30" />
                     <span style={{ fontSize: "11px", fontWeight: "800", color: "#8A6508", paddingBottom: "14px" }}>OR</span>

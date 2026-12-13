@@ -48,7 +48,7 @@ function wrap(ctx, value, max) {
 }
 
 // Returns the height used, so the same code can first measure and then draw.
-function paint(ctx, { date, title, details, detailsBelow, team, teamLabel = "Your team", entries, total, fee, rows, note }) {
+function paint(ctx, { date, title, details, detailsBelow, team, teamLabel = "Your team", entries = [], total, fee, rows = [], note, result }) {
   const inner = WIDTH - PAD * 2;
   let y = 60;
 
@@ -74,6 +74,24 @@ function paint(ctx, { date, title, details, detailsBelow, team, teamLabel = "You
   if (team) {
     y += 36;
     text(ctx, `${teamLabel}: ${team}`, PAD, y, { size: 21, weight: 700, color: "#17603A", max: inner });
+  }
+
+  if (result) {
+    // A finished match: who won and the profit or loss
+    y += 34;
+    const height = result.winner ? 176 : 102;
+    box(ctx, PAD, y, inner, height, 18, "#FFFFFF", "rgba(27,23,16,0.08)");
+    let line = y + 56;
+    if (result.winner) {
+      text(ctx, "Match won by", PAD + 22, line, { size: 21, weight: 700, color: "#6B6252" });
+      text(ctx, result.winner, WIDTH - PAD - 22, line, { size: 26, weight: 800, align: "right", max: 360 });
+      line += 74;
+    }
+    const tint = result.loss ? "rgba(200,30,30,0.10)" : "rgba(31,122,77,0.12)";
+    const ink = result.loss ? "#B01212" : "#17603A";
+    box(ctx, PAD + 18, line - 38, inner - 36, 58, 12, tint);
+    text(ctx, `${result.loss ? "Loss" : "Profit"}  ${result.amount}`, WIDTH / 2, line + 2, { size: 30, weight: 800, color: ink, align: "center", max: inner - 60 });
+    return y + height + 44;
   }
 
   y += 30;
