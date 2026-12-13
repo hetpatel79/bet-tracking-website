@@ -1,5 +1,6 @@
 import { useState, useMemo } from "react";
-import { Activity, Flame } from "lucide-react";
+import { Activity, Flame, Share2, Download } from "lucide-react";
+import { shareResultImage, canShareImage } from "./shareImage.js";
 import { MatchInfoFields, cleanInfo, matchTeams, infoLine, oddsError } from "./MatchInfo.jsx";
 import { S, withRange, DateInput } from "./ui.jsx";
 import { SPORT_ICONS, fmt, fmtD, pl, RC, dayOf, buildMatchSummaries } from "./matchData.js";
@@ -134,6 +135,22 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onDeleteBet }) {
     if (!window.confirm(`Delete entire match "${bet0.matchName}" and all ${bets.length} entr${bets.length === 1 ? "y" : "ies"}?`)) return;
     bets.forEach((bet) => onDeleteBet(bet.id));
   };
+
+  // A picture of the finished match: who won and the profit or loss
+  const shareResult = () => {
+    const picks = [...new Set(bets.map((b) => b.selection).filter(Boolean))];
+    const when = matchDate ? new Date(`${matchDate}T00:00:00`) : new Date();
+    shareResultImage({
+      date: when.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
+      fileDate: matchDate,
+      details: [bet0.tournament, bet0.matchNo && bet0.matchNo !== "Manual" ? bet0.matchNo : ""].filter(Boolean).join("  ·  "),
+      title: bet0.matchName,
+      team: picks.join(", "),
+      teamLabel: picks.length === 1 && picks[0] === "Draw" ? "Your pick" : picks.length > 1 ? "Your teams" : "Your team",
+      result: { winner: info && info.winner, loss: netPL < 0, amount: `₹${Math.abs(Math.round(netPL)).toLocaleString("en-IN")}` },
+    });
+  };
+  const ShareIcon = canShareImage() ? Share2 : Download;
 
   const startEdit = () => {
     setForm({
@@ -279,6 +296,7 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onDeleteBet }) {
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end" }}>
           <span style={{ padding: "4px 11px", borderRadius: "6px", background: rc.badge, color: rc.cls, fontSize: "11px", fontWeight: "700", border: `1px solid ${rc.border}` }}>{matchResult}</span>
+          {isSettled && <button title={canShareImage() ? "Share result as image" : "Download result image"} aria-label="Share result" onClick={shareResult} style={{ ...actionIconBtn("primary"), display: "flex", alignItems: "center" }}><ShareIcon size={14} aria-hidden="true" /></button>}
           <button title="Edit match" onClick={startEdit} style={actionIconBtn("primary")}>✏️</button>
           <button title="Delete match" onClick={handleDeleteMatch} style={actionIconBtn("danger")}>🗑️</button>
         </div>
