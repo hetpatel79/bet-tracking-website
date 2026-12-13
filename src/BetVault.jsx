@@ -13,7 +13,7 @@ import {
 import { fmt, getMatchKey, buildMatchSummaries } from "./matchData.js";
 import { apiCall } from "./api.js";
 import { AuthPage } from "./AuthPage.jsx";
-import { TradingCalculatorModal } from "./TradingCalculator.jsx";
+import { TradingCalculatorModal, entriesWithout } from "./TradingCalculator.jsx";
 import { OngoingSection, OngoingModal, ResultSheet, calcInfoFor } from "./OngoingMatches.jsx";
 import { fetchOngoing, saveOngoing, deleteOngoing } from "./ongoing.js";
 import { WalletModal } from "./WalletModal.jsx";
@@ -264,8 +264,15 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
     }
   };
 
-  const clearEntries = async (m) => {
-    if (window.confirm("Delete the entries of this match?")) await saveOngoingItem({ ...m, calc: null, summary: null });
+  // index = which entry to delete, or null for all of them
+  const removeEntry = async (m, index) => {
+    if (index === null) {
+      if (window.confirm("Delete all entries of this match?")) await saveOngoingItem({ ...m, calc: null, summary: null });
+      return;
+    }
+    if (!window.confirm(`Delete entry L${index + 1}?`)) return;
+    const left = m.calc ? entriesWithout(calcInfoFor(m, series), m.calc, index) : null;
+    await saveOngoingItem({ ...m, calc: left ? left.calc : null, summary: left ? left.summary : null });
   };
 
   const discardOngoing = async (m) => {
@@ -454,7 +461,7 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
               onEdit={setOngoingForm}
               onResult={setResultFor}
               onDiscard={discardOngoing}
-              onClearEntries={clearEntries}
+              onRemoveEntry={removeEntry}
             />
             <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
               <p style={{ ...S.label, marginBottom: 0 }}>QUICK ACTIONS</p>

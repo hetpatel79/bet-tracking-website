@@ -137,6 +137,35 @@ function imageData(info, entries, margin, rows, note) {
     };
 }
 
+// Takes one entry (index) out of saved entries and works the picture data out again.
+// Returns null when no entry is left, otherwise { calc, summary }.
+export function entriesWithout(info, calc, index) {
+  const count = Number(calc.entryCount);
+  const kept = calc.layers.slice(0, count).filter((_, i) => i !== index);
+  if (!kept.length) return null;
+  const margin = calc.marginPct === "" || calc.marginPct === undefined ? 0 : parseFloat(calc.marginPct);
+  const parsed = kept.map((l) => ({ entry: exactBackOdds(l.back, l.opp, l.fromOpp), investment: parseFloat(l.stake), exit: parseFloat(l.cashout) }));
+  let rows;
+  if (parsed.length === 1) {
+    const [e] = parsed;
+    const trade = tradeFromInvestment({ entry: e.entry, exit: e.exit, investment: e.investment, marginPct: margin });
+    rows = [...(e.exit > e.entry ? [] : [{ level: null, profit: -trade.investment, returnPct: -100 }]), { level: e.exit, profit: trade.profit, returnPct: trade.returnPct }];
+  } else {
+    rows = layeredLevels(parsed, margin);
+  }
+  const data = imageData(info, parsed, margin, rows, null);
+  const [first] = kept;
+  const next = {
+    ...calc,
+    entryCount: String(kept.length),
+    layers: [...kept, EMPTY_LAYER, EMPTY_LAYER].slice(0, 3),
+    touched: [true, true, true],
+    entryOdds: first.back, oppositeOdds: first.opp, fromOpposite: first.fromOpp, amount: first.stake, exitOdds: first.cashout,
+  };
+  const summary = { title: data.title, details: data.details, team: data.team, teamLabel: data.teamLabel, entries: data.entries, total: data.total, fee: data.fee, rows: data.rows, note: data.note };
+  return { calc: next, summary };
+}
+
 // Small optional section under the result: name the match and share it as a PNG.
 function ShareResult({ info, onChange, entries, margin, rows, note, onShared }) {
   const [open, setOpen] = useState(false);

@@ -108,7 +108,7 @@ export function OngoingModal({ initial, series, onSaveSeries, bets, onSave, onAd
               <span style={S.label}>MATCH START (DATE AND TIME)</span>
               <input type="datetime-local" value={startsAt} onChange={(e) => { setStartsAt(e.target.value); setErr(""); }} style={S.input} />
             </label>
-            <p style={{ fontSize: "11px", color: "#8A8270" }}>The match leaves your list by itself two hours after it should have finished.</p>
+            <p style={{ margin: 0, fontSize: "11px", color: "#8A8270" }}>The match leaves your list by itself two hours after it should have finished.</p>
           </Fold>
         )}
         <Fold title="ODDS, TOSS AND REMARK (OPTIONAL)" summary={infoLine(info, infoTeams).length || remark ? "Added" : ""}>
@@ -125,7 +125,7 @@ export function OngoingModal({ initial, series, onSaveSeries, bets, onSave, onAd
               <span style={S.label}>DATE</span>
               <input type="date" value={resultDate} max={today()} onChange={(e) => setResultDate(e.target.value)} style={S.input} />
             </label>
-            <p style={{ fontSize: "11px", color: "#8A8270" }}>Fill this only for a finished match. It is saved to your matches straight away.</p>
+            <p style={{ margin: 0, fontSize: "11px", color: "#8A8270" }}>Fill this only for a finished match. It is saved to your matches straight away.</p>
           </Fold>
         )}
         {err && <p role="alert" style={{ fontSize: "13px", color: "#B23B3B" }}>{err}</p>}
@@ -180,7 +180,7 @@ export function ResultSheet({ item, onSave, onClose }) {
     return (
       <Sheet title="Result saved" subtitle={`${item.matchName} · ${item.matchNo}`} onClose={onClose}>
         <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-          <p style={{ fontSize: "14px", color: "#1B1710" }}>Saved to your matches: <b style={{ color: saved.loss ? "#B23B3B" : "#2E7D4F" }}>{saved.loss ? "Loss" : "Profit"} {saved.amount}</b>{saved.winner ? `, ${saved.winner} won` : ""}.</p>
+          <p style={{ margin: 0, fontSize: "14px", color: "#1B1710" }}>Saved to your matches: <b style={{ color: saved.loss ? "#B23B3B" : "#2E7D4F" }}>{saved.loss ? "Loss" : "Profit"} {saved.amount}</b>{saved.winner ? `, ${saved.winner} won` : ""}.</p>
           <button type="button" onClick={share} style={{ ...small, flex: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", padding: "12px", border: "1px solid rgba(184,134,11,0.35)", background: "rgba(184,134,11,0.14)", color: "#8A6508" }}>
             <Icon size={14} aria-hidden="true" />{sharing ? "Share result as image" : "Download result image"}
           </button>
@@ -210,7 +210,7 @@ export function ResultSheet({ item, onSave, onClose }) {
           <span style={S.label}>DATE</span>
           <input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} style={S.input} />
         </label>
-        <p style={{ fontSize: "11px", color: "#8A8270" }}>Saving adds this to your matches and removes it from Ongoing matches. You can share the result image next.</p>
+        <p style={{ margin: 0, fontSize: "11px", color: "#8A8270" }}>Saving adds this to your matches and removes it from Ongoing matches. You can share the result image next.</p>
         {err && <p role="alert" style={{ fontSize: "13px", color: "#B23B3B" }}>{err}</p>}
         <button type="button" onClick={save} disabled={busy} className="action-btn" style={primaryButton}>{busy ? "Saving..." : "Save result"}</button>
       </div>
@@ -218,8 +218,9 @@ export function ResultSheet({ item, onSave, onClose }) {
   );
 }
 
-function OngoingCard({ item, onEntries, onEdit, onResult, onDiscard, onClearEntries }) {
+function OngoingCard({ item, onEntries, onEdit, onResult, onDiscard, onRemoveEntry }) {
   const [open, setOpen] = useState(false);
+  const [menu, setMenu] = useState(false); // choosing which entry to delete
   const over = Boolean(item.matchInfo?.winner); // the result is already declared, so no new entries
   const sharing = canShareImage();
   const ShareIcon = sharing ? Share2 : Download;
@@ -231,7 +232,7 @@ function OngoingCard({ item, onEntries, onEdit, onResult, onDiscard, onClearEntr
     <div style={{ ...S.card, padding: "0", overflow: "hidden" }}>
       <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} style={{ width: "100%", display: "flex", alignItems: "center", gap: "8px", padding: "12px 14px", background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: "14px", fontWeight: "800", color: "#1B1710", overflowWrap: "anywhere" }}>{sm?.title || item.matchName}</div>
+          <div style={{ fontSize: "14px", fontWeight: "800", color: "#1B1710", overflowWrap: "anywhere" }}>{item.matchName}</div>
           <div style={{ fontSize: "11px", color: "#8A8270", marginTop: "2px" }}>{[item.tournament, item.matchNo].join("  ·  ")}</div>
         </div>
         <span style={{ fontSize: "11px", color: "#8A8270", flexShrink: 0 }}>{timeLeft(item.expiresAt)}</span>
@@ -239,13 +240,8 @@ function OngoingCard({ item, onEntries, onEdit, onResult, onDiscard, onClearEntr
       </button>
       {open && (
     <div style={{ padding: "0 14px 14px", display: "flex", flexDirection: "column", gap: "8px" }}>
-      <p style={{ fontSize: "12px", color: "#6B6252" }}>Starts {startText(item.startsAt)}  ·  {draw ? "Your pick" : "Your team"}: <b style={{ color: "#1B1710" }}>{item.selection}</b></p>
-      {lines.length > 0 && <p style={{ fontSize: "12px", color: "#6B6252" }}>{lines.join("  ·  ")}</p>}
-      {sm && (
-        <button type="button" onClick={() => shareResultImage({ ...sm, ...stamp(), detailsBelow: item.pick?.type === "tour" })} style={{ ...small, flex: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", border: "1px solid rgba(184,134,11,0.35)", background: "transparent", color: "#8A6508" }}>
-          <ShareIcon size={13} aria-hidden="true" />{sharing ? "Share match as image" : "Download match image"}
-        </button>
-      )}
+      <p style={{ margin: 0, fontSize: "12px", color: "#6B6252" }}>Starts {startText(item.startsAt)}  ·  {draw ? "Your pick" : "Your team"}: <b style={{ color: "#1B1710" }}>{item.selection}</b></p>
+      {lines.length > 0 && <p style={{ margin: 0, fontSize: "12px", color: "#6B6252" }}>{lines.join("  ·  ")}</p>}
       {sm ? (
         <>
           <div style={{ display: "flex", flexDirection: "column", gap: "2px" }}>
@@ -264,40 +260,55 @@ function OngoingCard({ item, onEntries, onEdit, onResult, onDiscard, onClearEntr
               </div>
             ))}
           </div>
-          {sm.note && <p style={{ fontSize: "11px", color: "#8A8270" }}>{sm.note}</p>}
-          {sm.fee > 0 && <p style={{ fontSize: "11px", color: "#8A8270" }}>Includes {sm.fee}% platform fee</p>}
+          {sm.note && <p style={{ margin: 0, fontSize: "11px", color: "#8A8270" }}>{sm.note}</p>}
+          {sm.fee > 0 && <p style={{ margin: 0, fontSize: "11px", color: "#8A8270" }}>Includes {sm.fee}% platform fee</p>}
         </>
       ) : (
-        <p style={{ fontSize: "12px", color: "#8A8270" }}>{over ? "No entries." : "No entries yet."}</p>
+        <p style={{ margin: 0, fontSize: "12px", color: "#8A8270" }}>{over ? "No entries." : "No entries yet."}</p>
       )}
-      {item.remark && <p style={{ fontSize: "12px", color: "#6B6252" }}>Remark: {item.remark}</p>}
+      {item.remark && <p style={{ margin: 0, fontSize: "12px", color: "#6B6252" }}>Remark: {item.remark}</p>}
       <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
         {over
-          ? <p style={{ flex: "1 1 100%", fontSize: "12px", color: "#8A6508", margin: 0 }}>{item.matchInfo.winner === "No result" || item.matchInfo.winner === "Draw" ? `Result: ${item.matchInfo.winner}.` : `${item.matchInfo.winner} won.`} Enter the profit or loss to finish.</p>
+          ? <p style={{ margin: 0, flex: "1 1 100%", fontSize: "12px", color: "#8A6508" }}>{item.matchInfo.winner === "No result" || item.matchInfo.winner === "Draw" ? `Result: ${item.matchInfo.winner}.` : `${item.matchInfo.winner} won.`} Enter the profit or loss to finish.</p>
           : <button onClick={onEntries} style={{ ...small, border: "1px solid rgba(184,134,11,0.35)", background: "rgba(184,134,11,0.14)", color: "#8A6508" }}>{sm ? "Edit entries" : "Add entries"}</button>}
         <button onClick={onResult} style={{ ...small, border: "none", background: "linear-gradient(135deg,#B8860B,#D4AF37)", color: "#1B1710" }}>Enter result</button>
       </div>
       <div style={{ display: "flex", gap: "8px" }}>
         <button onClick={onEdit} style={{ ...small, border: "1px solid rgba(27,23,16,0.12)", background: "transparent", color: "#6B6252" }}>Edit match</button>
-        {sm && <button onClick={onClearEntries} style={{ ...small, border: "1px solid rgba(27,23,16,0.12)", background: "transparent", color: "#6B6252" }}>Delete entries</button>}
+        {sm && <button onClick={() => (sm.entries.length > 1 ? setMenu(!menu) : onRemoveEntry(null))} style={{ ...small, border: "1px solid rgba(27,23,16,0.12)", background: "transparent", color: "#6B6252" }}>Delete entries</button>}
         <button onClick={onDiscard} style={{ ...small, border: "1px solid rgba(178,59,59,0.3)", background: "transparent", color: "#B23B3B" }}>Discard</button>
       </div>
+      {menu && sm && (
+        <div style={{ border: "1px solid rgba(178,59,59,0.25)", borderRadius: "10px", padding: "10px", display: "flex", flexDirection: "column", gap: "8px" }}>
+          <p style={{ margin: 0, fontSize: "12px", fontWeight: "700", color: "#4A4234" }}>Delete which entry?</p>
+          {sm.entries.map((e, i) => (
+            <button key={i} onClick={() => { setMenu(false); onRemoveEntry(i); }} style={{ ...small, flex: "none", textAlign: "left", border: "1px solid rgba(27,23,16,0.12)", background: "transparent", color: "#4A4234" }}>{e.label}  {e.bet}</button>
+          ))}
+          <button onClick={() => { setMenu(false); onRemoveEntry(null); }} style={{ ...small, flex: "none", border: "1px solid rgba(178,59,59,0.3)", background: "transparent", color: "#B23B3B" }}>Delete all entries</button>
+          <button onClick={() => setMenu(false)} style={{ ...small, flex: "none", border: "none", background: "transparent", color: "#8A8270" }}>Cancel</button>
+        </div>
+      )}
+      {sm && (
+        <button type="button" onClick={() => shareResultImage({ ...sm, ...stamp(), detailsBelow: item.pick?.type === "tour" })} style={{ ...small, flex: "none", width: "100%", display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", border: "1px solid rgba(184,134,11,0.35)", background: "transparent", color: "#8A6508" }}>
+          <ShareIcon size={13} aria-hidden="true" />{sharing ? "Share match as image" : "Download match image"}
+        </button>
+      )}
     </div>
       )}
     </div>
   );
 }
 
-export function OngoingSection({ items, error, onEntries, onEdit, onResult, onDiscard, onClearEntries }) {
+export function OngoingSection({ items, error, onEntries, onEdit, onResult, onDiscard, onRemoveEntry }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <p style={{ ...S.label, marginBottom: 0 }}>ONGOING MATCHES</p>
+        <p style={{ margin: 0, ...S.label, marginBottom: 0 }}>ONGOING MATCHES</p>
       </div>
-      {error && <p style={{ fontSize: "12px", color: "#B23B3B" }}>{error}</p>}
-      {items.length === 0 && !error && <p style={{ fontSize: "12px", color: "#8A8270" }}>Matches you are following appear here. Use Add Match to start one.</p>}
+      {error && <p style={{ margin: 0, fontSize: "12px", color: "#B23B3B" }}>{error}</p>}
+      {items.length === 0 && !error && <p style={{ margin: 0, fontSize: "12px", color: "#8A8270" }}>Matches you are following appear here. Use Add Match to start one.</p>}
       {items.map((m) => (
-        <OngoingCard key={m.id} item={m} onEntries={() => onEntries(m)} onEdit={() => onEdit(m)} onResult={() => onResult(m)} onDiscard={() => onDiscard(m)} onClearEntries={() => onClearEntries(m)} />
+        <OngoingCard key={m.id} item={m} onEntries={() => onEntries(m)} onEdit={() => onEdit(m)} onResult={() => onResult(m)} onDiscard={() => onDiscard(m)} onRemoveEntry={(i) => onRemoveEntry(m, i)} />
       ))}
     </div>
   );
