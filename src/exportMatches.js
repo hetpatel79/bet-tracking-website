@@ -25,7 +25,7 @@ const MATCH_HEAD = ["Date", "Sport", "Kind", "Tournament / Tour", "Format", "Mat
 // Odds before the match, toss and winner, for the downloads
 function infoCells(m, t1, t2) {
   const info = (m.bets.find((b) => b.matchInfo) || {}).matchInfo || {};
-  const odds = [t1, t2].filter((t) => t && info.odds && info.odds[t]).map((t) => `${t} ${info.odds[t]}`).join(" / ");
+  const odds = [t1, t2, "Draw"].filter((t) => t && info.odds && info.odds[t]).map((t) => `${t} ${info.odds[t]}`).join(" / ");
   return [odds, info.tossWinner || "", info.tossDecision === "Bat" ? "Bat first" : info.tossDecision === "Bowl" ? "Bowl first" : "", info.winner || ""];
 }
 

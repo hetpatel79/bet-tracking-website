@@ -19,8 +19,8 @@ export function clipText(req, _res, next) {
 export function oddsTotalError(info) {
   const odds = info && typeof info === "object" && info.odds && typeof info.odds === "object" ? Object.values(info.odds).map(Number).filter((n) => Number.isFinite(n) && n >= 1.01) : [];
   if (odds.length < 2) return "";
-  const total = odds.slice(0, 2).reduce((sum, o) => sum + 1 / o, 0);
-  return total > 1 + 1e-9 ? `The odds of both teams add up to ${(total * 100).toFixed(1)}%. They must not be more than 100%.` : "";
+  const total = odds.slice(0, 3).reduce((sum, o) => sum + 1 / o, 0); // both teams, and the draw in a Test
+  return total > 1 + 1e-9 ? `The odds add up to ${(total * 100).toFixed(1)}%. They must not be more than 100%.` : "";
 }
 
 export function cleanMatchInfo(info) {
@@ -28,7 +28,7 @@ export function cleanMatchInfo(info) {
   const out = {};
   if (info.odds && typeof info.odds === "object") {
     const odds = {};
-    for (const [team, value] of Object.entries(info.odds).slice(0, 2)) {
+    for (const [team, value] of Object.entries(info.odds).slice(0, 3)) {
       const n = Number(value);
       if (word(team, 20) && Number.isFinite(n) && n >= 1.01 && n <= 1000) odds[word(team, 20)] = Math.round(n * 100) / 100;
     }

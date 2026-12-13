@@ -162,7 +162,7 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onDeleteBet }) {
   const save = () => {
     if (!form.matchName.trim()) return alert("Match name is required");
     if (form.date && form.date > TODAY()) return alert("The date cannot be in the future.");
-    const oddsProblem = oddsError(form.matchInfo, matchTeams(form.matchName));
+    const oddsProblem = oddsError(form.matchInfo, matchTeams(form.matchName), /^TEST/i.test(form.matchNo));
     if (oddsProblem) return alert(oddsProblem);
     const patches = [];
     for (const b of bets) {

@@ -71,9 +71,9 @@ export function OngoingModal({ initial, series, onSaveSeries, bets, onSave, onAd
       if (!(value > 0)) return setErr("Enter the profit or loss amount.");
       if (value > LIMITS.maxAmount) return setErr(`The amount cannot be more than ${LIMITS.maxAmount.toLocaleString("en-IN")}.`);
       if (resultDate > today()) return setErr("The date cannot be in the future.");
-      const problem = oddsError(info, matchTeams(match.matchName));
-      if (problem) return setErr(problem);
       const done = match.sport === "Cricket" ? (chosen.type === "tournament" && chosen.format ? chosen.format : pick.format) : "";
+      const problem = oddsError(info, matchTeams(match.matchName), done === "TEST");
+      if (problem) return setErr(problem);
       const matchInfo = cleanInfo(info, matchTeams(match.matchName), { cricket: match.sport === "Cricket", test: done === "TEST" });
       setBusy(true);
       const ok = await onAddBet({ ...match, ...(matchInfo ? { matchInfo } : {}), selection: onDraw ? "Draw" : mine, isManual: true, profitLoss: outcome === "loss" ? -value : value, remark: "", matchRemark: remark.trim(), date: resultDate || today() });
@@ -85,7 +85,7 @@ export function OngoingModal({ initial, series, onSaveSeries, bets, onSave, onAd
     if (Number.isNaN(start.getTime())) return setErr("Enter the match start date and time.");
     const format = match.sport === "Cricket" ? (chosen.type === "tournament" && chosen.format ? chosen.format : pick.format) : "";
     if (expiryOf(format, start).getTime() <= Date.now()) return setErr("That match has already finished. Enter its profit or loss under Result instead.");
-    const problem = oddsError(info, matchTeams(match.matchName));
+    const problem = oddsError(info, matchTeams(match.matchName), format === "TEST");
     if (problem) return setErr(problem);
     const matchInfo = cleanInfo(info, matchTeams(match.matchName), { cricket: match.sport === "Cricket", test: format === "TEST" });
     const selection = onDraw ? "Draw" : mine;
