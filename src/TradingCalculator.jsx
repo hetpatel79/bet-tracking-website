@@ -68,7 +68,10 @@ function CalcField({ label, value, onChange, placeholder, kind = "odds", lock })
     <div style={{ display: "block", flex: 1, minWidth: 0 }}>
       <div style={{ ...S.label, display: "flex", justifyContent: "space-between", alignItems: "center", gap: "6px" }}>
         <label htmlFor={id}>{label}</label>
-        {lock && (
+        {lock && !lock.onToggle && (
+          <span style={{ display: "flex", alignItems: "center", gap: "3px", color: "#8A6508", fontSize: "11px", fontWeight: "700" }}><Lock size={12} aria-hidden="true" />Locked</span>
+        )}
+        {lock && lock.onToggle && (
           <button type="button" onClick={lock.onToggle} aria-label={lock.locked ? "Unlock to edit" : "Lock again"} style={{ display: "flex", alignItems: "center", gap: "3px", background: "none", border: "none", cursor: "pointer", color: lock.locked ? "#8A6508" : "#2E7D4F", fontSize: "11px", fontWeight: "700", fontFamily: "inherit", padding: 0 }}>
             {lock.locked ? <Lock size={12} aria-hidden="true" /> : <LockOpen size={12} aria-hidden="true" />}
             {lock.locked ? "Edit" : "Lock"}
@@ -152,9 +155,22 @@ function imageData(info, entries, margin, rows, note) {
 // Takes one entry (index) out of saved entries and works the picture data out again.
 // Returns null when no entry is left, otherwise { calc, summary }.
 export function entriesWithout(info, calc, index) {
-  const count = Number(calc.entryCount);
-  const kept = calc.layers.slice(0, count).filter((_, i) => i !== index);
-  if (!kept.length) return null;
+  const kept = calc.layers.slice(0, Number(calc.entryCount)).filter((_, i) => i !== index);
+  return kept.length ? rebuildEntries(info, calc, kept) : null;
+}
+
+// The saved entries as typed in the calculator. A single entry is stored in the single-entry fields.
+const savedEntries = (calc) =>
+  Number(calc.entryCount) > 1
+    ? calc.layers.slice(0, Number(calc.entryCount))
+    : [{ opp: calc.oppositeOdds, back: calc.entryOdds, stake: calc.amount, cashout: calc.exitOdds, fromOpp: calc.fromOpposite }];
+
+// Gives each saved entry a new investment (stakes[i]) and works the picture data out again.
+export function entriesWithStakes(info, calc, stakes) {
+  return rebuildEntries(info, calc, savedEntries(calc).map((l, i) => ({ ...l, stake: String(stakes[i]) })));
+}
+
+function rebuildEntries(info, calc, kept) {
   const margin = calc.marginPct === "" || calc.marginPct === undefined ? 0 : parseFloat(calc.marginPct);
   const parsed = kept.map((l) => ({ entry: exactBackOdds(l.back, l.opp, l.fromOpp), investment: parseFloat(l.stake), exit: parseFloat(l.cashout) }));
   let rows;
@@ -299,9 +315,9 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
   const [saving, setSaving] = useState(false);
   // Investments already saved with the match are locked until you choose to edit them
   const savedCount = ongoing && ongoing.init ? Number(init.entryCount) || 1 : 0;
-  const [locked, setLocked] = useState([0, 1, 2].map((i) => i < savedCount && !(ongoing && ongoing.unlocked)));
-  const [lockable, setLockable] = useState(savedCount); // how many entries have been saved
-  const lockFor = (i) => (i < lockable ? { locked: locked[i], onToggle: () => setLocked(locked.map((x, j) => (j === i ? !x : x))) } : undefined);
+  const [locked, setLocked] = useState([0, 1, 2].map((i) => i < savedCount));
+  // Saved investments can only be changed from the match card ("Unlock and edit")
+  const lockFor = (i) => (locked[i] ? { locked: true } : undefined);
   useBackLayer(true, onClose);
   const [mode, setMode] = useState(init.mode ?? "profit"); // "profit" | "investment" | "exit" | "average"
   const [oppositeOdds, setOppositeOdds] = useState(init.oppositeOdds ?? "");
@@ -336,7 +352,6 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
     setLayers([...shown.filter((_, i) => i !== index), EMPTY_LAYER]);
     setTouched([true, true, true]);
     setLocked([...locked.filter((_, i) => i !== index), false]);
-    if (index < lockable) setLockable(lockable - 1);
     setEntryCount(String(Number(entryCount) - 1));
   };
   const changeLayer = (index, field, value) => {
@@ -479,7 +494,6 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
       setSavedSig(JSON.stringify(state));
       const n = layered ? Number(entryCount) : 1;
       setLocked([0, 1, 2].map((i) => i < n));
-      setLockable(n);
     }
   };
   const keepButton = canKeep && (
