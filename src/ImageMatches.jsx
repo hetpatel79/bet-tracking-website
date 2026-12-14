@@ -6,7 +6,7 @@ import { rowsFromScan, rowStatus, buildItem } from "./scanMatch.js";
 import { capitals } from "./seriesData.js";
 
 const MAX_PICTURES = 5;
-const GREETING = "Hi! I'm your cricket schedule assistant. Ask me for matches, like \u201Cmatches today\u201D, \u201CIndia's next match\u201D, \u201CT20 matches next week\u201D or \u201Cwomen's matches this month\u201D, or send a schedule picture. I only handle schedules, not live scores. You pick the matches and I add them for you.";
+const GREETING = "Hi! I'm your cricket schedule assistant. Ask me for matches, like \u201Cmatches today\u201D, \u201CIndia's next match\u201D, \u201CT20 matches next week\u201D or \u201Cwomen's matches this month\u201D, or send a schedule picture. I show men\u2019s matches unless you ask for women\u2019s, and I only handle schedules, not live scores. You pick the matches and I add them for you.";
 const CHIPS = [["Today's matches", "Show me all cricket matches today"], ["Tomorrow", "Show me all cricket matches tomorrow"], ["Next 7 days", "Show me all cricket matches in the next 7 days"], ["India's next match", "When is India's next match?"]];
 
 function Bubble({ me, error, children }) {

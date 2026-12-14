@@ -94,7 +94,9 @@ function simplePlan(text, today) {
   return { intent: "schedule", dateFrom: from, dateTo: days ? addDays(today, Math.min(30, Number(days[1]))) : from, query: `cricket matches schedule ${text}` };
 }
 
-const list = (v, max, len) => (Array.isArray(v) ? v.map((x) => str(x, len)).filter(Boolean).slice(0, max) : []);
+// The model sometimes answers the word "null" for an empty field
+const clean = (v, len) => { const x = str(v, len); return /^(null|none|n\/a|na|undefined|nil|-)$/i.test(x) ? "" : x; };
+const list = (v, max, len) => (Array.isArray(v) ? v.map((x) => clean(x, len)).filter(Boolean).slice(0, max) : []);
 const cats = (v) => list(v, 4, 20).map((c) => CATEGORIES.find((k) => k.toLowerCase().replace(/[^a-z]/g, "") === c.toLowerCase().replace(/[^a-z]/g, "")) || (/women/i.test(c) ? "Women's" : "")).filter(Boolean);
 const norm = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 const fmt = (f) => { const x = String(f ?? "").toUpperCase().replace(/[^A-Z0-9]/g, ""); return x === "100" || x === "THEHUNDRED" ? "HUNDRED" : x; };
@@ -137,17 +139,22 @@ export async function askAssistant(req, res) {
   if (to < from) [from, to] = [to, from];
   if (from < today) from = today;
   if (to < from) to = from;
-  const nextOnly = plan.nextOnly === true;
+  // "When is India's next match?" is not about today: look ahead, whatever dates the model put in
+  const nextOnly = plan.nextOnly === true || /\bnext\s+(?!week|month|weekend|year|\d|few|couple|fortnight|days?\b)[^?.]*\b(match|matches|game|games|test|odi|t20|t20i|series|fixture|fixtures)\b/i.test(text) || (/\bwhen\b[^?.]*\b(play|plays|playing)\b/i.test(text) && list(plan.teams, 4, 40).length > 0);
+  if (nextOnly) to = addDays(from, 120);
   if (to > addDays(from, nextOnly ? 120 : 31)) to = addDays(from, nextOnly ? 120 : 31);
   const only = cats(plan.categories);
   const without = cats(plan.excludeCategories);
   const formats = list(plan.formats, 4, 12).map(fmt);
   const teams = list(plan.teams, 4, 40);
-  const tournament = str(plan.tournament, 60);
-  const sections = (only.length ? CATEGORIES.filter((c) => only.includes(c)) : CATEGORIES).filter((c) => !without.includes(c));
-  const query = str(plan.query, 140) || `cricket matches schedule ${[...teams, tournament].join(" ")}`;
+  const tournament = clean(plan.tournament, 60);
+  // Men's matches unless the person asks for women's
+  const womenAsked = /\b(women|womens|women's|woman|ladies|girls|female|wbbl|wpl)\b/i.test([text, ...history.filter((h) => h.role === "user").slice(-2).map((h) => h.text)].join(" "));
+  const base = only.length ? CATEGORIES.filter((c) => only.includes(c)) : womenAsked ? CATEGORIES : CATEGORIES.filter((c) => c !== "Women's");
+  const sections = base.filter((c) => !without.includes(c));
+  const query = clean(plan.query, 140) || `cricket matches schedule ${[...teams, tournament].join(" ")}`;
 
-  const cacheKey = JSON.stringify([from, to, sections, formats, teams, tournament, nextOnly, query.toLowerCase()]);
+  const cacheKey = JSON.stringify([from, to, sections, womenAsked, formats, teams, tournament, nextOnly, query.toLowerCase()]);
   const hit = answers.get(cacheKey);
   if (hit && Date.now() - hit.at < (from > today ? 3 * 3600 * 1000 : 30 * 60 * 1000)) return res.json({ ...hit.body, matches: liveFilter(hit.body.matches) });
 
@@ -166,7 +173,7 @@ export async function askAssistant(req, res) {
   }
 
   const span = from === to ? nice(from) : `${nice(from)} to ${nice(to)}`;
-  const queries = [`${query} ${span}`];
+  const queries = [nextOnly ? `${query} upcoming schedule fixtures` : `${query} ${span}`];
   if (!nextOnly && to > addDays(from, 3)) queries.push(`cricket fixtures ${nice(from)} ${nice(to)} ${tournament || teams.join(" ")}`.trim());
   const found = (await Promise.all(queries.map((q) => tavilyResults(q, day, DOMAINS)))).flat();
   // Only the three trusted sites are used, even if the search returned something else
@@ -175,7 +182,8 @@ export async function askAssistant(req, res) {
     entry.count -= 1;
     return res.status(503).json({ message: "I could not get the schedule from CREX, Cricbuzz or ESPNcricinfo right now. Please try again in a few minutes or add the matches by hand." });
   }
-  const sources = [...new Map(results.map((r) => [r.url, { title: r.title || r.url, url: r.url }])).values()].slice(0, 5);
+  // One link per site
+  const sources = [...new Map(results.map((r) => [new URL(r.url).hostname.replace(/^(www|m)\./, ""), { title: r.title || r.url, url: r.url }])).values()].slice(0, 3);
 
   const context = results.map((r) => `[${new URL(r.url).hostname}] ${r.title}\n${r.content}`).join("\n---\n").slice(0, 12000);
   let raw = null;
@@ -217,9 +225,15 @@ export async function askAssistant(req, res) {
 
   const shown = nextOnly ? CATEGORIES.filter((c) => matches.some((m) => m.category === c)) : sections;
   const what = [formats.join("/"), only.length ? only.join(" + ") : "", tournament, teams.join(" / ")].filter(Boolean).join(" ");
+  const men = !womenAsked && !only.length ? "men's " : "";
+  const range = from === to ? `on ${nice(from)}` : `from ${nice(from)} to ${nice(to)}`;
   const intro = matches.length
-    ? nextOnly ? `Here ${matches.length === 1 ? "is" : "are"} the next ${matches.length === 1 ? "match" : "matches"}${teams.length ? ` for ${teams.join(" / ")}` : ""}.` : `Here are ${what ? `the ${what} ` : "all the "}matches ${from === to ? `on ${nice(from)}` : `from ${nice(from)} to ${nice(to)}`}.`
-    : `I could not find ${what ? `${what} ` : ""}matches ${from === to ? `on ${nice(from)}` : `from ${nice(from)} to ${nice(to)}`} on CREX, Cricbuzz or ESPNcricinfo.`;
+    ? nextOnly
+      ? `Here ${matches.length === 1 ? "is" : "are"} the next ${matches.length === 1 ? "match" : "matches"}${teams.length ? ` for ${teams.join(" / ")}` : ""}.`
+      : `Here are ${what ? `the ${what} ` : `all the ${men}`}matches ${range}.`
+    : nextOnly
+      ? `I could not find any upcoming ${men}${teams.length ? `${teams.join(" / ")} ` : ""}matches on CREX, Cricbuzz or ESPNcricinfo.`
+      : `I could not find ${what ? `${what} ` : men}matches ${range} on CREX, Cricbuzz or ESPNcricinfo.`;
   const body = { type: "matches", intro, sections: shown, matches, sources };
   if (answers.size > 200) answers.delete(answers.keys().next().value);
   answers.set(cacheKey, { at: Date.now(), body });
