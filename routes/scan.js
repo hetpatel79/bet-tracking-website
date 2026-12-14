@@ -59,14 +59,26 @@ async function geminiCall(kind, options) {
   const preferred = kind === "search" ? process.env.GEMINI_SEARCH_MODEL : process.env.GEMINI_MODEL;
   const models = rankModels(kind, await usableModels(key), preferred);
   let last = null;
+  const attempts = [];
   for (const model of models) {
     last = await fetch(`${API}/models/${encodeURIComponent(model)}:generateContent`, options);
     if (last.ok) return last;
+    // What Google said, so a failure can be understood from the screen or the logs
+    let why = "";
+    try {
+      why = String(JSON.parse(await last.clone().text())?.error?.message ?? "").replace(/\s+/g, " ").slice(0, 110);
+    } catch {
+      why = "";
+    }
+    attempts.push(`${model}: ${last.status}${why ? ` ${why}` : ""}`);
+    last.attempts = attempts;
     // Only a bad or missing model, a refused key for that model or a used-up quota moves on to the next model
     if (![400, 403, 404, 429, 503].includes(last.status)) return last;
   }
   return last;
 }
+
+const detail = (reply) => (reply?.attempts?.length ? ` (${reply.attempts.join(" | ").slice(0, 380)})` : "");
 
 const str = (value, max) => String(value ?? "").trim().replace(/\s+/g, " ").slice(0, max);
 
@@ -259,9 +271,9 @@ export async function scanImage(req, res) {
   }
   if (!reply.ok) {
     entry.count -= 1;
-    if (reply.status === 429) return res.status(503).json({ message: "The free picture reader is busy right now. Please try again in a few minutes or add the match by hand." });
-    console.error("Gemini error", reply.status);
-    return res.status(502).json({ message: "The picture reader could not answer. Please try again later." });
+    if (reply.status === 429) return res.status(503).json({ message: `The free picture reader is busy right now. Please try again in a few minutes or add the match by hand.${detail(reply)}` });
+    console.error("Gemini error", detail(reply));
+    return res.status(502).json({ message: `The picture reader could not answer. Please try again later.${detail(reply)}` });
   }
   let raw = null;
   try {
@@ -321,9 +333,9 @@ time is the start time in Indian Standard Time, 24-hour HH:MM. Use null when you
   }
   if (!reply.ok) {
     entry.count -= 1;
-    if (reply.status === 429) return res.status(503).json({ message: "The free search is busy right now. Please try again in a few minutes or add the matches by hand." });
-    console.error("Gemini search error", reply.status);
-    return res.status(502).json({ message: "The search could not answer. Please try again later." });
+    if (reply.status === 429) return res.status(503).json({ message: `The free search is busy right now. Please try again in a few minutes or add the matches by hand.${detail(reply)}` });
+    console.error("Gemini search error", detail(reply));
+    return res.status(502).json({ message: `The search could not answer. Please try again later.${detail(reply)}` });
   }
   const list = jsonArray(answerText(await reply.json().catch(() => null)));
   let matches = cleanScan({ matches: list || [] }).map((m) => ({ ...m, fromWeb: true }));
