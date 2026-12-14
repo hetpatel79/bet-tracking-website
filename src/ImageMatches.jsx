@@ -6,7 +6,8 @@ import { rowsFromScan, rowStatus, buildItem } from "./scanMatch.js";
 import { capitals } from "./seriesData.js";
 
 const MAX_PICTURES = 5;
-const GREETING = "Hi! Ask me about cricket schedules in your own words, or send a schedule picture. I show men\u2019s matches unless you ask for women\u2019s, and I only handle schedules, not live scores. You pick the matches and I add them for you.";
+const THOUGHTS = ["Patience wins Test matches, and so does a good line and length.", "A good captain reads the pitch before the toss.", "Every great innings starts with the next ball.", "Form is temporary, class is permanent.", "Catches win matches.", "Play the ball, not the scoreboard.", "Hard work beats talent when talent does not work hard.", "Stay calm: the last over is only six balls.", "Champions keep going when the pitch turns."];
+const thought = () => THOUGHTS[Math.floor(Math.random() * THOUGHTS.length)];
 
 function Bubble({ me, error, children }) {
   return (
@@ -21,7 +22,7 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
   const fileInput = useRef(null);
   const endRef = useRef(null);
   const nextId = useRef(1);
-  const [messages, setMessages] = useState([{ id: 0, role: "bot", text: GREETING }]);
+  const [messages, setMessages] = useState([]);
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState("");
   const [rows, setRows] = useState([]);
@@ -56,11 +57,11 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
     setBusy(true);
     setCurrent(null);
     say({ role: "me", images: list.map((f) => URL.createObjectURL(f)) });
-    const id = say({ role: "bot", text: list.length > 1 ? "Reading your pictures..." : "Reading your picture..." });
+    const id = say({ role: "bot", text: thought() });
     const found = [];
     let problem = "";
     for (let i = 0; i < list.length; i += 1) {
-      if (list.length > 1) change(id, { text: `Reading picture ${i + 1} of ${list.length}...` });
+      if (list.length > 1) 
       try {
         found.push(...(await readSchedule(list[i])));
       } catch (e) {
@@ -82,7 +83,7 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
     setCurrent(null);
     setText("");
     say({ role: "me", text: t });
-    const id = say({ role: "bot", text: "Searching CREX, Cricbuzz and ESPNcricinfo..." });
+    const id = say({ role: "bot", text: thought() });
     try {
       const answer = await askAssistant({ text: t, history });
       if (answer.type === "matches") {
@@ -92,7 +93,7 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
         setPicked(new Set());
         setSections(answer.sections || null);
         setCurrent(id);
-        change(id, { text: answer.intro, results: true, sources: answer.sources || [] });
+        change(id, { text: answer.intro, results: true });
       } else {
         change(id, { text: answer.message });
       }
@@ -233,7 +234,7 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
   const iconButton = { background: "rgba(184,134,11,0.1)", border: "1px solid rgba(184,134,11,0.3)", borderRadius: "10px", width: "40px", height: "40px", display: "flex", alignItems: "center", justifyContent: "center", color: "#8A6508", cursor: "pointer", flexShrink: 0 };
 
   return (
-    <Sheet title="Match assistant" subtitle="Cricket schedules from CREX, Cricbuzz and ESPNcricinfo" onClose={onClose} maxWidth={480}>
+    <Sheet title="Match assistant" onClose={onClose} maxWidth={480}>
       <input ref={fileInput} type="file" accept="image/*" multiple hidden aria-label="Choose schedule pictures" onChange={(e) => { sendPictures(e.target.files); e.target.value = ""; }} />
       <div style={{ display: "flex", flexDirection: "column", height: "min(68vh, 620px)" }}>
         <div style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: "10px", paddingBottom: "8px" }}>
@@ -246,14 +247,6 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
               )}
               {m.text && <span>{m.text}</span>}
               {m.results && m.id === current && review()}
-              {m.sources?.length > 0 && (
-                <p style={{ margin: 0, fontSize: "11px", color: "#8A8270" }}>
-                  Sources:{" "}
-                  {m.sources.map((src, i) => (
-                    <span key={src.url}>{i ? " \u00B7 " : ""}<a href={src.url} target="_blank" rel="noopener noreferrer" style={{ color: "#8A6508" }}>{new URL(src.url).hostname.replace(/^www\./, "")}</a></span>
-                  ))}
-                </p>
-              )}
               {m.done && m.id === messages[messages.length - 1].id && <button type="button" onClick={onClose} className="action-btn" style={primaryButton}>Done</button>}
             </Bubble>
           ))}

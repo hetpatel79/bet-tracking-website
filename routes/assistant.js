@@ -206,7 +206,7 @@ export async function askAssistant(req, res) {
     const found = (await Promise.all(queries.map((q) => tavilyResults(q, day, DOMAINS)))).flat();
     // Only the three trusted sites are used, even if the search returned something else
     const results = found.filter((r) => { try { const u = new URL(r.url); return u.protocol === "https:" && DOMAINS.some((d) => u.hostname === d || u.hostname.endsWith(`.${d}`)); } catch { return false; } });
-    if (!results.length) return { results, raw: null, error: { status: 503, message: "I could not get the schedule from CREX, Cricbuzz or ESPNcricinfo right now. Please try again in a few minutes or add the matches by hand." } };
+    if (!results.length) return { results, raw: null, error: { status: 503, message: "I could not get the schedule right now. Please try again in a few minutes or add the matches by hand." } };
     const context = results.map((r) => `[${new URL(r.url).hostname}] ${r.title}\n${r.content}`).join("\n---\n").slice(0, 12000);
     try {
       const reply = await geminiCall("read", {
@@ -272,9 +272,9 @@ export async function askAssistant(req, res) {
       ? `Here ${matches.length === 1 ? "is" : "are"} the next ${matches.length === 1 ? "match" : "matches"}${teams.length ? ` for ${teams.join(" / ")}` : ""}.`
       : `Here are ${what ? `the ${what} ` : `all the ${men}`}matches ${range}.`
     : nextOnly
-      ? `I could not find any upcoming ${men}${teams.length ? `${teams.join(" / ")} ` : ""}matches on CREX, Cricbuzz or ESPNcricinfo.`
-      : `I could not find ${what ? `${what} ` : men}matches ${range} on CREX, Cricbuzz or ESPNcricinfo.`;
-  const body = { type: "matches", intro, sections: shown, matches, sources };
+      ? `I could not find any upcoming ${men}${teams.length ? `${teams.join(" / ")} ` : ""}matches.`
+      : `I could not find ${what ? `${what} ` : men}matches ${range}.`;
+  const body = { type: "matches", intro, sections: shown, matches };
   if (answers.size > 200) answers.delete(answers.keys().next().value);
   answers.set(cacheKey, { at: Date.now(), body });
   res.json(body);
