@@ -24,3 +24,6 @@ export async function readSchedule(file) {
   }
   return (await apiCall("/scan", { method: "POST", body: JSON.stringify({ image, mime: "image/jpeg" }) })).matches || [];
 }
+
+// No picture: the server searches the web for the matches on a day
+export const findMatchesOnline = async ({ when, query }) => (await apiCall("/scan/find", { method: "POST", body: JSON.stringify({ when, query }) })).matches || [];

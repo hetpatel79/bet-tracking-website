@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
-import { ImagePlus } from "lucide-react";
+import { ImagePlus, Search } from "lucide-react";
 import { S, CalcToggle, Sheet, primaryButton } from "./ui.jsx";
-import { readSchedule } from "./imageScan.js";
+import { readSchedule, findMatchesOnline } from "./imageScan.js";
 import { rowsFromScan, rowStatus, buildItem } from "./scanMatch.js";
 import { capitals } from "./seriesData.js";
 
@@ -17,6 +17,8 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [added, setAdded] = useState(0);
+  const [when, setWhen] = useState("today");
+  const [query, setQuery] = useState("");
 
   const choose = async (files) => {
     const list = [...files].slice(0, MAX_PICTURES);
@@ -43,6 +45,25 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
     setRows(rowsFromScan(found));
     setOff(new Set());
     setStage("review");
+  };
+
+  const search = async () => {
+    setErr("");
+    setStage("reading");
+    setProgress(`Searching for ${when === "today" ? "today's" : "tomorrow's"} matches...`);
+    try {
+      const found = await findMatchesOnline({ when, query: query.trim() });
+      if (!found.length) {
+        setStage("pick");
+        return setErr("No matches were found. Try another tournament name, or add the match by hand.");
+      }
+      setRows(rowsFromScan(found));
+      setOff(new Set());
+      setStage("review");
+    } catch (e) {
+      setStage("pick");
+      setErr(e.message);
+    }
   };
 
   const edit = (key, patch) => setRows((list) => list.map((r) => (r.key === key ? { ...r, ...patch } : r)));
@@ -76,15 +97,25 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
   };
 
   return (
-    <Sheet title="Add from image" subtitle="Read matches from a schedule picture" onClose={onClose} maxWidth={480}>
+    <Sheet title="Add matches with AI" subtitle="From a schedule picture, or by searching" onClose={onClose} maxWidth={480}>
       <input ref={input} type="file" accept="image/*" multiple hidden aria-label="Choose schedule pictures" onChange={(e) => { choose(e.target.files); e.target.value = ""; }} />
 
       {stage === "pick" && (
         <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+          {err && <p role="alert" style={{ margin: 0, fontSize: "13px", color: "#B23B3B" }}>{err}</p>}
           <p style={{ margin: 0, fontSize: "13px", color: "#6B6252", lineHeight: 1.5 }}>Choose a schedule picture from WhatsApp, Crex or Cricbuzz. The teams, tournament, match number and start time are read for you. You check them and add. Later you only enter the result.</p>
           <button type="button" onClick={() => input.current?.click()} className="action-btn" style={{ ...primaryButton, display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}><ImagePlus size={18} />Choose picture</button>
           <p style={{ margin: 0, fontSize: "11px", color: "#8A8270" }}>You can choose up to {MAX_PICTURES} pictures at once. Do not upload private pictures: they are sent to a free reading service.</p>
-          {err && <p role="alert" style={{ margin: 0, fontSize: "13px", color: "#B23B3B" }}>{err}</p>}
+          <div style={{ borderTop: "1px solid rgba(27,23,16,0.1)", paddingTop: "14px", display: "flex", flexDirection: "column", gap: "12px" }}>
+            <p style={{ margin: 0, fontSize: "13px", fontWeight: "800", color: "#1B1710" }}>No picture? Find matches online</p>
+            <CalcToggle value={when} onChange={setWhen} options={[{ key: "today", label: "Today" }, { key: "tomorrow", label: "Tomorrow" }]} />
+            <label>
+              <span style={S.label}>TOURNAMENT OR TEAM (OPTIONAL)</span>
+              <input value={query} onChange={(e) => setQuery(e.target.value)} maxLength={60} placeholder="e.g. ILT20, BBL, India" style={S.input} />
+            </label>
+            <button type="button" onClick={search} className="action-btn" style={{ ...primaryButton, display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", background: "transparent", color: "#8A6508", border: "1px solid rgba(184,134,11,0.45)", boxShadow: "none" }}><Search size={18} />Find matches</button>
+            <p style={{ margin: 0, fontSize: "11px", color: "#8A8270" }}>Searched on the web. Check every match before adding, because the list can be incomplete or wrong. Times are in Indian time.</p>
+          </div>
         </div>
       )}
 
@@ -119,7 +150,7 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
                   <span style={S.label}>YOUR TEAM</span>
                   <CalcToggle value={r.mine} onChange={(mine) => edit(r.key, { mine })} options={[{ key: "A", label: capitals(r.teamA).slice(0, 18) }, { key: "B", label: capitals(r.teamB).slice(0, 18) }]} />
                 </div>
-                {r.fromWeb && <p style={{ margin: 0, fontSize: "11px", color: "#8A6508" }}>Tournament (and number) found on the web. Please check.</p>}
+                {r.fromWeb && <p style={{ margin: 0, fontSize: "11px", color: "#8A6508" }}>Found on the web. Please check the details.</p>}
                 {!st.ok && <p style={{ margin: 0, fontSize: "12px", color: "#B23B3B" }}>{st.reason}</p>}
               </div>
             );

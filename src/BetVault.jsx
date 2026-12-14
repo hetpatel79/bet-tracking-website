@@ -472,7 +472,7 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
                 <button onClick={() => { setTab("series"); setAddSignal((n) => n + 1); }} className="nav-btn" style={{ ...tile, ...tileSoft }}><Trophy size={18} />Add Tournament / Tour</button>
                 <button onClick={() => (sample ? notSaved() : setShowScan(true))} className="nav-btn" style={{ ...tile, gridColumn: "1 / -1", flexDirection: "row", justifyContent: "flex-start", gap: "14px", minHeight: "64px", padding: "12px 16px", textAlign: "left", color: "#1B1710" }}>
                   <span style={{ width: "42px", height: "42px", borderRadius: "12px", background: "rgba(184,134,11,0.12)", color: "#8A6508", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><ImagePlus size={22} /></span>
-                  <span style={{ fontSize: "15px", fontWeight: "700" }}>Add Matches from Image</span>
+                  <span style={{ fontSize: "15px", fontWeight: "700" }}>Add Matches with AI</span>
                   <ChevronRight size={18} style={{ marginLeft: "auto", color: "#B8860B", flexShrink: 0 }} />
                 </button>
                 <button onClick={() => setShowCalculator(true)} className="nav-btn" style={{ ...tile, gridColumn: "1 / -1", flexDirection: "row", justifyContent: "flex-start", gap: "14px", minHeight: "64px", padding: "12px 16px", textAlign: "left", color: "#1B1710" }}>

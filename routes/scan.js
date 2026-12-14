@@ -92,15 +92,30 @@ Ignore advertising, website names, betting offers and anything that is not a mat
 
 
 const searched = { day: "", count: 0 };
+function takeSearch(day) {
+  if (searched.day !== day) { searched.day = day; searched.count = 0; }
+  if (searched.count >= SEARCHES_PER_DAY) return false;
+  searched.count += 1;
+  return true;
+}
+
+// Plain text from a Gemini answer, and the first JSON array inside it
+const answerText = (data) => String(data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") ?? "");
+const jsonArray = (text) => {
+  try {
+    const found = JSON.parse(text.slice(text.indexOf("["), text.lastIndexOf("]") + 1));
+    return Array.isArray(found) ? found : null;
+  } catch {
+    return null;
+  }
+};
 
 // A match whose tournament is not on the picture is looked up on the web (Google Search through Gemini).
 // Search cannot be combined with a fixed JSON format, so the answer is read from plain text and cleaned.
 export async function lookUpTournaments(matches, key, day) {
   const need = matches.map((m, i) => ({ m, i })).filter(({ m }) => !m.tournament);
   if (!need.length) return matches;
-  if (searched.day !== day) { searched.day = day; searched.count = 0; }
-  if (searched.count >= SEARCHES_PER_DAY) return matches;
-  searched.count += 1;
+  if (!takeSearch(day)) return matches;
   const lines = need.map(({ m, i }) => `${i}. ${m.sport}: ${m.teamA} vs ${m.teamB}${m.date ? ` on ${m.date}` : ""}`).join("\n");
   try {
     const reply = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(SEARCH_MODEL())}:generateContent`, {
@@ -191,5 +206,62 @@ export async function scanImage(req, res) {
   if (raw && matches.length) matches = await lookUpTournaments(matches, key, day);
   if (cache.size > 300) cache.delete(cache.keys().next().value);
   if (raw) cache.set(hash, { at: Date.now(), matches });
+  res.json({ matches });
+}
+
+// "Find matches" with no picture: asks Gemini with Google Search for the matches on a day.
+const FIND_PER_USER_PER_DAY = 15;
+const found = new Map(); // day + search text -> { at, matches }
+const foundUsed = new Map();
+const istDay = (offsetDays) => new Date(Date.now() + offsetDays * DAY + 5.5 * 3600 * 1000).toISOString().slice(0, 10); // India date
+
+export async function findMatches(req, res) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return res.status(503).json({ message: "Finding matches is not set up yet. Please add the match by hand." });
+  const when = req.body?.when === "tomorrow" ? "tomorrow" : "today";
+  const text = str(req.body?.query, 60);
+  const date = istDay(when === "tomorrow" ? 1 : 0);
+  const cacheKey = `${date}|${text.toLowerCase()}`;
+  const hit = found.get(cacheKey);
+  if (hit && Date.now() - hit.at < 3 * 3600 * 1000) return res.json({ matches: hit.matches });
+
+  const u = foundUsed.get(req.user.id);
+  const entry = u && u.day === date ? u : { day: date, count: 0 };
+  if (entry.count >= FIND_PER_USER_PER_DAY) return res.status(429).json({ message: `You can search ${FIND_PER_USER_PER_DAY} times a day. Please add matches by hand or try tomorrow.` });
+  if (!takeSearch(istDay(0))) return res.status(503).json({ message: "The free search is used up for today. Please add matches by hand or try tomorrow." });
+  entry.count += 1;
+  foundUsed.set(req.user.id, entry);
+
+  const only = text ? ` Only include matches of or involving: ${JSON.stringify(text)}.` : "";
+  let reply;
+  try {
+    reply = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(SEARCH_MODEL())}:generateContent`, {
+      method: "POST",
+      signal: AbortSignal.timeout(40000),
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: `Search the web for cricket matches scheduled on ${date} (India date).${only} Include international matches and the main leagues.
+Answer with only a JSON array like [{"sport":"Cricket","tournament":"ILT20","teamA":"Abu Dhabi Knight Riders","teamB":"Dubai Capitals","format":"T20","matchNumber":30,"date":"${date}","time":"20:00"}].
+time is the start time in Indian Standard Time, 24-hour HH:MM. Use null when you are not sure. Do not invent matches. If there are none, answer [].` }] }],
+        tools: [{ google_search: {} }],
+        generationConfig: { temperature: 0 },
+      }),
+    });
+  } catch {
+    entry.count -= 1;
+    return res.status(504).json({ message: "The search took too long. Please try again." });
+  }
+  if (!reply.ok) {
+    entry.count -= 1;
+    if (reply.status === 429) return res.status(503).json({ message: "The free search is busy right now. Please try again in a few minutes or add the matches by hand." });
+    console.error("Gemini search error", reply.status);
+    return res.status(502).json({ message: "The search could not answer. Please try again later." });
+  }
+  const list = jsonArray(answerText(await reply.json().catch(() => null)));
+  const matches = cleanScan({ matches: list || [] }).map((m) => ({ ...m, fromWeb: true }));
+  if (list) {
+    if (found.size > 200) found.delete(found.keys().next().value);
+    found.set(cacheKey, { at: Date.now(), matches });
+  }
   res.json({ matches });
 }
