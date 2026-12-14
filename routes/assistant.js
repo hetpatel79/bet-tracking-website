@@ -99,6 +99,24 @@ const cats = (v) => list(v, 4, 20).map((c) => CATEGORIES.find((k) => k.toLowerCa
 const norm = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 const fmt = (f) => { const x = String(f ?? "").toUpperCase().replace(/[^A-Z0-9]/g, ""); return x === "100" || x === "THEHUNDRED" ? "HUNDRED" : x; };
 
+// How long a match usually lasts, in hours. A match that started and is inside this time is Live; after it, it is over.
+const HOURS = { T10: 2, T20: 3.5, HUNDRED: 3, ODI: 8, TEST: 120 };
+const startOf = (m) => (m.date && m.time ? new Date(`${m.date}T${m.time}:00+05:30`).getTime() : null);
+
+// Drops matches that are already over and marks the ones being played as Live. Done again on every answer,
+// also for saved ones, because time passes.
+export function liveFilter(matches, now = Date.now()) {
+  return matches
+    .filter((m) => m.status !== "Completed")
+    .map((m) => {
+      const start = startOf(m);
+      if (start === null) return m;
+      const end = start + (HOURS[m.format] ?? 3.5) * 3600 * 1000;
+      return now >= end ? null : now >= start ? { ...m, status: "Live" } : m.status === "Live" ? { ...m, status: "Upcoming" } : m;
+    })
+    .filter(Boolean);
+}
+
 const answers = new Map(); // question as plain data -> { at, body }
 
 export async function askAssistant(req, res) {
@@ -131,7 +149,7 @@ export async function askAssistant(req, res) {
 
   const cacheKey = JSON.stringify([from, to, sections, formats, teams, tournament, nextOnly, query.toLowerCase()]);
   const hit = answers.get(cacheKey);
-  if (hit && Date.now() - hit.at < 3 * 3600 * 1000) return res.json(hit.body);
+  if (hit && Date.now() - hit.at < (from > today ? 3 * 3600 * 1000 : 30 * 60 * 1000)) return res.json({ ...hit.body, matches: liveFilter(hit.body.matches) });
 
   // The limit counts questions that need a search, not refusals
   const day = today;
@@ -190,7 +208,8 @@ export async function askAssistant(req, res) {
   if (formats.length) matches = matches.filter((m) => formats.includes(m.format));
   if (teams.length) matches = matches.filter((m) => teams.some((t) => norm(`${m.teamA} ${m.teamB}`).includes(norm(t))));
   if (tournament) matches = matches.filter((m) => !m.tournament || norm(m.tournament).includes(norm(tournament)) || norm(tournament).includes(norm(m.tournament)));
-  matches = matches.map((m) => ({ ...m, category: m.category || "Leagues", status: m.status || "Upcoming" })).filter((m) => sections.includes(m.category) && m.status !== "Completed");
+  matches = matches.map((m) => ({ ...m, category: m.category || "Leagues", status: m.status || "Upcoming" })).filter((m) => sections.includes(m.category));
+  matches = liveFilter(matches); // not the matches that are already over, and Live for the ones being played
   const seen = new Set();
   matches = matches.filter((m) => { const k = `${norm(m.teamA)}|${norm(m.teamB)}|${m.date}`; const r = `${norm(m.teamB)}|${norm(m.teamA)}|${m.date}`; if (seen.has(k) || seen.has(r)) return false; seen.add(k); return true; });
   matches.sort((a, b) => `${a.date} ${a.time || "99:99"}`.localeCompare(`${b.date} ${b.time || "99:99"}`));

@@ -87,7 +87,8 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
     try {
       const answer = await askAssistant({ text: t, history });
       if (answer.type === "matches") {
-        const list = rowsFromScan(answer.matches || []);
+        // Matches that are already over are not shown
+        const list = rowsFromScan(answer.matches || []).filter((r) => rowStatus(series, r, ongoing).reason !== "This match has already finished.");
         setRows(list);
         setPicked(new Set());
         setSections(answer.sections || null);
@@ -178,7 +179,7 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
             <div style={{ display: "flex", alignItems: "center", gap: "10px", justifyContent: "space-between" }}>
               <span style={{ minWidth: 0 }}>
                 <span style={{ display: "block", fontSize: "14px", fontWeight: "800", color: "#1B1710" }}>{capitals(r.teamA)} vs {capitals(r.teamB)}</span>
-                <span style={{ display: "block", fontSize: "12px", color: "#8A8270" }}>{[r.tournament && capitals(r.tournament), r.format, when(r), r.status && r.status !== "Upcoming" ? r.status : ""].filter(Boolean).join("  ·  ") || "Tournament not shown"}</span>
+                <span style={{ display: "block", fontSize: "12px", color: "#8A8270" }}>{[r.tournament && capitals(r.tournament), r.format, when(r)].filter(Boolean).join("  ·  ") || "Tournament not shown"}{r.status === "Live" && <span style={{ color: "#1E8F4E", fontWeight: "800" }}>{"  \u00B7  \u25CF Live"}</span>}</span>
               </span>
               {st.blocked ? (
                 <span style={{ fontSize: "11px", fontWeight: "700", color: "#B23B3B", textAlign: "right", flexShrink: 0, maxWidth: "110px" }}>{st.reason.startsWith("Already") ? "Already added" : "Finished"}</span>
