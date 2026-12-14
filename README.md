@@ -66,6 +66,6 @@ Open the site with `?sample` at the end of the address to see made-up tournament
 | `JWT_SECRET` | Secret used to sign logins (logins last 90 days) |
 | `PORT` | Port for the server |
 | `GEMINI_API_KEY` | Optional. Free key from Google AI Studio. Turns on "Add Matches from Image"; without it that button says reading pictures is not set up. |
-| `GEMINI_MODEL` | Optional. Model name from AI Studio. Default `gemini-flash-lite-latest`. |
-| `GEMINI_SEARCH_MODEL` | Optional. A Gemini 2.5 Flash or Flash-Lite model with free Google Search. Used only when a picture does not show the tournament. Default `gemini-2.5-flash-lite`. |
+| `GEMINI_MODEL` | Optional. Tried first for reading pictures. If it is missing, gone or out of free quota, the server asks Google which models the key can use and tries the next one. |
+| `GEMINI_SEARCH_MODEL` | Optional. Tried first for web search. Models up to 2.5 are tried before newer ones, because free Google Search is on those. |
 | `RESET_ALL_DATA` | Optional. Any text. On the next start, deletes every account and all data once. The text is remembered, so leaving it set does nothing later. |

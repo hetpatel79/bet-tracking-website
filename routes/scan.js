@@ -3,12 +3,70 @@ import { createHash } from "node:crypto";
 // Reads a schedule picture (for example from a WhatsApp channel) and returns the matches in it.
 // Uses Google's Gemini API. Set GEMINI_API_KEY on the server; GEMINI_MODEL is optional.
 const FORMATS = ["T20", "ODI", "TEST", "T10", "HUNDRED"];
-const MODEL = () => process.env.GEMINI_MODEL || "gemini-flash-lite-latest";
-const SEARCH_MODEL = () => process.env.GEMINI_SEARCH_MODEL || "gemini-2.5-flash-lite";
 const PER_USER_PER_DAY = 25;
 const SEARCHES_PER_DAY = 400; // for the whole server, under the free allowance
 const MAX_MATCHES = 20;
 const MIMES = ["image/jpeg", "image/png", "image/webp"];
+
+// ---- Gemini models. Names change over time, so the server does not depend on one name:
+// it tries the name set in GEMINI_MODEL / GEMINI_SEARCH_MODEL first, then asks Google which models this
+// key can use, and moves on to the next one if a model is gone, not allowed or out of free quota.
+const API = "https://generativelanguage.googleapis.com/v1beta";
+const FALLBACK = { read: ["gemini-flash-lite-latest", "gemini-2.5-flash-lite", "gemini-2.5-flash"], search: ["gemini-2.5-flash-lite", "gemini-2.5-flash"] };
+const SKIP = /(tts|image|live|embedding|audio|native|robotics|computer|thinking|exp|vision|aqa|imagen|veo|gemma|learnlm)/i;
+const version = (name) => {
+  const m = /gemini-(\d+(?:\.\d+)?)/.exec(name);
+  return m ? Number(m[1]) : 0;
+};
+let listed = { at: 0, names: [] };
+
+async function usableModels(key) {
+  if (Date.now() - listed.at < 6 * 3600 * 1000) return listed.names;
+  try {
+    const reply = await fetch(`${API}/models?pageSize=200`, { signal: AbortSignal.timeout(10000), headers: { "x-goog-api-key": key } });
+    if (!reply.ok) throw new Error("list");
+    const data = await reply.json();
+    const names = (data.models || [])
+      .filter((m) => (m.supportedGenerationMethods || []).includes("generateContent"))
+      .map((m) => String(m.name || "").replace(/^models\//, ""))
+      .filter((n) => /^gemini-/.test(n) && /flash/.test(n) && !SKIP.test(n));
+    listed = { at: Date.now(), names };
+  } catch {
+    listed = { at: Date.now() - 5 * 3600 * 1000, names: listed.names }; // try again in an hour
+  }
+  return listed.names;
+}
+
+// The models to try, best first
+export function rankModels(kind, names, preferred) {
+  const lite = (n) => (/lite/.test(n) ? 1 : 0);
+  const stable = (n) => (/preview|latest/.test(n) ? 0 : 1);
+  let ordered;
+  if (kind === "search") {
+    // Google Search is free only on the 2.5 models, so those come first
+    const old = names.filter((n) => version(n) <= 2.5).sort((a, b) => version(b) - version(a) || lite(b) - lite(a) || stable(b) - stable(a));
+    const newer = names.filter((n) => version(n) > 2.5).sort((a, b) => version(a) - version(b) || lite(b) - lite(a));
+    ordered = [...old, ...newer];
+  } else {
+    ordered = [...names].sort((a, b) => lite(b) - lite(a) || version(b) - version(a) || stable(b) - stable(a));
+  }
+  return [...new Set([preferred, ...ordered, ...FALLBACK[kind]].filter(Boolean))].slice(0, 5);
+}
+
+// Same shape as fetch: returns the first good answer, or the last failure
+async function geminiCall(kind, options) {
+  const key = options.headers["x-goog-api-key"];
+  const preferred = kind === "search" ? process.env.GEMINI_SEARCH_MODEL : process.env.GEMINI_MODEL;
+  const models = rankModels(kind, await usableModels(key), preferred);
+  let last = null;
+  for (const model of models) {
+    last = await fetch(`${API}/models/${encodeURIComponent(model)}:generateContent`, options);
+    if (last.ok) return last;
+    // Only a bad or missing model, a refused key for that model or a used-up quota moves on to the next model
+    if (![400, 403, 404, 429, 503].includes(last.status)) return last;
+  }
+  return last;
+}
 
 const str = (value, max) => String(value ?? "").trim().replace(/\s+/g, " ").slice(0, max);
 
@@ -118,7 +176,7 @@ export async function lookUpTournaments(matches, key, day) {
   if (!takeSearch(day)) return matches;
   const lines = need.map(({ m, i }) => `${i}. ${m.sport}: ${m.teamA} vs ${m.teamB}${m.date ? ` on ${m.date}` : ""}`).join("\n");
   try {
-    const reply = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(SEARCH_MODEL())}:generateContent`, {
+    const reply = await geminiCall("search", {
       method: "POST",
       signal: AbortSignal.timeout(30000),
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
@@ -176,7 +234,7 @@ export async function scanImage(req, res) {
 
   let reply;
   try {
-    reply = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL())}:generateContent`, {
+    reply = await geminiCall("read", {
       method: "POST",
       signal: AbortSignal.timeout(45000),
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
@@ -235,7 +293,7 @@ export async function findMatches(req, res) {
   const only = text ? ` Only include matches of or involving: ${JSON.stringify(text)}.` : "";
   let reply;
   try {
-    reply = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(SEARCH_MODEL())}:generateContent`, {
+    reply = await geminiCall("search", {
       method: "POST",
       signal: AbortSignal.timeout(40000),
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
