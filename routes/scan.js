@@ -268,16 +268,18 @@ const DETAILS_SCHEMA = {
 // A match with something missing (tournament, match number, date or time) is looked up on the web
 // (Google Search through Gemini). Search cannot be combined with a fixed JSON format, so the answer is
 // read from plain text and cleaned. Only blank details are filled; what was read from the picture is kept.
-export async function lookUpDetails(matches, key, day) {
-  const need = matches.map((m, i) => ({ m, i })).filter(({ m }) => !m.tournament || m.matchNumber === null || !m.date || !m.time);
+export async function lookUpDetails(matches, key, day, opts = {}) {
+  // opts.domains limits the search to some sites; opts.timeOnly looks up only matches without a start time
+  const need = matches.map((m, i) => ({ m, i })).filter(({ m }) => (opts.timeOnly ? !m.time : !m.tournament || m.matchNumber === null || !m.date || !m.time));
   if (!need.length) return matches;
   const lines = need.map(({ m, i }) => `${i}. ${m.sport}: ${m.teamA} vs ${m.teamB}${m.tournament ? ` (${m.tournament})` : ""}${m.date ? ` on ${m.date}` : ""}${m.time ? ` at ${m.time}` : ""}`).join("\n");
-  const question = `For each match below, give the tournament or league it belongs to, its match number in that tournament, its date (YYYY-MM-DD) and its start time in Indian Standard Time (24-hour HH:MM). Leave out anything you are not sure about. Do not guess.\n${lines}`;
+  const question = `For each match below, give the tournament or league it belongs to, its match number in that tournament, its date (YYYY-MM-DD) and its start time in Indian Standard Time (24-hour HH:MM). If only the venue's local time is shown, convert it to Indian Standard Time. Leave out anything you are not sure about. Do not guess.\n${lines}`;
   try {
     let found = null;
     if (process.env.TAVILY_API_KEY) {
-      const queries = [...new Set(need.slice(0, 3).map(({ m }) => `${m.tournament || `${m.teamA} vs ${m.teamB}`} cricket match number schedule ${m.date || ""}`.trim()))];
-      const context = (await Promise.all(queries.map((q) => tavilySearch(q, day)))).filter(Boolean).join("\n---\n");
+      // One search for each tournament and day, up to three
+      const queries = [...new Map(need.map(({ m }) => [`${m.tournament}|${m.date}`, `${m.tournament || ""} ${m.teamA} vs ${m.teamB} cricket ${m.date || ""} match schedule start time IST match number`.replace(/\s+/g, " ").trim()])).values()].slice(0, 3);
+      const context = (await Promise.all(queries.map((q) => tavilyResults(q, day, opts.domains)))).flat().map((r) => `${r.title}\n${r.content}`).join("\n---\n").slice(0, 9000);
       if (context) found = await readResults(key, question, context, DETAILS_SCHEMA);
     }
     if (!Array.isArray(found)) {

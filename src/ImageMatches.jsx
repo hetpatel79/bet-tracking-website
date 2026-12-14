@@ -194,9 +194,9 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
                     <span style={S.label}>NO.</span>
                     <input type="number" inputMode="numeric" min="1" max="500" value={r.number} onChange={(e) => edit(r.key, { number: e.target.value })} aria-label={`Match number for ${r.teamA} vs ${r.teamB}`} style={S.input} />
                   </label>
-                  <label>
+                  <label style={{ minWidth: 0, display: "block" }}>
                     <span style={S.label}>START TIME</span>
-                    <input type="datetime-local" value={r.startsAt} onChange={(e) => edit(r.key, { startsAt: e.target.value })} aria-label={`Start time for ${r.teamA} vs ${r.teamB}`} style={{ ...S.input, minWidth: 0, width: "100%", boxSizing: "border-box" }} />
+                    <input type="datetime-local" value={r.startsAt} onChange={(e) => edit(r.key, { startsAt: e.target.value })} aria-label={`Start time for ${r.teamA} vs ${r.teamB}`} style={{ ...S.input, minWidth: 0, maxWidth: "100%", width: "100%", boxSizing: "border-box", height: 44, appearance: "none", WebkitAppearance: "none", display: "block" }} />
                   </label>
                 </div>
                 <div>
