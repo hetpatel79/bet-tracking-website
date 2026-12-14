@@ -119,6 +119,7 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
                   <span style={S.label}>YOUR TEAM</span>
                   <CalcToggle value={r.mine} onChange={(mine) => edit(r.key, { mine })} options={[{ key: "A", label: capitals(r.teamA).slice(0, 18) }, { key: "B", label: capitals(r.teamB).slice(0, 18) }]} />
                 </div>
+                {r.fromWeb && <p style={{ margin: 0, fontSize: "11px", color: "#8A6508" }}>Tournament (and number) found on the web. Please check.</p>}
                 {!st.ok && <p style={{ margin: 0, fontSize: "12px", color: "#B23B3B" }}>{st.reason}</p>}
               </div>
             );

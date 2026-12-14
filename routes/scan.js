@@ -4,7 +4,9 @@ import { createHash } from "node:crypto";
 // Uses Google's Gemini API. Set GEMINI_API_KEY on the server; GEMINI_MODEL is optional.
 const FORMATS = ["T20", "ODI", "TEST", "T10", "HUNDRED"];
 const MODEL = () => process.env.GEMINI_MODEL || "gemini-flash-lite-latest";
+const SEARCH_MODEL = () => process.env.GEMINI_SEARCH_MODEL || "gemini-2.5-flash-lite";
 const PER_USER_PER_DAY = 25;
+const SEARCHES_PER_DAY = 400; // for the whole server, under the free allowance
 const MAX_MATCHES = 20;
 const MIMES = ["image/jpeg", "image/png", "image/webp"];
 
@@ -88,6 +90,51 @@ const prompt = (today) =>
 - time: the start time in 24-hour HH:MM exactly as shown. Do not convert time zones.
 Ignore advertising, website names, betting offers and anything that is not a match. If there are no matches, return an empty list.`;
 
+
+const searched = { day: "", count: 0 };
+
+// A match whose tournament is not on the picture is looked up on the web (Google Search through Gemini).
+// Search cannot be combined with a fixed JSON format, so the answer is read from plain text and cleaned.
+export async function lookUpTournaments(matches, key, day) {
+  const need = matches.map((m, i) => ({ m, i })).filter(({ m }) => !m.tournament);
+  if (!need.length) return matches;
+  if (searched.day !== day) { searched.day = day; searched.count = 0; }
+  if (searched.count >= SEARCHES_PER_DAY) return matches;
+  searched.count += 1;
+  const lines = need.map(({ m, i }) => `${i}. ${m.sport}: ${m.teamA} vs ${m.teamB}${m.date ? ` on ${m.date}` : ""}`).join("\n");
+  try {
+    const reply = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(SEARCH_MODEL())}:generateContent`, {
+      method: "POST",
+      signal: AbortSignal.timeout(30000),
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: `Search the web. For each match below, find the tournament or league it belongs to, and its match number in that tournament if you can find it.\n${lines}\nAnswer with only a JSON array like [{"index":0,"tournament":"ILT20","matchNumber":30}]. Use null when you are not sure. Do not guess.` }] }],
+        tools: [{ google_search: {} }],
+        generationConfig: { temperature: 0 },
+      }),
+    });
+    if (!reply.ok) return matches;
+    const data = await reply.json();
+    const answer = String(data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") ?? "");
+    const found = JSON.parse(answer.slice(answer.indexOf("["), answer.lastIndexOf("]") + 1));
+    if (!Array.isArray(found)) return matches;
+    const out = matches.map((m) => ({ ...m }));
+    for (const f of found) {
+      const i = Number(f?.index);
+      if (!Number.isInteger(i) || !out[i] || out[i].tournament) continue;
+      const tournament = str(f.tournament, 60);
+      if (!tournament) continue;
+      out[i].tournament = tournament;
+      out[i].fromWeb = true;
+      const n = Number(f.matchNumber);
+      if (out[i].matchNumber === null && Number.isInteger(n) && n >= 1 && n <= 500) out[i].matchNumber = n;
+    }
+    return out;
+  } catch {
+    return matches; // the picture result is still good without the lookup
+  }
+}
+
 const used = new Map(); // user id -> { day, count }
 const cache = new Map(); // picture hash -> { at, matches }
 const DAY = 24 * 3600 * 1000;
@@ -140,7 +187,8 @@ export async function scanImage(req, res) {
   } catch {
     raw = null;
   }
-  const matches = cleanScan(raw);
+  let matches = cleanScan(raw);
+  if (raw && matches.length) matches = await lookUpTournaments(matches, key, day);
   if (cache.size > 300) cache.delete(cache.keys().next().value);
   if (raw) cache.set(hash, { at: Date.now(), matches });
   res.json({ matches });

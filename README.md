@@ -67,4 +67,5 @@ Open the site with `?sample` at the end of the address to see made-up tournament
 | `PORT` | Port for the server |
 | `GEMINI_API_KEY` | Optional. Free key from Google AI Studio. Turns on "Add Matches from Image"; without it that button says reading pictures is not set up. |
 | `GEMINI_MODEL` | Optional. Model name from AI Studio. Default `gemini-flash-lite-latest`. |
+| `GEMINI_SEARCH_MODEL` | Optional. A Gemini 2.5 Flash or Flash-Lite model with free Google Search. Used only when a picture does not show the tournament. Default `gemini-2.5-flash-lite`. |
 | `RESET_ALL_DATA` | Optional. Any text. On the next start, deletes every account and all data once. The text is remembered, so leaving it set does nothing later. |
