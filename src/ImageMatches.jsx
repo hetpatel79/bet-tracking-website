@@ -1,24 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { ClipboardPaste, ImagePlus, Send } from "lucide-react";
 import { S, CalcToggle, Sheet, primaryButton } from "./ui.jsx";
-import { readSchedule, findMatchesOnline } from "./imageScan.js";
+import { readSchedule, askAssistant } from "./imageScan.js";
 import { rowsFromScan, rowStatus, buildItem } from "./scanMatch.js";
 import { capitals } from "./seriesData.js";
 
 const MAX_PICTURES = 5;
-const GREETING = "Hi! Send me a schedule picture (attach it or paste it), or ask me for matches, like “today's ILT20 matches”. You check the matches and I add them for you.";
-
-// "tomorrow's BBL matches" -> { when: "tomorrow", query: "BBL" }
-export function parseRequest(text) {
-  const when = /tomorrow/i.test(text) ? "tomorrow" : "today";
-  const query = text
-    .replace(/\b(today|tomorrow)(['’]?s)?\b/gi, " ")
-    .replace(/\b(matches|match|find|show|me|get|give|schedule|fixtures?|list|of|for|the|on|please|any|all|cricket|playing|are|what|whats|what's|is|there|do|we|have)\b/gi, " ")
-    .replace(/[^\p{L}\p{N} ]/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return { when, query: query.slice(0, 60) };
-}
+const GREETING = "Hi! I'm your cricket schedule assistant. Ask me for matches, like \u201Cmatches today\u201D, \u201CIndia's next match\u201D, \u201CT20 matches next week\u201D or \u201Cwomen's matches this month\u201D, or send a schedule picture. I only handle schedules, not live scores. You pick the matches and I add them for you.";
+const CHIPS = [["Today's matches", "Show me all cricket matches today"], ["Tomorrow", "Show me all cricket matches tomorrow"], ["Next 7 days", "Show me all cricket matches in the next 7 days"], ["India's next match", "When is India's next match?"]];
 
 function Bubble({ me, error, children }) {
   return (
@@ -39,6 +28,7 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
   const [rows, setRows] = useState([]);
   const [picked, setPicked] = useState(() => new Set()); // keys of the matches the person selected
   const [current, setCurrent] = useState(null); // id of the message whose matches can still be added
+  const [sections, setSections] = useState(null); // International, Leagues, Domestic, Women's (null for a picture)
 
   useEffect(() => {
     endRef.current?.scrollIntoView?.({ block: "end" });
@@ -56,6 +46,7 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
     const list = rowsFromScan(found);
     setRows(list);
     setPicked(new Set());
+    setSections(null);
     setCurrent(id);
     change(id, { text: `I found ${list.length} ${list.length === 1 ? "match" : "matches"}. Tap Select on the ones you want, check the details, then tap Add.`, results: true });
   };
@@ -86,14 +77,25 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
   const ask = async (question) => {
     const t = question.trim();
     if (!t || busy) return;
+    // The last few messages, so follow-ups like "only T20" make sense
+    const history = messages.filter((m) => m.text && !m.error && !m.chips && m.id !== 0).slice(-6).map((m) => ({ role: m.role === "me" ? "user" : "assistant", text: m.text }));
     setBusy(true);
     setCurrent(null);
     setText("");
     say({ role: "me", text: t });
-    const { when, query } = parseRequest(t);
-    const id = say({ role: "bot", text: `Searching for ${when === "today" ? "today's" : "tomorrow's"} ${query ? `${query} ` : ""}matches...` });
+    const id = say({ role: "bot", text: "Searching CREX, Cricbuzz and ESPNcricinfo..." });
     try {
-      showMatches(id, await findMatchesOnline({ when, query }));
+      const answer = await askAssistant({ text: t, history });
+      if (answer.type === "matches") {
+        const list = rowsFromScan(answer.matches || []);
+        setRows(list);
+        setPicked(new Set());
+        setSections(answer.sections || null);
+        setCurrent(id);
+        change(id, { text: answer.intro, results: true, sources: answer.sources || [] });
+      } else {
+        change(id, { text: answer.message });
+      }
     } catch (e) {
       change(id, { text: e.message, error: true });
     }
@@ -168,12 +170,7 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
 
   const pill = (on) => ({ background: on ? "linear-gradient(135deg,#B8860B,#D4AF37)" : "rgba(184,134,11,0.1)", border: on ? "none" : "1px solid rgba(184,134,11,0.35)", borderRadius: "999px", padding: "5px 12px", fontSize: "12px", fontWeight: "800", color: on ? "#1B1710" : "#8A6508", cursor: "pointer", fontFamily: "inherit", flexShrink: 0 });
 
-  const review = () => (
-    <>
-      {selectable.length > 1 && (
-        <button type="button" onClick={() => setPicked(allPicked ? new Set() : new Set(selectable.map((r) => r.key)))} style={{ ...pill(false), alignSelf: "flex-end" }}>{allPicked ? "Clear all" : "Select all"}</button>
-      )}
-      {rows.map((r) => {
+  const renderRow = (r) => {
         const st = status(r);
         const on = picked.has(r.key) && !st.blocked;
         return (
@@ -181,7 +178,7 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
             <div style={{ display: "flex", alignItems: "center", gap: "10px", justifyContent: "space-between" }}>
               <span style={{ minWidth: 0 }}>
                 <span style={{ display: "block", fontSize: "14px", fontWeight: "800", color: "#1B1710" }}>{capitals(r.teamA)} vs {capitals(r.teamB)}</span>
-                <span style={{ display: "block", fontSize: "12px", color: "#8A8270" }}>{[r.tournament && capitals(r.tournament), r.format, when(r)].filter(Boolean).join("  ·  ") || "Tournament not shown"}</span>
+                <span style={{ display: "block", fontSize: "12px", color: "#8A8270" }}>{[r.tournament && capitals(r.tournament), r.format, when(r), r.status && r.status !== "Upcoming" ? r.status : ""].filter(Boolean).join("  ·  ") || "Tournament not shown"}</span>
               </span>
               {st.blocked ? (
                 <span style={{ fontSize: "11px", fontWeight: "700", color: "#B23B3B", textAlign: "right", flexShrink: 0, maxWidth: "110px" }}>{st.reason.startsWith("Already") ? "Already added" : "Finished"}</span>
@@ -211,15 +208,32 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
             )}
           </div>
         );
-      })}
-      <button type="button" onClick={add} disabled={busy || !chosen.length} className="action-btn" style={{ ...primaryButton, opacity: chosen.length ? 1 : 0.5 }}>{busy ? "Adding..." : chosen.length ? `Add ${chosen.length} ${chosen.length === 1 ? "match" : "matches"}` : "Select matches to add"}</button>
+  };
+
+  const review = () => (
+    <>
+      {selectable.length > 1 && (
+        <button type="button" onClick={() => setPicked(allPicked ? new Set() : new Set(selectable.map((r) => r.key)))} style={{ ...pill(false), alignSelf: "flex-end" }}>{allPicked ? "Clear all" : "Select all"}</button>
+      )}
+      {sections
+        ? sections.map((name) => {
+            const inSection = rows.filter((r) => r.category === name);
+            return (
+              <div key={name} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                <p style={{ margin: 0, fontSize: "12px", fontWeight: "800", letterSpacing: "0.6px", color: "#8A6508", textTransform: "uppercase" }}>{name} ({inSection.length})</p>
+                {inSection.length ? inSection.map(renderRow) : <p style={{ margin: 0, fontSize: "13px", color: "#8A8270" }}>No matches scheduled</p>}
+              </div>
+            );
+          })
+        : rows.map(renderRow)}
+      {rows.length > 0 && <button type="button" onClick={add} disabled={busy || !chosen.length} className="action-btn" style={{ ...primaryButton, opacity: chosen.length ? 1 : 0.5 }}>{busy ? "Adding..." : chosen.length ? `Add ${chosen.length} ${chosen.length === 1 ? "match" : "matches"}` : "Select matches to add"}</button>}
     </>
   );
 
   const iconButton = { background: "rgba(184,134,11,0.1)", border: "1px solid rgba(184,134,11,0.3)", borderRadius: "10px", width: "40px", height: "40px", display: "flex", alignItems: "center", justifyContent: "center", color: "#8A6508", cursor: "pointer", flexShrink: 0 };
 
   return (
-    <Sheet title="Match assistant" subtitle="Add matches from a picture or just ask" onClose={onClose} maxWidth={480}>
+    <Sheet title="Match assistant" subtitle="Cricket schedules from CREX, Cricbuzz and ESPNcricinfo" onClose={onClose} maxWidth={480}>
       <input ref={fileInput} type="file" accept="image/*" multiple hidden aria-label="Choose schedule pictures" onChange={(e) => { sendPictures(e.target.files); e.target.value = ""; }} />
       <div style={{ display: "flex", flexDirection: "column", height: "min(68vh, 620px)" }}>
         <div style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: "10px", paddingBottom: "8px" }}>
@@ -233,12 +247,20 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
               {m.text && <span>{m.text}</span>}
               {m.chips && (
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-                  {["Today's matches", "Tomorrow's matches"].map((c) => (
-                    <button key={c} type="button" disabled={busy} onClick={() => ask(c)} style={{ background: "rgba(184,134,11,0.1)", border: "1px solid rgba(184,134,11,0.35)", borderRadius: "999px", padding: "6px 12px", fontSize: "13px", fontWeight: "700", color: "#8A6508", cursor: "pointer", fontFamily: "inherit" }}>{c}</button>
+                  {CHIPS.map(([c, question]) => (
+                    <button key={c} type="button" disabled={busy} onClick={() => ask(question)} style={{ background: "rgba(184,134,11,0.1)", border: "1px solid rgba(184,134,11,0.35)", borderRadius: "999px", padding: "6px 12px", fontSize: "13px", fontWeight: "700", color: "#8A6508", cursor: "pointer", fontFamily: "inherit" }}>{c}</button>
                   ))}
                 </div>
               )}
               {m.results && m.id === current && review()}
+              {m.sources?.length > 0 && (
+                <p style={{ margin: 0, fontSize: "11px", color: "#8A8270" }}>
+                  Sources:{" "}
+                  {m.sources.map((src, i) => (
+                    <span key={src.url}>{i ? " \u00B7 " : ""}<a href={src.url} target="_blank" rel="noopener noreferrer" style={{ color: "#8A6508" }}>{new URL(src.url).hostname.replace(/^www\./, "")}</a></span>
+                  ))}
+                </p>
+              )}
               {m.done && m.id === messages[messages.length - 1].id && <button type="button" onClick={onClose} className="action-btn" style={primaryButton}>Done</button>}
             </Bubble>
           ))}
@@ -247,7 +269,7 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
         <form onSubmit={(e) => { e.preventDefault(); ask(text); }} style={{ display: "flex", gap: "8px", alignItems: "center", paddingTop: "10px", borderTop: "1px solid rgba(27,23,16,0.08)" }}>
           <button type="button" aria-label="Choose picture" disabled={busy} onClick={() => fileInput.current?.click()} style={iconButton}><ImagePlus size={19} /></button>
           <button type="button" aria-label="Paste picture" disabled={busy} onClick={pasteButton} style={iconButton}><ClipboardPaste size={19} /></button>
-          <input value={text} onChange={(e) => setText(e.target.value)} maxLength={120} placeholder="Ask for matches..." aria-label="Message" style={{ ...S.input, flex: 1, minWidth: 0, borderRadius: "999px", padding: "10px 16px" }} />
+          <input value={text} onChange={(e) => setText(e.target.value)} maxLength={120} placeholder="Ask about match schedules..." aria-label="Message" style={{ ...S.input, flex: 1, minWidth: 0, borderRadius: "999px", padding: "10px 16px" }} />
           <button type="submit" aria-label="Send" disabled={busy || !text.trim()} style={{ ...iconButton, background: "linear-gradient(135deg,#B8860B,#D4AF37)", color: "#1B1710", border: "none", opacity: busy || !text.trim() ? 0.5 : 1 }}><Send size={18} /></button>
         </form>
       </div>

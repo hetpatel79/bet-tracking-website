@@ -29,7 +29,7 @@ src/
   AuthPage.jsx          Log in and sign up
   Matches.jsx           Stats cards and match cards
   OngoingMatches.jsx    Add Match form, ongoing matches and entering a result
-  ImageMatches.jsx      Add several matches at once from a schedule picture, or by searching online (Gemini)
+  ImageMatches.jsx      Chat assistant: cricket schedules from CREX, Cricbuzz and ESPNcricinfo (routes/assistant.js), or a schedule picture; adds several matches at once
   TradingCalculator.jsx Calculator and result sharing
   WalletModal.jsx       Deposit and withdraw
   Series.jsx            Tournaments and tours: forms, list, matches page, downloads

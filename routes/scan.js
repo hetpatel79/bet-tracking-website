@@ -54,7 +54,7 @@ export function rankModels(kind, names, preferred) {
 }
 
 // Same shape as fetch: returns the first good answer, or the last failure
-async function geminiCall(kind, options) {
+export async function geminiCall(kind, options) {
   const key = options.headers["x-goog-api-key"];
   const preferred = kind === "search" ? process.env.GEMINI_SEARCH_MODEL : process.env.GEMINI_MODEL;
   const models = rankModels(kind, await usableModels(key), preferred);
@@ -78,9 +78,9 @@ async function geminiCall(kind, options) {
   return last;
 }
 
-const detail = (reply) => (reply?.attempts?.length ? ` (${reply.attempts.join(" | ").slice(0, 380)})` : "");
+export const detail = (reply) => (reply?.attempts?.length ? ` (${reply.attempts.join(" | ").slice(0, 380)})` : "");
 
-const str = (value, max) => String(value ?? "").trim().replace(/\s+/g, " ").slice(0, max);
+export const str = (value, max) => String(value ?? "").trim().replace(/\s+/g, " ").slice(0, max);
 
 function cleanFormat(value) {
   const f = String(value ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -103,8 +103,23 @@ export function cleanTime(value) {
   return hm && Number(hm[1]) <= 23 && Number(hm[2]) <= 59 ? `${hm[1].padStart(2, "0")}:${hm[2]}` : "";
 }
 
+export const CATEGORIES = ["International", "Leagues", "Domestic", "Women's"];
+export function cleanCategory(value, m = {}) {
+  const v = String(value ?? "").toLowerCase();
+  const women = /women|\bw\b|wbbl|wpl/i.test(`${v} ${m.tournament ?? ""} ${m.teamA ?? ""} ${m.teamB ?? ""}`);
+  if (women) return "Women's";
+  if (v.includes("international")) return "International";
+  if (v.includes("league")) return "Leagues";
+  if (v.includes("domestic")) return "Domestic";
+  return "Leagues";
+}
+const cleanStatus = (value) => {
+  const v = String(value ?? "").toLowerCase();
+  return v.includes("live") ? "Live" : v.includes("complete") || v.includes("result") || v.includes("finish") ? "Completed" : "Upcoming";
+};
+
 // The model's answer is only data for a form the person checks, but it is still cleaned and limited.
-export function cleanScan(raw, now = new Date()) {
+export function cleanScan(raw, now = new Date(), max = MAX_MATCHES) {
   const list = Array.isArray(raw?.matches) ? raw.matches : [];
   const out = [];
   for (const m of list) {
@@ -124,8 +139,10 @@ export function cleanScan(raw, now = new Date()) {
       matchNumber: Number.isInteger(n) && n >= 1 && n <= 500 ? n : null,
       date,
       time,
+      ...(m.category ? { category: cleanCategory(m.category, m) } : {}),
+      ...(m.status ? { status: cleanStatus(m.status) } : {}),
     });
-    if (out.length >= MAX_MATCHES) break;
+    if (out.length >= max) break;
   }
   return out;
 }
@@ -175,7 +192,7 @@ function takeSearch(day) {
 }
 
 // Plain text from a Gemini answer, and the first JSON array inside it
-const answerText = (data) => String(data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") ?? "");
+export const answerText = (data) => String(data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") ?? "");
 const jsonArray = (text) => {
   try {
     const found = JSON.parse(text.slice(text.indexOf("["), text.lastIndexOf("]") + 1));
@@ -187,36 +204,41 @@ const jsonArray = (text) => {
 
 // ---- Free web search with Tavily (TAVILY_API_KEY). Google Search through Gemini is not free for every key,
 // so when a Tavily key is set the pages are fetched there and Gemini only reads the text.
-const TAVILY_PER_DAY = 30; // 1,000 free credits a month, one per search
+const TAVILY_PER_DAY = Number(process.env.TAVILY_PER_DAY) || 30; // 1,000 free credits a month, one per search
 const tavily = { day: "", count: 0 };
 
-async function tavilySearch(query, day) {
+export async function tavilyResults(query, day, domains) {
   const key = process.env.TAVILY_API_KEY;
-  if (!key) return "";
+  if (!key) return [];
   if (tavily.day !== day) { tavily.day = day; tavily.count = 0; }
-  if (tavily.count >= TAVILY_PER_DAY) return "";
+  if (tavily.count >= TAVILY_PER_DAY) return [];
   tavily.count += 1;
   try {
     const reply = await fetch("https://api.tavily.com/search", {
       method: "POST",
       signal: AbortSignal.timeout(20000),
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-      body: JSON.stringify({ query, search_depth: "basic", max_results: 8, include_answer: false }),
+      body: JSON.stringify({ query, search_depth: "basic", max_results: 8, include_answer: false, ...(domains ? { include_domains: domains } : {}) }),
     });
     if (!reply.ok) {
       console.error("Tavily error", reply.status);
-      return "";
+      return [];
     }
     const data = await reply.json();
-    return (data.results || []).slice(0, 8).map((r) => `${str(r.title, 120)}\n${str(r.content, 700)}`).join("\n---\n").slice(0, 9000);
+    return (data.results || []).slice(0, 8).map((r) => ({ title: str(r.title, 120), url: String(r.url ?? ""), content: str(r.content, 700) }));
   } catch {
-    return "";
+    return [];
   }
+}
+
+async function tavilySearch(query, day) {
+  const results = await tavilyResults(query, day);
+  return results.map((r) => `${r.title}\n${r.content}`).join("\n---\n").slice(0, 9000);
 }
 
 // Gemini reads search results (no search tool, so a fixed JSON format is allowed). The text came from
 // the web, so it is only used as data and the answer is cleaned like any other.
-async function readResults(key, instructions, context, schema) {
+export async function readResults(key, instructions, context, schema) {
   try {
     const reply = await geminiCall("read", {
       method: "POST",
