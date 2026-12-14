@@ -1,0 +1,147 @@
+import { createHash } from "node:crypto";
+
+// Reads a schedule picture (for example from a WhatsApp channel) and returns the matches in it.
+// Uses Google's Gemini API. Set GEMINI_API_KEY on the server; GEMINI_MODEL is optional.
+const FORMATS = ["T20", "ODI", "TEST", "T10", "HUNDRED"];
+const MODEL = () => process.env.GEMINI_MODEL || "gemini-flash-lite-latest";
+const PER_USER_PER_DAY = 25;
+const MAX_MATCHES = 20;
+const MIMES = ["image/jpeg", "image/png", "image/webp"];
+
+const str = (value, max) => String(value ?? "").trim().replace(/\s+/g, " ").slice(0, max);
+
+function cleanFormat(value) {
+  const f = String(value ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (FORMATS.includes(f)) return f;
+  if (f === "100" || f === "THEHUNDRED") return "HUNDRED";
+  if (f === "TWENTY20" || f === "T20I") return "T20";
+  if (f === "ODI" || f === "ONEDAY") return "ODI";
+  return "";
+}
+
+// The model's answer is only data for a form the person checks, but it is still cleaned and limited.
+export function cleanScan(raw, now = new Date()) {
+  const list = Array.isArray(raw?.matches) ? raw.matches : [];
+  const out = [];
+  for (const m of list) {
+    if (!m || typeof m !== "object") continue;
+    const teamA = str(m.teamA, 40);
+    const teamB = str(m.teamB, 40);
+    if (!teamA || !teamB || teamA.toLowerCase() === teamB.toLowerCase()) continue;
+    let date = "";
+    const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(m.date ?? "").trim());
+    if (d) {
+      const t = new Date(`${d[0]}T00:00:00Z`);
+      if (!Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d[0] && Math.abs(Number(d[1]) - now.getFullYear()) <= 1) date = d[0];
+    }
+    let time = "";
+    const hm = /^(\d{1,2}):(\d{2})$/.exec(String(m.time ?? "").trim());
+    if (hm && Number(hm[1]) <= 23 && Number(hm[2]) <= 59) time = `${hm[1].padStart(2, "0")}:${hm[2]}`;
+    const n = Number(m.matchNumber);
+    out.push({
+      sport: str(m.sport, 30) || "Cricket",
+      tournament: str(m.tournament, 60),
+      teamA,
+      teamB,
+      format: cleanFormat(m.format),
+      matchNumber: Number.isInteger(n) && n >= 1 && n <= 500 ? n : null,
+      date,
+      time,
+    });
+    if (out.length >= MAX_MATCHES) break;
+  }
+  return out;
+}
+
+const SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    matches: {
+      type: "ARRAY",
+      items: {
+        type: "OBJECT",
+        properties: {
+          sport: { type: "STRING" },
+          tournament: { type: "STRING" },
+          teamA: { type: "STRING" },
+          teamB: { type: "STRING" },
+          format: { type: "STRING" },
+          matchNumber: { type: "INTEGER" },
+          date: { type: "STRING" },
+          time: { type: "STRING" },
+        },
+        required: ["teamA", "teamB"],
+      },
+    },
+  },
+  required: ["matches"],
+};
+
+const prompt = (today) =>
+  `This picture is a sports match schedule. List every match shown in it. Today is ${today}.
+- sport: for example Cricket.
+- tournament: the tournament or series name exactly as written (for example "ILT", "BBL", "IPL"). Empty if not shown.
+- teamA and teamB: the two team names as written, in the order shown.
+- format: T20, ODI, TEST, T10 or HUNDRED if it is shown, otherwise empty.
+- matchNumber: the match number only if shown (for "30TH T20 MATCH" it is 30), otherwise leave it out.
+- date: YYYY-MM-DD. If the year is not shown use the year of today's date.
+- time: the start time in 24-hour HH:MM exactly as shown. Do not convert time zones.
+Ignore advertising, website names, betting offers and anything that is not a match. If there are no matches, return an empty list.`;
+
+const used = new Map(); // user id -> { day, count }
+const cache = new Map(); // picture hash -> { at, matches }
+const DAY = 24 * 3600 * 1000;
+
+export async function scanImage(req, res) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return res.status(503).json({ message: "Reading pictures is not set up yet. Please add the match by hand." });
+  const image = String(req.body?.image ?? "");
+  const mime = String(req.body?.mime ?? "image/jpeg");
+  if (!MIMES.includes(mime) || image.length < 100 || image.length > 2_500_000 || !/^[A-Za-z0-9+/=]+$/.test(image)) {
+    return res.status(400).json({ message: "That picture could not be read. Try a clearer screenshot." });
+  }
+
+  const hash = createHash("sha256").update(image).digest("hex");
+  const hit = cache.get(hash);
+  if (hit && Date.now() - hit.at < DAY) return res.json({ matches: hit.matches });
+
+  const day = new Date().toISOString().slice(0, 10);
+  const u = used.get(req.user.id);
+  const entry = u && u.day === day ? u : { day, count: 0 };
+  if (entry.count >= PER_USER_PER_DAY) return res.status(429).json({ message: `You can read up to ${PER_USER_PER_DAY} pictures a day. Please add the rest by hand or try tomorrow.` });
+  entry.count += 1;
+  used.set(req.user.id, entry);
+
+  let reply;
+  try {
+    reply = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(MODEL())}:generateContent`, {
+      method: "POST",
+      signal: AbortSignal.timeout(45000),
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt(day) }, { inline_data: { mime_type: mime, data: image } }] }],
+        generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: SCHEMA },
+      }),
+    });
+  } catch {
+    entry.count -= 1;
+    return res.status(504).json({ message: "The picture reader took too long. Please try again." });
+  }
+  if (!reply.ok) {
+    entry.count -= 1;
+    if (reply.status === 429) return res.status(503).json({ message: "The free picture reader is busy right now. Please try again in a few minutes or add the match by hand." });
+    console.error("Gemini error", reply.status);
+    return res.status(502).json({ message: "The picture reader could not answer. Please try again later." });
+  }
+  let raw = null;
+  try {
+    const data = await reply.json();
+    raw = JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text ?? "null");
+  } catch {
+    raw = null;
+  }
+  const matches = cleanScan(raw);
+  if (cache.size > 300) cache.delete(cache.keys().next().value);
+  if (raw) cache.set(hash, { at: Date.now(), matches });
+  res.json({ matches });
+}

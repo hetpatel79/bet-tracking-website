@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from "react";
-import { Plus, Wallet, UserCircle2, Calculator, Trophy, ChevronDown, ChevronRight } from "lucide-react";
+import { Plus, ImagePlus, Wallet, UserCircle2, Calculator, Trophy, ChevronDown, ChevronRight } from "lucide-react";
 import { S, CalcToggle, useBackLayer } from "./ui.jsx";
 import { SeriesTab, SeriesMatchesPage, ALL_TITLE } from "./Series.jsx";
 import {
@@ -16,6 +16,7 @@ import { AuthPage } from "./AuthPage.jsx";
 import { TradingCalculatorModal, entriesWithout } from "./TradingCalculator.jsx";
 import { OngoingSection, OngoingModal, ResultSheet, calcInfoFor } from "./OngoingMatches.jsx";
 import { fetchOngoing, saveOngoing, deleteOngoing, lockedInvestment } from "./ongoing.js";
+import { ImageMatchesModal } from "./ImageMatches.jsx";
 import { WalletModal } from "./WalletModal.jsx";
 import { ProfileModal } from "./ProfileModal.jsx";
 import { StatsCards, MatchCard } from "./Matches.jsx";
@@ -34,6 +35,7 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
   const [ongoingError, setOngoingError] = useState("");
   const [ongoingForm, setOngoingForm] = useState(null); // "new" or the match being edited
   const [resultFor, setResultFor] = useState(null);
+  const [showScan, setShowScan] = useState(false); // adding matches from a schedule picture
   const [calcFor, setCalcFor] = useState(null); // the ongoing match whose entries are open in the calculator
   const [loading, setLoading] = useState(false);
   const [tab, setTab] = useState("matches"); // "matches" (Home) | "series"
@@ -468,6 +470,11 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                 <button onClick={() => needSeries() || setOngoingForm("new")} className="action-btn" style={{ ...tile, ...tileGold }}><Plus size={18} />Add Match</button>
                 <button onClick={() => { setTab("series"); setAddSignal((n) => n + 1); }} className="nav-btn" style={{ ...tile, ...tileSoft }}><Trophy size={18} />Add Tournament / Tour</button>
+                <button onClick={() => (sample ? notSaved() : setShowScan(true))} className="nav-btn" style={{ ...tile, gridColumn: "1 / -1", flexDirection: "row", justifyContent: "flex-start", gap: "14px", minHeight: "64px", padding: "12px 16px", textAlign: "left", color: "#1B1710" }}>
+                  <span style={{ width: "42px", height: "42px", borderRadius: "12px", background: "rgba(184,134,11,0.12)", color: "#8A6508", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><ImagePlus size={22} /></span>
+                  <span style={{ fontSize: "15px", fontWeight: "700" }}>Add Matches from Image</span>
+                  <ChevronRight size={18} style={{ marginLeft: "auto", color: "#B8860B", flexShrink: 0 }} />
+                </button>
                 <button onClick={() => setShowCalculator(true)} className="nav-btn" style={{ ...tile, gridColumn: "1 / -1", flexDirection: "row", justifyContent: "flex-start", gap: "14px", minHeight: "64px", padding: "12px 16px", textAlign: "left", color: "#1B1710" }}>
                   <span style={{ width: "42px", height: "42px", borderRadius: "12px", background: "rgba(184,134,11,0.12)", color: "#8A6508", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Calculator size={22} /></span>
                   <span style={{ fontSize: "15px", fontWeight: "700" }}>Trading Calculator</span>
@@ -490,6 +497,7 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
           ongoing={{ info: calcInfoFor(calcFor, series), init: calcFor.calc, onSave: (calc, summary) => saveOngoingItem({ ...calcFor, calc, summary }).then((ok) => { if (ok) setCalcFor((cur) => (cur ? { ...cur, calc, summary } : cur)); return ok; }) }}
         />
       )}
+      {showScan && <ImageMatchesModal series={series} ongoing={ongoing} onSaveSeries={updateSeries} onSaveItem={saveOngoingItem} onClose={() => setShowScan(false)} />}
       {ongoingForm && (
         <OngoingModal initial={ongoingForm === "new" ? null : ongoingForm} series={series} onSaveSeries={updateSeries} bets={bets} onSave={saveOngoingItem} onAddBet={addBet} onClose={() => setOngoingForm(null)} />
       )}

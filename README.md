@@ -29,6 +29,7 @@ src/
   AuthPage.jsx          Log in and sign up
   Matches.jsx           Stats cards and match cards
   OngoingMatches.jsx    Add Match form, ongoing matches and entering a result
+  ImageMatches.jsx      Add several matches at once from a schedule picture (read by Gemini)
   TradingCalculator.jsx Calculator and result sharing
   WalletModal.jsx       Deposit and withdraw
   Series.jsx            Tournaments and tours: forms, list, matches page, downloads
@@ -64,4 +65,6 @@ Open the site with `?sample` at the end of the address to see made-up tournament
 | `DATABASE_URL` | PostgreSQL connection string |
 | `JWT_SECRET` | Secret used to sign logins (logins last 90 days) |
 | `PORT` | Port for the server |
+| `GEMINI_API_KEY` | Optional. Free key from Google AI Studio. Turns on "Add Matches from Image"; without it that button says reading pictures is not set up. |
+| `GEMINI_MODEL` | Optional. Model name from AI Studio. Default `gemini-flash-lite-latest`. |
 | `RESET_ALL_DATA` | Optional. Any text. On the next start, deletes every account and all data once. The text is remembered, so leaving it set does nothing later. |
