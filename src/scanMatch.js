@@ -147,12 +147,13 @@ const sameTeams = (a, b) => {
 
 // "ok", or the reason this row cannot be added
 export function rowStatus(list, row, ongoing, now = Date.now()) {
+  // blocked: cannot be added at all. Otherwise the person can still fix it (match number, start time)
   const built = buildItem(list, row);
-  if (built.error) return { ok: false, reason: built.error };
+  if (built.error) return { ok: false, blocked: built.error.startsWith("The teams"), reason: built.error };
   const { item } = built;
-  if (expiryOf(item.format, new Date(item.startsAt)).getTime() <= now) return { ok: false, reason: "This match has already finished." };
-  if (ongoing.some((m) => m.tournament === item.tournament && m.matchNo === item.matchNo && sameTeams(m.matchName, item.matchName))) return { ok: false, reason: "Already in Upcoming / Ongoing." };
-  return { ok: true, reason: "" };
+  if (expiryOf(item.format, new Date(item.startsAt)).getTime() <= now) return { ok: false, blocked: true, reason: "This match has already finished." };
+  if (ongoing.some((m) => m.tournament === item.tournament && m.matchNo === item.matchNo && sameTeams(m.matchName, item.matchName))) return { ok: false, blocked: true, reason: "Already in Upcoming / Ongoing." };
+  return { ok: true, blocked: false, reason: "" };
 }
 
 export function rowsFromScan(found) {

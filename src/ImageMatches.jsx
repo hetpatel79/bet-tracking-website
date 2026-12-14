@@ -37,7 +37,7 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState("");
   const [rows, setRows] = useState([]);
-  const [off, setOff] = useState(() => new Set()); // keys of rows the person unticked
+  const [picked, setPicked] = useState(() => new Set()); // keys of the matches the person selected
   const [current, setCurrent] = useState(null); // id of the message whose matches can still be added
 
   useEffect(() => {
@@ -55,9 +55,9 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
     if (!found.length) return change(id, { text: "I could not find any matches. Try a clearer picture, another tournament name, or add the match by hand.", error: true });
     const list = rowsFromScan(found);
     setRows(list);
-    setOff(new Set());
+    setPicked(new Set());
     setCurrent(id);
-    change(id, { text: `I found ${list.length} ${list.length === 1 ? "match" : "matches"}. Check each one, then tap Add.`, results: true });
+    change(id, { text: `I found ${list.length} ${list.length === 1 ? "match" : "matches"}. Tap Select on the ones you want, check the details, then tap Add.`, results: true });
   };
 
   const sendPictures = async (files) => {
@@ -132,7 +132,11 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
 
   const edit = (key, patch) => setRows((list) => list.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const status = (r) => rowStatus(series, r, ongoing);
-  const chosen = rows.filter((r) => !off.has(r.key) && status(r).ok);
+  const chosen = rows.filter((r) => picked.has(r.key) && status(r).ok);
+  const toggle = (key) => setPicked((cur) => { const next = new Set(cur); if (next.has(key)) next.delete(key); else next.add(key); return next; });
+  const selectable = rows.filter((r) => !status(r).blocked);
+  const allPicked = selectable.length > 0 && selectable.every((r) => picked.has(r.key));
+  const when = (r) => (r.startsAt ? new Date(r.startsAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "");
 
   const add = async () => {
     setBusy(true);
@@ -162,40 +166,53 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
     }
   };
 
+  const pill = (on) => ({ background: on ? "linear-gradient(135deg,#B8860B,#D4AF37)" : "rgba(184,134,11,0.1)", border: on ? "none" : "1px solid rgba(184,134,11,0.35)", borderRadius: "999px", padding: "5px 12px", fontSize: "12px", fontWeight: "800", color: on ? "#1B1710" : "#8A6508", cursor: "pointer", fontFamily: "inherit", flexShrink: 0 });
+
   const review = () => (
     <>
+      {selectable.length > 1 && (
+        <button type="button" onClick={() => setPicked(allPicked ? new Set() : new Set(selectable.map((r) => r.key)))} style={{ ...pill(false), alignSelf: "flex-end" }}>{allPicked ? "Clear all" : "Select all"}</button>
+      )}
       {rows.map((r) => {
         const st = status(r);
-        const on = !off.has(r.key) && st.ok;
+        const on = picked.has(r.key) && !st.blocked;
         return (
-          <div key={r.key} style={{ border: "1px solid rgba(27,23,16,0.1)", borderRadius: "12px", padding: "10px", display: "flex", flexDirection: "column", gap: "10px", background: "rgba(250,247,240,0.6)", opacity: on || !st.ok ? 1 : 0.55 }}>
-            <label style={{ display: "flex", alignItems: "center", gap: "10px", cursor: "pointer" }}>
-              <input type="checkbox" checked={on} disabled={!st.ok} aria-label={`Add ${r.teamA} vs ${r.teamB}`} onChange={(e) => setOff((cur) => { const next = new Set(cur); if (e.target.checked) next.delete(r.key); else next.add(r.key); return next; })} style={{ width: "18px", height: "18px", accentColor: "#B8860B", flexShrink: 0 }} />
+          <div key={r.key} style={{ border: `1px solid ${on ? "rgba(184,134,11,0.55)" : "rgba(27,23,16,0.1)"}`, borderRadius: "12px", padding: "10px", display: "flex", flexDirection: "column", gap: "10px", background: "rgba(250,247,240,0.6)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "10px", justifyContent: "space-between" }}>
               <span style={{ minWidth: 0 }}>
                 <span style={{ display: "block", fontSize: "14px", fontWeight: "800", color: "#1B1710" }}>{capitals(r.teamA)} vs {capitals(r.teamB)}</span>
-                <span style={{ display: "block", fontSize: "12px", color: "#8A8270" }}>{[r.tournament && capitals(r.tournament), r.format].filter(Boolean).join("  ·  ") || "Tournament not shown"}</span>
+                <span style={{ display: "block", fontSize: "12px", color: "#8A8270" }}>{[r.tournament && capitals(r.tournament), r.format, when(r)].filter(Boolean).join("  ·  ") || "Tournament not shown"}</span>
               </span>
-            </label>
-            <div style={{ display: "grid", gridTemplateColumns: "84px minmax(0, 1fr)", gap: "10px" }}>
-              <label>
-                <span style={S.label}>NO.</span>
-                <input type="number" inputMode="numeric" min="1" max="500" value={r.number} onChange={(e) => edit(r.key, { number: e.target.value })} aria-label={`Match number for ${r.teamA} vs ${r.teamB}`} style={S.input} />
-              </label>
-              <label>
-                <span style={S.label}>START TIME</span>
-                <input type="datetime-local" value={r.startsAt} onChange={(e) => edit(r.key, { startsAt: e.target.value })} aria-label={`Start time for ${r.teamA} vs ${r.teamB}`} style={{ ...S.input, minWidth: 0, width: "100%", boxSizing: "border-box" }} />
-              </label>
+              {st.blocked ? (
+                <span style={{ fontSize: "11px", fontWeight: "700", color: "#B23B3B", textAlign: "right", flexShrink: 0, maxWidth: "110px" }}>{st.reason.startsWith("Already") ? "Already added" : "Finished"}</span>
+              ) : (
+                <button type="button" aria-label={`${on ? "Unselect" : "Select"} ${r.teamA} vs ${r.teamB}`} aria-pressed={on} onClick={() => toggle(r.key)} style={pill(on)}>{on ? "Selected \u2713" : "Select"}</button>
+              )}
             </div>
-            <div>
-              <span style={S.label}>YOUR TEAM</span>
-              <CalcToggle value={r.mine} onChange={(mine) => edit(r.key, { mine })} options={[{ key: "A", label: capitals(r.teamA).slice(0, 18) }, { key: "B", label: capitals(r.teamB).slice(0, 18) }]} />
-            </div>
-            {r.fromWeb && <p style={{ margin: 0, fontSize: "11px", color: "#8A6508" }}>Found on the web. Please check the details.</p>}
-            {!st.ok && <p style={{ margin: 0, fontSize: "12px", color: "#B23B3B" }}>{st.reason}</p>}
+            {on && (
+              <>
+                <div style={{ display: "grid", gridTemplateColumns: "84px minmax(0, 1fr)", gap: "10px" }}>
+                  <label>
+                    <span style={S.label}>NO.</span>
+                    <input type="number" inputMode="numeric" min="1" max="500" value={r.number} onChange={(e) => edit(r.key, { number: e.target.value })} aria-label={`Match number for ${r.teamA} vs ${r.teamB}`} style={S.input} />
+                  </label>
+                  <label>
+                    <span style={S.label}>START TIME</span>
+                    <input type="datetime-local" value={r.startsAt} onChange={(e) => edit(r.key, { startsAt: e.target.value })} aria-label={`Start time for ${r.teamA} vs ${r.teamB}`} style={{ ...S.input, minWidth: 0, width: "100%", boxSizing: "border-box" }} />
+                  </label>
+                </div>
+                <div>
+                  <span style={S.label}>YOUR TEAM</span>
+                  <CalcToggle value={r.mine} onChange={(mine) => edit(r.key, { mine })} options={[{ key: "A", label: capitals(r.teamA).slice(0, 18) }, { key: "B", label: capitals(r.teamB).slice(0, 18) }]} />
+                </div>
+                {r.fromWeb && <p style={{ margin: 0, fontSize: "11px", color: "#8A6508" }}>Found on the web. Please check the details.</p>}
+                {!st.ok && <p style={{ margin: 0, fontSize: "12px", color: "#B23B3B" }}>{st.reason}</p>}
+              </>
+            )}
           </div>
         );
       })}
-      <button type="button" onClick={add} disabled={busy || !chosen.length} className="action-btn" style={{ ...primaryButton, opacity: chosen.length ? 1 : 0.5 }}>{busy ? "Adding..." : chosen.length ? `Add ${chosen.length} ${chosen.length === 1 ? "match" : "matches"}` : "Nothing to add"}</button>
+      <button type="button" onClick={add} disabled={busy || !chosen.length} className="action-btn" style={{ ...primaryButton, opacity: chosen.length ? 1 : 0.5 }}>{busy ? "Adding..." : chosen.length ? `Add ${chosen.length} ${chosen.length === 1 ? "match" : "matches"}` : "Select matches to add"}</button>
     </>
   );
 
