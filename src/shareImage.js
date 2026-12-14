@@ -47,8 +47,68 @@ function wrap(ctx, value, max) {
   return lines;
 }
 
+// The result card: a dark header, the match, who won and a large profit or loss figure.
+function paintResult(ctx, { date, title, details, team, teamLabel = "Your team", result }) {
+  const inner = WIDTH - PAD * 2;
+  const loss = result.loss;
+  const ink = loss ? "#B01212" : "#17603A";
+  const soft = loss ? "#FCEBEA" : "#E6F4EC";
+  const edge = loss ? "rgba(176,18,18,0.25)" : "rgba(23,96,58,0.25)";
+
+  // Header band
+  ctx.fillStyle = "#0B1530";
+  ctx.fillRect(0, 0, WIDTH, 120);
+  ctx.fillStyle = "#C9962B";
+  ctx.fillRect(0, 120, WIDTH, 5);
+  text(ctx, "BetVault", PAD, 62, { size: 30, weight: 800, color: "#F2D58A" });
+  text(ctx, "MATCH RESULT", PAD, 92, { size: 15, weight: 700, color: "rgba(255,255,255,0.65)" });
+  text(ctx, date, WIDTH - PAD, 76, { size: 20, weight: 600, color: "#FFFFFF", align: "right" });
+
+  let y = 125 + 52;
+  if (details) {
+    text(ctx, String(details).toUpperCase(), PAD, y, { size: 17, weight: 700, color: "#8A6508", max: inner });
+    y += 14;
+  }
+  if (title) {
+    y += 38;
+    let size = 38;
+    font(ctx, size, 800);
+    while (size > 20 && ctx.measureText(title).width > inner) font(ctx, --size, 800);
+    text(ctx, title, PAD, y, { size, weight: 800, color: "#0B1530", max: inner });
+  }
+  if (team) {
+    y += 38;
+    text(ctx, `${teamLabel}: ${team}`, PAD, y, { size: 21, weight: 600, color: "#6B6252", max: inner });
+  }
+
+  // Winner
+  y += 34;
+  if (result.winner) {
+    box(ctx, PAD, y, inner, 84, 16, "#FFFFFF", "rgba(27,23,16,0.1)");
+    box(ctx, PAD + 14, y + 18, 6, 48, 3, "#C9962B");
+    text(ctx, result.winner === "No result" || result.winner === "Draw" ? "RESULT" : "WINNER", PAD + 30, y + 34, { size: 15, weight: 700, color: "#8A8270" });
+    text(ctx, result.winner === "No result" || result.winner === "Draw" ? result.winner : `${result.winner} won`, PAD + 30, y + 64, { size: 28, weight: 800, color: "#0B1530", max: inner - 60 });
+    y += 84 + 24;
+  }
+
+  // Profit or loss
+  const heroHeight = 150;
+  box(ctx, PAD, y, inner, heroHeight, 20, soft, edge);
+  text(ctx, loss ? "LOSS" : "PROFIT", WIDTH / 2, y + 40, { size: 18, weight: 800, color: ink, align: "center" });
+  text(ctx, `${loss ? "-" : "+"}${result.amount}`, WIDTH / 2, y + 102, { size: 60, weight: 800, color: ink, align: "center", max: inner - 40 });
+  y += heroHeight;
+
+  // Footer
+  y += 34;
+  ctx.fillStyle = "rgba(27,23,16,0.1)";
+  ctx.fillRect(PAD, y, inner, 1.5);
+  y += 36;
+  text(ctx, "Tracked with BetVault", WIDTH / 2, y, { size: 17, weight: 600, color: "#8A8270", align: "center" });
+  return y + 34;
+}
+
 // Returns the height used, so the same code can first measure and then draw.
-function paint(ctx, { date, title, details, detailsBelow, team, teamLabel = "Your team", entries = [], total, fee, rows = [], note, result }) {
+function paint(ctx, { date, title, details, detailsBelow, team, teamLabel = "Your team", entries = [], total, fee, rows = [], note }) {
   const inner = WIDTH - PAD * 2;
   let y = 60;
 
@@ -74,24 +134,6 @@ function paint(ctx, { date, title, details, detailsBelow, team, teamLabel = "You
   if (team) {
     y += 36;
     text(ctx, `${teamLabel}: ${team}`, PAD, y, { size: 21, weight: 700, color: "#17603A", max: inner });
-  }
-
-  if (result) {
-    // A finished match: who won and the profit or loss
-    y += 34;
-    const height = result.winner ? 176 : 102;
-    box(ctx, PAD, y, inner, height, 18, "#FFFFFF", "rgba(27,23,16,0.08)");
-    let line = y + 56;
-    if (result.winner) {
-      text(ctx, "Match won by", PAD + 22, line, { size: 21, weight: 700, color: "#6B6252" });
-      text(ctx, result.winner, WIDTH - PAD - 22, line, { size: 26, weight: 800, align: "right", max: 360 });
-      line += 74;
-    }
-    const tint = result.loss ? "rgba(200,30,30,0.10)" : "rgba(31,122,77,0.12)";
-    const ink = result.loss ? "#B01212" : "#17603A";
-    box(ctx, PAD + 18, line - 38, inner - 36, 58, 12, tint);
-    text(ctx, `${result.loss ? "Loss" : "Profit"}  ${result.amount}`, WIDTH / 2, line + 2, { size: 30, weight: 800, color: ink, align: "center", max: inner - 60 });
-    return y + height + 44;
   }
 
   y += 30;
@@ -171,7 +213,8 @@ function download(file) {
 
 export function shareResultImage(data) {
   const canvas = document.createElement("canvas");
-  const height = paint(canvas.getContext("2d"), data);
+  const draw = data.result ? paintResult : paint;
+  const height = draw(canvas.getContext("2d"), data);
   const scale = 2;
   canvas.width = WIDTH * scale;
   canvas.height = height * scale;
@@ -179,7 +222,7 @@ export function shareResultImage(data) {
   ctx.scale(scale, scale);
   ctx.fillStyle = "#FBF8F0";
   ctx.fillRect(0, 0, WIDTH, height);
-  paint(ctx, data);
+  draw(ctx, data);
 
   const name = [data.title || data.team, data.fileDate]
     .join(" ")
