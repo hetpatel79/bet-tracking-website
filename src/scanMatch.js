@@ -3,18 +3,62 @@ import { newId, expiryOf } from "./ongoing.js";
 
 // Turns matches read from a picture into saved tournaments, teams and upcoming matches.
 const norm = (s) => capitals(s).replace(/[^A-Z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
-const noYear = (s) => norm(s).replace(/\b(19|20)\d\d\b/g, "").replace(/\s+/g, " ").trim();
 
-const yearOf = (startsAt) => {
+// "2026-27", "2026/27" and "2026" are seasons, not part of the name
+const SEASON = /\b((?:19|20)\d{2})\s*[-\u2013\u2014/]\s*(?:\d{4}|\d{2})\b/;
+const seasonYear = (text) => {
+  const t = capitals(text);
+  const m = SEASON.exec(t) || /\b((?:19|20)\d{2})\b/.exec(t);
+  return m ? m[1] : "";
+};
+const NOISE = new Set(["THE", "OF", "CRICKET", "CLUB", "CC", "SEASON", "EDITION"]);
+// Words that make a different team or tournament: "Women", "U19" and so on
+const BLOCK = new Set(["W", "WOMEN", "WOMENS", "WOMAN", "LADIES", "GIRLS", "U19", "U23", "U21", "U17", "U16", "A", "XI", "II", "LEGENDS", "MASTERS", "ACADEMY"]);
+const tokens = (s) => norm(capitals(s).replace(new RegExp(SEASON.source, "g"), " ").replace(/\b(19|20)\d{2}\b/g, " ")).split(" ").filter((w) => w && !NOISE.has(w));
+const initials = (t) => t.map((w) => w[0]).join("");
+const noTrailingDigits = (x) => x.replace(/\d+$/, "");
+
+// Same tournament or team under another spelling: "BBL" = "Big Bash League 2026-27",
+// "ILT20" = "International League T20", "Sixers" = "Sydney Sixers". "Women" and "U19" versions stay separate.
+export function sameName(a, b) {
+  const ta = tokens(a);
+  const tb = tokens(b);
+  if (!ta.length || !tb.length) return false;
+  const ca = ta.join("");
+  const cb = tb.join("");
+  if (ca === cb) return true;
+  const sa = new Set(ta);
+  const sb = new Set(tb);
+  const differ = [...sa].filter((w) => !sb.has(w)).concat([...sb].filter((w) => !sa.has(w)));
+  if (differ.some((w) => BLOCK.has(w))) return false;
+  if (noTrailingDigits(ca) === noTrailingDigits(cb) && noTrailingDigits(ca).length >= 3) return true;
+  const short = (one, many) => many.length >= 2 && one.length === 1 && (initials(many) === one[0] || initials(many) === noTrailingDigits(one[0]));
+  if (short(ta, tb) || short(tb, ta)) return true;
+  const [small, big] = ta.length <= tb.length ? [ta, tb] : [tb, ta];
+  return small.length < big.length && small.join("").length >= 5 && small.every((w) => big.includes(w));
+}
+
+const sameTeam = (t, name) => {
+  const n = norm(name);
+  return norm(t.name) === n || norm(t.short) === n || sameName(t.name, name) || (tokens(name).length >= 2 && initials(tokens(name)) === norm(t.short)) || (tokens(t.name).length >= 2 && initials(tokens(t.name)) === n);
+};
+
+const when = (startsAt) => {
   const d = startsAt ? new Date(startsAt) : null;
-  return String(d && !Number.isNaN(d.getTime()) ? d.getFullYear() : new Date().getFullYear());
+  const ok = d && !Number.isNaN(d.getTime());
+  return { year: ok ? d.getFullYear() : new Date().getFullYear(), month: ok ? d.getMonth() : new Date().getMonth() };
+};
+
+// Seasons that run over New Year (like the Big Bash) belong to the year they started in
+const seasonYears = (text, startsAt) => {
+  const { year, month } = when(startsAt);
+  const named = seasonYear(text);
+  return [named, String(year), month <= 5 ? String(year - 1) : ""].filter(Boolean);
 };
 
 function findTeam(series, name) {
-  const n = norm(name);
-  if (!n) return null;
-  // Only the same name or short name counts as the same team; "Mumbai Indians" and "Mumbai Indians Women" are different
-  return series.teams.find((t) => norm(t.name) === n || norm(t.short) === n) || null;
+  if (!norm(name)) return null;
+  return series.teams.find((t) => norm(t.name) === norm(name) || norm(t.short) === norm(name)) || series.teams.find((t) => sameTeam(t, name)) || null;
 }
 
 function uniqueShort(series, name) {
@@ -30,18 +74,20 @@ function uniqueShort(series, name) {
 
 // Finds (or makes) the tournament or tour and both teams. Never changes the list it is given.
 export function resolveMatch(list, row) {
-  const year = yearOf(row.startsAt);
+  const years = seasonYears(row.tournament, row.startsAt);
+  const year = years[0];
   const sport = row.sport || "Cricket";
   const cricket = sport === "Cricket";
   const copy = list.map((s) => ({ ...s, teams: s.teams.map((t) => ({ ...t })) }));
-  let series = copy.find((s) => s.type === "tournament" && s.sport === sport && s.year === year && row.tournament && noYear(s.name) === noYear(row.tournament));
-  if (!series) series = copy.find((s) => s.type === "tour" && s.sport === sport && s.year === year && findTeam(s, row.teamA) && findTeam(s, row.teamB));
+  const inYears = (cands) => years.map((y) => cands.find((s) => String(s.year) === y)).find(Boolean);
+  let series = row.tournament ? inYears(copy.filter((s) => s.type === "tournament" && s.sport === sport && sameName(s.name, row.tournament))) : undefined;
+  if (!series) series = inYears(copy.filter((s) => s.type === "tour" && s.sport === sport && findTeam(s, row.teamA) && findTeam(s, row.teamB)));
   if (!series) {
     series = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
       type: "tournament",
       sport,
-      name: capitals(noYear(row.tournament) || "OTHER MATCHES").slice(0, 60),
+      name: capitals(tokens(row.tournament).join(" ") || "OTHER MATCHES").slice(0, 60),
       year,
       ...(cricket ? { format: row.format || "T20" } : {}),
       teams: [],
@@ -113,7 +159,7 @@ export function rowsFromScan(found) {
   const seen = new Set();
   const rows = [];
   for (const f of found) {
-    const key = [norm(f.tournament), norm(f.teamA), norm(f.teamB), f.date].join("|");
+    const key = [[norm(f.teamA), norm(f.teamB)].sort().join("|"), f.date].join("|");
     if (seen.has(key)) continue;
     seen.add(key);
     rows.push({ key: `${rows.length}-${key}`, sport: f.sport || "Cricket", tournament: f.tournament || "", teamA: f.teamA, teamB: f.teamB, format: f.format || "", number: f.matchNumber ? String(f.matchNumber) : "", startsAt: f.date && f.time ? `${f.date}T${f.time}` : "", mine: "A", fromWeb: Boolean(f.fromWeb) });

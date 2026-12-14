@@ -79,6 +79,18 @@ function cleanFormat(value) {
   return "";
 }
 
+export function cleanDate(value, now = new Date()) {
+  const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value ?? "").trim());
+  if (!d) return "";
+  const t = new Date(`${d[0]}T00:00:00Z`);
+  return !Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d[0] && Math.abs(Number(d[1]) - now.getFullYear()) <= 1 ? d[0] : "";
+}
+
+export function cleanTime(value) {
+  const hm = /^(\d{1,2}):(\d{2})$/.exec(String(value ?? "").trim());
+  return hm && Number(hm[1]) <= 23 && Number(hm[2]) <= 59 ? `${hm[1].padStart(2, "0")}:${hm[2]}` : "";
+}
+
 // The model's answer is only data for a form the person checks, but it is still cleaned and limited.
 export function cleanScan(raw, now = new Date()) {
   const list = Array.isArray(raw?.matches) ? raw.matches : [];
@@ -88,15 +100,8 @@ export function cleanScan(raw, now = new Date()) {
     const teamA = str(m.teamA, 40);
     const teamB = str(m.teamB, 40);
     if (!teamA || !teamB || teamA.toLowerCase() === teamB.toLowerCase()) continue;
-    let date = "";
-    const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(m.date ?? "").trim());
-    if (d) {
-      const t = new Date(`${d[0]}T00:00:00Z`);
-      if (!Number.isNaN(t.getTime()) && t.toISOString().slice(0, 10) === d[0] && Math.abs(Number(d[1]) - now.getFullYear()) <= 1) date = d[0];
-    }
-    let time = "";
-    const hm = /^(\d{1,2}):(\d{2})$/.exec(String(m.time ?? "").trim());
-    if (hm && Number(hm[1]) <= 23 && Number(hm[2]) <= 59) time = `${hm[1].padStart(2, "0")}:${hm[2]}`;
+    const date = cleanDate(m.date, now);
+    const time = cleanTime(m.time);
     const n = Number(m.matchNumber);
     out.push({
       sport: str(m.sport, 30) || "Cricket",
@@ -168,45 +173,50 @@ const jsonArray = (text) => {
   }
 };
 
-// A match whose tournament is not on the picture is looked up on the web (Google Search through Gemini).
-// Search cannot be combined with a fixed JSON format, so the answer is read from plain text and cleaned.
-export async function lookUpTournaments(matches, key, day) {
-  const need = matches.map((m, i) => ({ m, i })).filter(({ m }) => !m.tournament);
+// A match with something missing (tournament, match number, date or time) is looked up on the web
+// (Google Search through Gemini). Search cannot be combined with a fixed JSON format, so the answer is
+// read from plain text and cleaned. Only blank details are filled; what was read from the picture is kept.
+export async function lookUpDetails(matches, key, day) {
+  const need = matches.map((m, i) => ({ m, i })).filter(({ m }) => !m.tournament || m.matchNumber === null || !m.date || !m.time);
   if (!need.length) return matches;
   if (!takeSearch(day)) return matches;
-  const lines = need.map(({ m, i }) => `${i}. ${m.sport}: ${m.teamA} vs ${m.teamB}${m.date ? ` on ${m.date}` : ""}`).join("\n");
+  const lines = need.map(({ m, i }) => `${i}. ${m.sport}: ${m.teamA} vs ${m.teamB}${m.tournament ? ` (${m.tournament})` : ""}${m.date ? ` on ${m.date}` : ""}${m.time ? ` at ${m.time}` : ""}`).join("\n");
   try {
     const reply = await geminiCall("search", {
       method: "POST",
       signal: AbortSignal.timeout(30000),
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({
-        contents: [{ parts: [{ text: `Search the web. For each match below, find the tournament or league it belongs to, and its match number in that tournament if you can find it.\n${lines}\nAnswer with only a JSON array like [{"index":0,"tournament":"ILT20","matchNumber":30}]. Use null when you are not sure. Do not guess.` }] }],
+        contents: [{ parts: [{ text: `Search the web. For each match below, find the tournament or league it belongs to, its match number in that tournament, its date (YYYY-MM-DD) and its start time in Indian Standard Time (24-hour HH:MM).\n${lines}\nAnswer with only a JSON array like [{"index":0,"tournament":"ILT20","matchNumber":30,"date":"2026-12-14","time":"20:00"}]. Use null for anything you are not sure about. Do not guess.` }] }],
         tools: [{ google_search: {} }],
         generationConfig: { temperature: 0 },
       }),
     });
     if (!reply.ok) return matches;
-    const data = await reply.json();
-    const answer = String(data?.candidates?.[0]?.content?.parts?.map((p) => p.text || "").join("") ?? "");
-    const found = JSON.parse(answer.slice(answer.indexOf("["), answer.lastIndexOf("]") + 1));
-    if (!Array.isArray(found)) return matches;
+    const found = jsonArray(answerText(await reply.json()));
+    if (!found) return matches;
     const out = matches.map((m) => ({ ...m }));
     for (const f of found) {
       const i = Number(f?.index);
-      if (!Number.isInteger(i) || !out[i] || out[i].tournament) continue;
+      if (!Number.isInteger(i) || !out[i] || !need.some((x) => x.i === i)) continue;
+      const m = out[i];
+      let filled = false;
       const tournament = str(f.tournament, 60);
-      if (!tournament) continue;
-      out[i].tournament = tournament;
-      out[i].fromWeb = true;
+      if (!m.tournament && tournament) { m.tournament = tournament; filled = true; }
       const n = Number(f.matchNumber);
-      if (out[i].matchNumber === null && Number.isInteger(n) && n >= 1 && n <= 500) out[i].matchNumber = n;
+      if (m.matchNumber === null && Number.isInteger(n) && n >= 1 && n <= 500) { m.matchNumber = n; filled = true; }
+      const date = cleanDate(f.date);
+      if (!m.date && date) { m.date = date; filled = true; }
+      const time = cleanTime(f.time);
+      if (!m.time && time) { m.time = time; filled = true; }
+      if (filled) m.fromWeb = true;
     }
     return out;
   } catch {
     return matches; // the picture result is still good without the lookup
   }
 }
+export const lookUpTournaments = lookUpDetails;
 
 const used = new Map(); // user id -> { day, count }
 const cache = new Map(); // picture hash -> { at, matches }
@@ -261,7 +271,7 @@ export async function scanImage(req, res) {
     raw = null;
   }
   let matches = cleanScan(raw);
-  if (raw && matches.length) matches = await lookUpTournaments(matches, key, day);
+  if (raw && matches.length) matches = await lookUpDetails(matches, key, day);
   if (cache.size > 300) cache.delete(cache.keys().next().value);
   if (raw) cache.set(hash, { at: Date.now(), matches });
   res.json({ matches });
@@ -316,7 +326,8 @@ time is the start time in Indian Standard Time, 24-hour HH:MM. Use null when you
     return res.status(502).json({ message: "The search could not answer. Please try again later." });
   }
   const list = jsonArray(answerText(await reply.json().catch(() => null)));
-  const matches = cleanScan({ matches: list || [] }).map((m) => ({ ...m, fromWeb: true }));
+  let matches = cleanScan({ matches: list || [] }).map((m) => ({ ...m, fromWeb: true }));
+  if (list && matches.length) matches = await lookUpDetails(matches, key, istDay(0));
   if (list) {
     if (found.size > 200) found.delete(found.keys().next().value);
     found.set(cacheKey, { at: Date.now(), matches });

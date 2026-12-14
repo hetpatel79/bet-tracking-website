@@ -1,5 +1,5 @@
-import { useRef, useState } from "react";
-import { ImagePlus, Search } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ClipboardPaste, ImagePlus, Search } from "lucide-react";
 import { S, CalcToggle, Sheet, primaryButton } from "./ui.jsx";
 import { readSchedule, findMatchesOnline } from "./imageScan.js";
 import { rowsFromScan, rowStatus, buildItem } from "./scanMatch.js";
@@ -66,6 +66,38 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
     }
   };
 
+  // Copy a picture (a screenshot, or "Copy image" in WhatsApp Web) and press Ctrl+V or Cmd+V
+  const choiceRef = useRef(choose);
+  choiceRef.current = choose;
+  useEffect(() => {
+    if (stage !== "pick") return undefined;
+    const onPaste = (e) => {
+      const files = [...(e.clipboardData?.items || [])].filter((i) => i.kind === "file" && i.type.startsWith("image/")).map((i) => i.getAsFile()).filter(Boolean);
+      if (!files.length) return;
+      e.preventDefault();
+      choiceRef.current(files);
+    };
+    document.addEventListener("paste", onPaste);
+    return () => document.removeEventListener("paste", onPaste);
+  }, [stage]);
+
+  // The Paste button, for phones where there is no keyboard shortcut
+  const pasteButton = async () => {
+    setErr("");
+    try {
+      const items = await navigator.clipboard.read();
+      const files = [];
+      for (const item of items) {
+        const type = item.types.find((t) => t.startsWith("image/"));
+        if (type) files.push(new File([await item.getType(type)], "pasted", { type }));
+      }
+      if (!files.length) return setErr("There is no picture on the clipboard. Copy a picture first, then tap Paste picture.");
+      choose(files);
+    } catch {
+      setErr("The picture could not be pasted. Allow pasting if asked, or use Choose picture.");
+    }
+  };
+
   const edit = (key, patch) => setRows((list) => list.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const status = (r) => rowStatus(series, r, ongoing);
   const chosen = rows.filter((r) => !off.has(r.key) && status(r).ok);
@@ -105,7 +137,8 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
           {err && <p role="alert" style={{ margin: 0, fontSize: "13px", color: "#B23B3B" }}>{err}</p>}
           <p style={{ margin: 0, fontSize: "13px", color: "#6B6252", lineHeight: 1.5 }}>Choose a schedule picture from WhatsApp, Crex or Cricbuzz. The teams, tournament, match number and start time are read for you. You check them and add. Later you only enter the result.</p>
           <button type="button" onClick={() => input.current?.click()} className="action-btn" style={{ ...primaryButton, display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}><ImagePlus size={18} />Choose picture</button>
-          <p style={{ margin: 0, fontSize: "11px", color: "#8A8270" }}>You can choose up to {MAX_PICTURES} pictures at once. Do not upload private pictures: they are sent to a free reading service.</p>
+          <button type="button" onClick={pasteButton} className="action-btn" style={{ ...primaryButton, display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", background: "transparent", color: "#8A6508", border: "1px solid rgba(184,134,11,0.45)", boxShadow: "none" }}><ClipboardPaste size={18} />Paste picture</button>
+          <p style={{ margin: 0, fontSize: "11px", color: "#8A8270" }}>You can choose up to {MAX_PICTURES} pictures at once, or copy a picture and press Ctrl+V here. Do not upload private pictures: they are sent to a free reading service.</p>
           <div style={{ borderTop: "1px solid rgba(27,23,16,0.1)", paddingTop: "14px", display: "flex", flexDirection: "column", gap: "12px" }}>
             <p style={{ margin: 0, fontSize: "13px", fontWeight: "800", color: "#1B1710" }}>No picture? Find matches online</p>
             <CalcToggle value={when} onChange={setWhen} options={[{ key: "today", label: "Today" }, { key: "tomorrow", label: "Tomorrow" }]} />
