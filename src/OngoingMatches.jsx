@@ -116,11 +116,11 @@ export function OngoingModal({ initial, series, onSaveSeries, bets, onSave, onAd
         <Fold title="ODDS AND TOSS (OPTIONAL)" summary={infoLine({ ...info, winner: "" }, infoTeams).length ? "Added" : ""}>
           <MatchInfoFields teams={infoTeams} value={info} onChange={(next) => { setInfo(next); setErr(""); }} hideWinner cricket={chosen?.sport === "Cricket"} test={pick.format === "TEST"} />
         </Fold>
-        <Fold title={initial ? "WINNER AND REMARK" : "RESULT (IF THE MATCH IS OVER)"} summary={!initial && amount !== "" ? `${outcome === "loss" ? "Loss" : "Profit"} ₹${amount}` : info.winner || (remark ? "Remark added" : "")}>
-          <div>
+        <Fold title={initial ? "REMARK" : "RESULT (IF THE MATCH IS OVER)"} summary={!initial && amount !== "" ? `${outcome === "loss" ? "Loss" : "Profit"} ₹${amount}` : info.winner && !initial ? info.winner : (remark ? "Remark added" : "")}>
+          {!initial && <div>
             <span style={S.label}>MATCH WON BY</span>
             <CalcToggle value={info.winner || ""} onChange={(w) => { setInfo({ ...info, winner: w === info.winner ? "" : w }); setErr(""); }} options={[...infoTeams.map((t) => ({ key: t, label: t })), ...(pick.format === "TEST" ? [{ key: "Draw", label: "Draw" }] : []), { key: "No result", label: "No result" }]} />
-          </div>
+          </div>}
           {!initial && (
             <>
               <CalcToggle value={outcome} onChange={setOutcome} options={[{ key: "profit", label: "Profit" }, { key: "loss", label: "Loss" }]} />
