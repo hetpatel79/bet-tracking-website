@@ -13,7 +13,7 @@ import {
 import { fmt, getMatchKey, buildMatchSummaries } from "./matchData.js";
 import { apiCall } from "./api.js";
 import { AuthPage } from "./AuthPage.jsx";
-import { TradingCalculatorModal, entriesWithout, entriesWithStakes } from "./TradingCalculator.jsx";
+import { TradingCalculatorModal, entriesWithout } from "./TradingCalculator.jsx";
 import { OngoingSection, OngoingModal, ResultSheet, calcInfoFor } from "./OngoingMatches.jsx";
 import { fetchOngoing, saveOngoing, deleteOngoing, lockedInvestment } from "./ongoing.js";
 import { WalletModal } from "./WalletModal.jsx";
@@ -264,12 +264,6 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
     }
   };
 
-  // New investment for each saved entry (done on the match card, where the investment is locked)
-  const editInvestment = async (m, stakes) => {
-    const next = m.calc ? entriesWithStakes(calcInfoFor(m, series), m.calc, stakes) : null;
-    return next ? saveOngoingItem({ ...m, calc: next.calc, summary: next.summary }) : false;
-  };
-
   // index = which entry to delete, or null for all of them
   const removeEntry = async (m, index) => {
     if (index === null) {
@@ -464,7 +458,6 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
               items={ongoing}
               error={ongoingError}
               onEntries={setCalcFor}
-              onEditInvestment={editInvestment}
               onEdit={setOngoingForm}
               onResult={setResultFor}
               onDiscard={discardOngoing}
