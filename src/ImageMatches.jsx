@@ -6,8 +6,7 @@ import { rowsFromScan, rowStatus, buildItem } from "./scanMatch.js";
 import { capitals } from "./seriesData.js";
 
 const MAX_PICTURES = 5;
-const GREETING = "Hi! I'm your cricket schedule assistant. Ask me for matches, like \u201Cmatches today\u201D, \u201CIndia's next match\u201D, \u201CT20 matches next week\u201D or \u201Cwomen's matches this month\u201D, or send a schedule picture. I show men\u2019s matches unless you ask for women\u2019s, and I only handle schedules, not live scores. You pick the matches and I add them for you.";
-const CHIPS = [["Today's matches", "Show me all cricket matches today"], ["Tomorrow", "Show me all cricket matches tomorrow"], ["Next 7 days", "Show me all cricket matches in the next 7 days"], ["India's next match", "When is India's next match?"]];
+const GREETING = "Hi! Ask me about cricket schedules in your own words, or send a schedule picture. I show men\u2019s matches unless you ask for women\u2019s, and I only handle schedules, not live scores. You pick the matches and I add them for you.";
 
 function Bubble({ me, error, children }) {
   return (
@@ -22,7 +21,7 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
   const fileInput = useRef(null);
   const endRef = useRef(null);
   const nextId = useRef(1);
-  const [messages, setMessages] = useState([{ id: 0, role: "bot", text: GREETING, chips: true }]);
+  const [messages, setMessages] = useState([{ id: 0, role: "bot", text: GREETING }]);
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState("");
   const [rows, setRows] = useState([]);
@@ -78,7 +77,7 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
     const t = question.trim();
     if (!t || busy) return;
     // The last few messages, so follow-ups like "only T20" make sense
-    const history = messages.filter((m) => m.text && !m.error && !m.chips && m.id !== 0).slice(-6).map((m) => ({ role: m.role === "me" ? "user" : "assistant", text: m.text }));
+    const history = messages.filter((m) => m.text && !m.error && m.id !== 0).slice(-6).map((m) => ({ role: m.role === "me" ? "user" : "assistant", text: m.text }));
     setBusy(true);
     setCurrent(null);
     setText("");
@@ -246,13 +245,6 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
                 </div>
               )}
               {m.text && <span>{m.text}</span>}
-              {m.chips && (
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-                  {CHIPS.map(([c, question]) => (
-                    <button key={c} type="button" disabled={busy} onClick={() => ask(question)} style={{ background: "rgba(184,134,11,0.1)", border: "1px solid rgba(184,134,11,0.35)", borderRadius: "999px", padding: "6px 12px", fontSize: "13px", fontWeight: "700", color: "#8A6508", cursor: "pointer", fontFamily: "inherit" }}>{c}</button>
-                  ))}
-                </div>
-              )}
               {m.results && m.id === current && review()}
               {m.sources?.length > 0 && (
                 <p style={{ margin: 0, fontSize: "11px", color: "#8A8270" }}>
