@@ -163,7 +163,7 @@ export function rowsFromScan(found) {
     const key = [[norm(f.teamA), norm(f.teamB)].sort().join("|"), f.date].join("|");
     if (seen.has(key)) continue;
     seen.add(key);
-    rows.push({ key: `${rows.length}-${key}`, sport: f.sport || "Cricket", tournament: f.tournament || "", teamA: f.teamA, teamB: f.teamB, format: f.format || "", number: f.matchNumber ? String(f.matchNumber) : "", startsAt: f.date && f.time ? `${f.date}T${f.time}` : "", date: f.date || "", mine: "A", fromWeb: Boolean(f.fromWeb), category: f.category || "", status: f.status || "" });
+    rows.push({ key: `${rows.length}-${key}`, sport: f.sport || "Cricket", tournament: f.tournament || "", teamA: f.teamA, teamB: f.teamB, format: f.format || "", number: f.matchNumber ? String(f.matchNumber) : "", startsAt: f.date && f.time ? `${f.date}T${f.time}` : "", date: f.date || "", mine: "A", fromWeb: Boolean(f.fromWeb), unconfirmed: Boolean(f.unconfirmed), category: f.category || "", status: f.status || "" });
   }
   return rows;
 }

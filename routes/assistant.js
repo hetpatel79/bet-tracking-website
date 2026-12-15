@@ -26,36 +26,31 @@ const PLAN_SCHEMA = {
     tournament: { type: "STRING" },
     nextOnly: { type: "BOOLEAN" },
     query: { type: "STRING" },
+    refined: { type: "STRING" },
     reply: { type: "STRING" },
   },
   required: ["intent"],
 };
 
-const MATCH_SCHEMA = {
+const MATCH_ITEM = {
   type: "OBJECT",
   properties: {
-    matches: {
-      type: "ARRAY",
-      items: {
-        type: "OBJECT",
-        properties: {
-          sport: { type: "STRING" },
-          tournament: { type: "STRING" },
-          teamA: { type: "STRING" },
-          teamB: { type: "STRING" },
-          format: { type: "STRING" },
-          matchNumber: { type: "INTEGER" },
-          date: { type: "STRING" },
-          time: { type: "STRING" },
-          category: { type: "STRING" },
-          status: { type: "STRING" },
-        },
-        required: ["teamA", "teamB"],
-      },
-    },
+    sport: { type: "STRING" },
+    tournament: { type: "STRING" },
+    teamA: { type: "STRING" },
+    teamB: { type: "STRING" },
+    format: { type: "STRING" },
+    matchNumber: { type: "INTEGER" },
+    date: { type: "STRING" },
+    time: { type: "STRING" },
+    category: { type: "STRING" },
+    status: { type: "STRING" },
   },
-  required: ["matches"],
+  required: ["teamA", "teamB"],
 };
+const MATCH_SCHEMA = { type: "OBJECT", properties: { matches: { type: "ARRAY", items: MATCH_ITEM } }, required: ["matches"] };
+// The last step: the final list and the reply written for the person
+const FINAL_SCHEMA = { type: "OBJECT", properties: { answer: { type: "STRING" }, matches: { type: "ARRAY", items: MATCH_ITEM } }, required: ["answer", "matches"] };
 
 // What the person asked, with earlier messages so follow-ups ("only T20") make sense
 async function understand(key, text, history, today) {
@@ -66,12 +61,12 @@ async function understand(key, text, history, today) {
       signal: AbortSignal.timeout(25000),
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify({
-        contents: [{ parts: [{ text: `You turn a message to a cricket SCHEDULE assistant into a structured search. Today is ${today} (${new Date(`${today}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" })}), India time.
+        contents: [{ parts: [{ text: `You turn a message to a cricket SCHEDULE assistant into a structured search. Today is ${today} (${new Date(`${today}T00:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", timeZone: "UTC" })}), India time. Tomorrow is ${addDays(today, 1)} and the day after tomorrow is ${addDays(today, 2)}.
 intent must be one of:
 - "schedule": any question about when matches are scheduled (a day, a date range, a team's next match, a tournament, a format).
 - "live_or_other": live scores, ball by ball, playing XI or squads, toss, results, player or team statistics, news, rankings. These are NOT supported.
 - "off_topic": anything not about cricket match schedules.
-For "schedule" fill: dateFrom and dateTo as YYYY-MM-DD (a single day has the same value; "next 7 days" starts today; "next week" is the coming Monday to Sunday; a date without a year means the next time it comes; if no date is given and it is not a next-match question use today). categories: only from International, Leagues, Domestic, Women's, only when the person asked to see specific ones; excludeCategories for "excluding leagues". formats: Test, ODI, T20, T10 or HUNDRED. teams: team names asked about. tournament: a named tournament or league. nextOnly: true for "when is X's next match" style questions (then dateFrom is today and dateTo is 90 days later). query: a short clean web search query for the matches, for example "India vs Australia T20 series schedule". For anything else leave those empty and put a short polite one-sentence reply that says you only help with cricket schedules.
+For "schedule" fill: dateFrom and dateTo as YYYY-MM-DD (a single day has the same value; "next 7 days" starts today; "next week" is the coming Monday to Sunday; a date without a year means the next time it comes; if no date is given and it is not a next-match question use today). categories: only from International, Leagues, Domestic, Women's, only when the person asked to see specific ones; excludeCategories for "excluding leagues". formats: Test, ODI, T20, T10 or HUNDRED. teams: team names asked about. tournament: a named tournament or league. nextOnly: true for "when is X's next match" style questions (then dateFrom is today and dateTo is 90 days later). refined: rewrite the whole request as one clear, complete, self-contained question with the exact dates, teams, tournament, format and men\u2019s or women\u2019s, fixing typos and using the earlier conversation. query: a short clean web search query for the matches, for example "India vs Australia T20 series schedule". For anything else leave those empty and put a short polite one-sentence reply that says you only help with cricket schedules.
 Use the earlier conversation to resolve follow-ups.
 ${chat ? `Earlier conversation:\n${chat}\n` : ""}New message: ${JSON.stringify(text)}` }] }],
         generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: PLAN_SCHEMA },
@@ -148,7 +143,8 @@ export async function askAssistant(req, res) {
   const history = (Array.isArray(req.body?.history) ? req.body.history : []).slice(-6).map((h) => ({ role: h?.role === "user" ? "user" : "assistant", text: str(h?.text, 300) })).filter((h) => h.text);
   const today = istDay();
 
-  const plan = (await understand(key, text, history, today)) || simplePlan(text, today);
+  const understood = await understand(key, text, history, today);
+  const plan = understood || simplePlan(text, today); // simplePlan only runs when the model could not be used
   if (plan.intent === "live_or_other") return res.json({ type: "text", message: DECLINE_LIVE });
   if (plan.intent !== "schedule") return res.json({ type: "text", message: str(plan.reply, 220) || DECLINE_OTHER });
 
@@ -156,12 +152,14 @@ export async function askAssistant(req, res) {
   let from = cleanDate(plan.dateFrom) || today;
   let to = cleanDate(plan.dateTo) || from;
   if (to < from) [from, to] = [to, from];
-  const written = explicitDay(text, today);
-  if (written && !/\b(next|coming|this)\s+\d*\s*(days?|week|month)/i.test(text)) { from = written; to = written; }
+  if (!understood) {
+    const written = explicitDay(text, today);
+    if (written && !/\b(next|coming|this)\s+\d*\s*(days?|week|month)/i.test(text)) { from = written; to = written; }
+  }
   if (from < today) from = today;
   if (to < from) to = from;
   // "When is India's next match?" is not about today: look ahead, whatever dates the model put in
-  const nextOnly = plan.nextOnly === true || /\bnext\s+(?!week|month|weekend|year|\d|few|couple|fortnight|days?\b)[^?.]*\b(match|matches|game|games|test|odi|t20|t20i|series|fixture|fixtures)\b/i.test(text) || (/\bwhen\b[^?.]*\b(play|plays|playing)\b/i.test(text) && list(plan.teams, 4, 40).length > 0);
+  const nextOnly = plan.nextOnly === true || (!understood && /\bnext\s+(?!week|month|weekend|year|\d|few|couple|fortnight|days?\b)[^?.]*\b(match|matches|game|games|test|odi|t20|t20i|series|fixture|fixtures)\b/i.test(text)) || (!understood && /\bwhen\b[^?.]*\b(play|plays|playing)\b/i.test(text) && list(plan.teams, 4, 40).length > 0);
   if (nextOnly) to = addDays(from, 120);
   if (to > addDays(from, nextOnly ? 120 : 31)) to = addDays(from, nextOnly ? 120 : 31);
   const only = cats(plan.categories);
@@ -200,7 +198,6 @@ export async function askAssistant(req, res) {
   // A second, differently worded search is used if the first one gives no match
   const second = [nextOnly ? `${subject || "cricket"} upcoming matches fixtures schedule` : `${subject || "cricket"} fixtures ${span} match schedule start time`];
 
-  const sourcesOf = (results) => [...new Map(results.map((r) => [new URL(r.url).hostname.replace(/^(www|m)\./, ""), { title: r.title || r.url, url: r.url }])).values()].slice(0, 3);
   // Search the three trusted sites, then let Gemini read what came back. Returns { error } or { results, raw }.
   const searchAndRead = async (queries) => {
     const found = (await Promise.all(queries.map((q) => tavilyResults(q, day, DOMAINS)))).flat();
@@ -241,18 +238,76 @@ export async function askAssistant(req, res) {
     return list.filter((m) => { const k = `${norm(m.teamA)}|${norm(m.teamB)}|${m.date}`; const r = `${norm(m.teamB)}|${norm(m.teamA)}|${m.date}`; if (seen.has(k) || seen.has(r)) return false; seen.add(k); return true; });
   };
 
-  let round = await searchAndRead(first);
+  // The model's own answer to the rewritten question, made at the same time as the web search
+  const refined = clean(plan.refined, 400) || text;
+  const draftAnswer = async () => {
+    try {
+      const reply = await geminiCall("read", {
+        method: "POST",
+        signal: AbortSignal.timeout(40000),
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: `Today is ${today} (India). Answer this request from what you reliably know, without searching: ${JSON.stringify(refined)}\nList the cricket matches from ${from} to ${to} (India dates) with sport "Cricket", tournament, teamA, teamB, format (T20, ODI, TEST, T10 or HUNDRED), matchNumber, date (YYYY-MM-DD), start time in Indian Standard Time as HH:MM, category (International, Leagues, Domestic or Women's) and status. Only list fixtures you are sure about. If you are not sure, return an empty list. Never invent matches.` }] }],
+          generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: MATCH_SCHEMA },
+        }),
+      });
+      if (!reply.ok) return null;
+      return JSON.parse(answerText(await reply.json()) || "null");
+    } catch {
+      return null;
+    }
+  };
+
+  const [round, draftRaw] = await Promise.all([searchAndRead(first), draftAnswer()]);
   if (round.error) {
     entry.count -= 1;
     return res.status(round.error.status).json({ message: round.error.message });
   }
   let matches = pick(round.raw);
-  let sources = sourcesOf(round.results);
   if (!matches.length) {
     const again = await searchAndRead(second);
-    if (!again.error) {
-      matches = pick(again.raw);
-      sources = sourcesOf([...round.results, ...again.results]);
+    if (!again.error) matches = pick(again.raw);
+  }
+  const fromModel = draftRaw ? pick(draftRaw) : [];
+
+  // Compare the web answer with the model's own, keep the better one or combine them, and write the reply
+  const mkey = (m) => [norm(m.teamA), norm(m.teamB)].sort().join("|") + `|${m.date}`;
+  let answer = "";
+  let unconfirmed = new Set();
+  if (matches.length || fromModel.length) {
+    try {
+      const reply = await geminiCall("read", {
+        method: "POST",
+        signal: AbortSignal.timeout(40000),
+        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: `You are the cricket schedule assistant. Today is ${today} (India).
+The person asked: ${JSON.stringify(text)}
+That was understood as: ${JSON.stringify(refined)}
+Two answers were prepared, both as lists of matches (JSON).
+FROM THE WEB (CREX, Cricbuzz, ESPNcricinfo): ${JSON.stringify(matches.slice(0, 60))}
+FROM YOUR OWN KNOWLEDGE: ${JSON.stringify(fromModel.slice(0, 60))}
+Compare them. The web list is more current, so when they disagree about a date, a time, a team or a match number, use the web. Keep a match that only your own knowledge has only if you are very sure of it. Combine both into one final list with no duplicates, keep only what fits the request (dates ${from} to ${to}, men's matches unless women's were asked, and any format, team or tournament asked for) and fill gaps from the other list. Never invent a match. Then write "answer": one or two short, friendly sentences that reply to the person exactly as they asked, in their language. Do not mention websites, lists, prompts or comparing. If there are no matches, say so simply.` }] }],
+          generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: FINAL_SCHEMA },
+        }),
+      });
+      if (reply.ok) {
+        const final = JSON.parse(answerText(await reply.json()) || "null");
+        if (final && Array.isArray(final.matches)) {
+          const web = new Set(matches.map(mkey));
+          const merged = pick(final);
+          // The web is the source of truth for the matches it has
+          for (const m of merged) {
+            const w = matches.find((x) => mkey(x) === mkey(m));
+            if (w) { m.time = w.time || m.time; m.matchNumber = w.matchNumber ?? m.matchNumber; m.tournament = w.tournament || m.tournament; m.status = w.status || m.status; }
+          }
+          unconfirmed = new Set(merged.filter((m) => !web.has(mkey(m))).map(mkey));
+          matches = merged;
+          answer = clean(final.answer, 300);
+        }
+      }
+    } catch {
+      /* the web answer is used as it is */
     }
   }
   matches.sort((a, b) => `${a.date} ${a.time || "99:99"}`.localeCompare(`${b.date} ${b.time || "99:99"}`));
@@ -261,13 +316,15 @@ export async function askAssistant(req, res) {
   matches = await lookUpDetails(matches, key, today, { domains: DOMAINS, timeOnly: true });
   matches = liveFilter(matches); // not the matches that are already over, and Live for the ones being played
   matches.sort((a, b) => `${a.date} ${a.time || "99:99"}`.localeCompare(`${b.date} ${b.time || "99:99"}`));
-  matches = matches.slice(0, nextOnly ? 3 : MAX_ROWS).map((m) => ({ ...m, fromWeb: true }));
+  matches = matches.slice(0, nextOnly ? 3 : MAX_ROWS).map((m) => ({ ...m, fromWeb: true, unconfirmed: unconfirmed.has(mkey(m)) }));
 
   const shown = nextOnly ? CATEGORIES.filter((c) => matches.some((m) => m.category === c)) : sections;
   const what = [formats.join("/"), only.length ? only.join(" + ") : "", tournament, teams.join(" / ")].filter(Boolean).join(" ");
   const men = !womenAsked && !only.length ? "men's " : "";
   const range = from === to ? `on ${nice(from)}` : `from ${nice(from)} to ${nice(to)}`;
-  const intro = matches.length
+  const intro = matches.length && answer
+    ? answer
+    : matches.length
     ? nextOnly
       ? `Here ${matches.length === 1 ? "is" : "are"} the next ${matches.length === 1 ? "match" : "matches"}${teams.length ? ` for ${teams.join(" / ")}` : ""}.`
       : `Here are ${what ? `the ${what} ` : `all the ${men}`}matches ${range}.`
