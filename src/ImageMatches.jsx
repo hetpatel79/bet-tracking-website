@@ -60,7 +60,6 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
     const found = [];
     let problem = "";
     for (let i = 0; i < list.length; i += 1) {
-      if (list.length > 1) 
       try {
         found.push(...(await readSchedule(list[i])));
       } catch (e) {
