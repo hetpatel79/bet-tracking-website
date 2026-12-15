@@ -4,6 +4,7 @@ import { S, CalcToggle, Sheet, primaryButton } from "./ui.jsx";
 import { readSchedule } from "./imageScan.js";
 import { rowsFromScan, rowStatus, buildItem } from "./scanMatch.js";
 import { capitals, seriesTitle, emptySeries } from "./seriesData.js";
+import { startText } from "./ongoing.js";
 import { SeriesForm, sportsOf } from "./Series.jsx";
 import { ImageSeriesModal } from "./ImageSeries.jsx";
 import { resolveMatch } from "./scanMatch.js";
@@ -117,7 +118,7 @@ export function ImageMatchesModal({ series: saved, ongoing, onSaveSeries, onSave
   const toggle = (key) => setPicked((cur) => { const next = new Set(cur); if (next.has(key)) next.delete(key); else next.add(key); return next; });
   const selectable = rows.filter((r) => !status(r).blocked);
   const allPicked = selectable.length > 0 && selectable.every((r) => picked.has(r.key));
-  const when = (r) => (r.startsAt ? new Date(r.startsAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : r.date ? `${new Date(`${r.date}T12:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} \u00B7 time not found` : "");
+  const when = (r) => (r.startsAt ? startText(r.startsAt) : r.date ? `${new Date(`${r.date}T12:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} \u00B7 time not found` : "");
 
   const add = async () => {
     setBusy(true);

@@ -27,9 +27,43 @@ export function timeLeft(expiresAt) {
   return `${Math.max(1, mins)}m left`;
 }
 
-// A date and time for the card, e.g. "13 Dec, 7:30 pm"
-export const startText = (startsAt) =>
-  new Date(startsAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
+// A date and time for the card: "Today at 7:30 pm", "Tomorrow at 7:30 pm" or "17 Dec at 7:30 pm"
+export const startText = (startsAt, now = new Date()) => {
+  const d = new Date(startsAt);
+  const clock = d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true });
+  const midnight = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const days = Math.round((midnight(d) - midnight(now)) / 86400000);
+  if (days === 0) return `Today at ${clock}`;
+  if (days === 1) return `Tomorrow at ${clock}`;
+  return `${d.toLocaleDateString("en-IN", { day: "numeric", month: "short" })} at ${clock}`;
+};
+
+// A calendar file whose alert goes off 30 minutes before the match starts
+export function reminderFile(item) {
+  const start = new Date(item.startsAt);
+  const stamp = (d) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const text = (v) => String(v || "").replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\r?\n/g, " ");
+  const lines = [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//BetVault//Match reminder//EN",
+    "BEGIN:VEVENT",
+    `UID:${item.id}@betvault`,
+    `DTSTAMP:${stamp(new Date())}`,
+    `DTSTART:${stamp(start)}`,
+    `DTEND:${stamp(new Date(start.getTime() + 3 * 3600000))}`,
+    `SUMMARY:${text(item.matchName)} (${text(item.tournament)})`,
+    `DESCRIPTION:${text(item.matchNo)}. Your team: ${text(item.selection)}`,
+    "BEGIN:VALARM",
+    "TRIGGER:-PT30M",
+    "ACTION:DISPLAY",
+    `DESCRIPTION:${text(item.matchName)} starts in 30 minutes`,
+    "END:VALARM",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ];
+  return new Blob([lines.join("\r\n")], { type: "text/calendar;charset=utf-8" });
+}
 
 // Value for <input type="datetime-local"> in the viewer's own time zone
 export const toLocalInput = (value) => {

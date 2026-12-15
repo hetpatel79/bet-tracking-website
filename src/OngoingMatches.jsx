@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, ChevronRight, Share2, Download, ImagePlus } from "lucide-react";
+import { ChevronDown, ChevronRight, Share2, Download, ImagePlus, Bell, BellRing } from "lucide-react";
 import { MatchFields } from "./Series.jsx";
 import { MatchInfoFields, cleanInfo, matchTeams, oddsError, infoLine } from "./MatchInfo.jsx";
 import { S, CalcToggle, Sheet, primaryButton } from "./ui.jsx";
@@ -7,7 +7,7 @@ import { matchFromPick, startingPick, capitals } from "./seriesData.js";
 import { today } from "./matchData.js";
 import { LIMITS } from "./tradingMath.js";
 import { shareResultImage, canShareImage } from "./shareImage.js";
-import { expiryOf, newId, timeLeft, startText, toLocalInput } from "./ongoing.js";
+import { expiryOf, newId, timeLeft, startText, toLocalInput, reminderFile } from "./ongoing.js";
 
 const two = (n) => String(n).padStart(2, "0");
 const stamp = () => {
@@ -228,6 +228,23 @@ export function ResultSheet({ item, onSave, onClose }) {
 function OngoingCard({ item, onEntries, onEdit, onResult, onDiscard, onRemoveEntry }) {
   const [open, setOpen] = useState(false);
   const [menu, setMenu] = useState(false); // choosing which entry to delete
+  const [reminded, setReminded] = useState(() => { try { return (JSON.parse(localStorage.getItem("betvault_reminders") || "[]")).includes(item.id); } catch { return false; } });
+  const remind = () => {
+    // A calendar file with an alert 30 minutes before the match: the phone opens it and asks to add it
+    const url = URL.createObjectURL(reminderFile(item));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "match-reminder.ics";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+    setReminded(true);
+    try {
+      const all = JSON.parse(localStorage.getItem("betvault_reminders") || "[]");
+      if (!all.includes(item.id)) localStorage.setItem("betvault_reminders", JSON.stringify([...all, item.id].slice(-200)));
+    } catch { /* the mark is only a convenience */ }
+  };
   const live = new Date(item.startsAt).getTime() <= Date.now();
   const over = Boolean(item.matchInfo?.winner); // the result is already declared, so no new entries
   const sharing = canShareImage();
@@ -238,7 +255,8 @@ function OngoingCard({ item, onEntries, onEdit, onResult, onDiscard, onRemoveEnt
   const Icon = open ? ChevronDown : ChevronRight;
   return (
     <div style={{ ...S.card, padding: "0", overflow: "hidden" }}>
-      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} style={{ width: "100%", display: "flex", alignItems: "center", gap: "8px", padding: "12px 14px", background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
+      <div style={{ display: "flex", alignItems: "center" }}>
+      <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: "8px", padding: "12px 14px", background: "none", border: "none", cursor: "pointer", fontFamily: "inherit", textAlign: "left" }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={{ fontSize: "14px", fontWeight: "800", color: "#1B1710", overflowWrap: "anywhere" }}>{item.matchName}</div>
           <div style={{ fontSize: "11px", color: "#8A8270", marginTop: "2px" }}>{[item.tournament, item.matchNo].join("  ·  ")}</div>
@@ -249,6 +267,12 @@ function OngoingCard({ item, onEntries, onEdit, onResult, onDiscard, onRemoveEnt
         </span>
         <Icon size={16} color="#8A6508" style={{ flexShrink: 0 }} />
       </button>
+      {!live && !over && (
+        <button type="button" onClick={remind} aria-label={reminded ? "Reminder added. Tap to add it again" : "Remind me 30 minutes before this match"} title="Remind me 30 minutes before" style={{ background: "none", border: "none", padding: "8px 12px 8px 0", cursor: "pointer", color: reminded ? "#2E7D4F" : "#8A6508", display: "flex", alignItems: "center", flexShrink: 0 }}>
+          {reminded ? <BellRing size={17} /> : <Bell size={17} />}
+        </button>
+      )}
+      </div>
       {open && (
     <div style={{ padding: "0 14px 14px", display: "flex", flexDirection: "column", gap: "8px" }}>
       <p style={{ margin: 0, fontSize: "12px", color: "#6B6252" }}>{live ? "Started" : "Starts"} {startText(item.startsAt)}  ·  {draw ? "Your pick" : "Your team"}: <b style={{ color: "#1B1710" }}>{item.selection}</b></p>
