@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ClipboardPaste, ImagePlus, Send } from "lucide-react";
+import { ImagePlus, Send } from "lucide-react";
 import { S, CalcToggle, Sheet, primaryButton } from "./ui.jsx";
 import { readSchedule, askAssistant } from "./imageScan.js";
 import { rowsFromScan, rowStatus, buildItem } from "./scanMatch.js";
@@ -22,7 +22,7 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
   const fileInput = useRef(null);
   const endRef = useRef(null);
   const nextId = useRef(1);
-  const [messages, setMessages] = useState([]);
+  const [messages, setMessages] = useState([{ id: 0, role: "bot", text: "Hi! Ask me about cricket matches." }]);
   const [busy, setBusy] = useState(false);
   const [text, setText] = useState("");
   const [rows, setRows] = useState([]);
@@ -117,21 +117,6 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
     return () => document.removeEventListener("paste", onPaste);
   }, []);
 
-  // The Paste button, for phones where there is no keyboard shortcut
-  const pasteButton = async () => {
-    try {
-      const items = await navigator.clipboard.read();
-      const files = [];
-      for (const item of items) {
-        const type = item.types.find((t) => t.startsWith("image/"));
-        if (type) files.push(new File([await item.getType(type)], "pasted", { type }));
-      }
-      if (!files.length) return say({ role: "bot", text: "There is no picture on the clipboard. Copy a picture first, then tap Paste.", error: true });
-      sendPictures(files);
-    } catch {
-      say({ role: "bot", text: "The picture could not be pasted. Allow pasting if asked, or use the attach button.", error: true });
-    }
-  };
 
   const edit = (key, patch) => setRows((list) => list.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const status = (r) => rowStatus(series, r, ongoing);
@@ -139,7 +124,7 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
   const toggle = (key) => setPicked((cur) => { const next = new Set(cur); if (next.has(key)) next.delete(key); else next.add(key); return next; });
   const selectable = rows.filter((r) => !status(r).blocked);
   const allPicked = selectable.length > 0 && selectable.every((r) => picked.has(r.key));
-  const when = (r) => (r.startsAt ? new Date(r.startsAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "");
+  const when = (r) => (r.startsAt ? new Date(r.startsAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : r.date ? `${new Date(`${r.date}T12:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} \u00B7 time not found` : "");
 
   const add = async () => {
     setBusy(true);
@@ -254,7 +239,6 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
         </div>
         <form onSubmit={(e) => { e.preventDefault(); ask(text); }} style={{ display: "flex", gap: "8px", alignItems: "center", paddingTop: "10px", borderTop: "1px solid rgba(27,23,16,0.08)" }}>
           <button type="button" aria-label="Choose picture" disabled={busy} onClick={() => fileInput.current?.click()} style={iconButton}><ImagePlus size={19} /></button>
-          <button type="button" aria-label="Paste picture" disabled={busy} onClick={pasteButton} style={iconButton}><ClipboardPaste size={19} /></button>
           <input value={text} onChange={(e) => setText(e.target.value)} maxLength={120} placeholder="Ask about match schedules..." aria-label="Message" style={{ ...S.input, flex: 1, minWidth: 0, borderRadius: "999px", padding: "10px 16px" }} />
           <button type="submit" aria-label="Send" disabled={busy || !text.trim()} style={{ ...iconButton, background: "linear-gradient(135deg,#B8860B,#D4AF37)", color: "#1B1710", border: "none", opacity: busy || !text.trim() ? 0.5 : 1 }}><Send size={18} /></button>
         </form>

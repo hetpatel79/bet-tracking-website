@@ -118,6 +118,8 @@ const cleanStatus = (value) => {
   return v.includes("live") ? "Live" : v.includes("complete") || v.includes("result") || v.includes("finish") ? "Completed" : "Upcoming";
 };
 
+const placeholder = (n) => /^(team\s*[a-z0-9]{1,2}|tbc|tbd|tba|to be (confirmed|decided|announced)|bye|unknown|n\/a|\?+|-+)$/i.test(n.trim()) || /\b(winner|loser|winners|losers|runner[- ]?up)\s+of\b|^(qualifier|eliminator|semi[- ]?final|final|playoff)\s*\d*$/i.test(n.trim());
+
 // The model's answer is only data for a form the person checks, but it is still cleaned and limited.
 export function cleanScan(raw, now = new Date(), max = MAX_MATCHES) {
   const list = Array.isArray(raw?.matches) ? raw.matches : [];
@@ -127,6 +129,7 @@ export function cleanScan(raw, now = new Date(), max = MAX_MATCHES) {
     const teamA = str(m.teamA, 40);
     const teamB = str(m.teamB, 40);
     if (!teamA || !teamB || teamA.toLowerCase() === teamB.toLowerCase()) continue;
+    if (placeholder(teamA) || placeholder(teamB)) continue; // "Team 1", "TBC", "Winner of..." are not real teams
     const date = cleanDate(m.date, now);
     const time = cleanTime(m.time);
     const n = Number(m.matchNumber);
