@@ -187,6 +187,46 @@ const prompt = (today, careful = false) =>
 Ignore advertising, website names, betting offers and anything that is not a match. If there are no matches, return an empty list.`;
 
 
+// The backup picture reader: a second free model on Groq (GROQ_API_KEY). Its model name can be set with
+// GROQ_VISION_MODEL; if that or the default is gone, the models Groq lists that can read pictures are tried.
+const GROQ = "https://api.groq.com/openai/v1";
+const GROQ_DEFAULT = ["qwen/qwen3.8-27b", "meta-llama/llama-4-scout-17b-16e-instruct", "meta-llama/llama-4-maverick-17b-128e-instruct"];
+let groqModels = { at: 0, list: [] };
+async function groqCandidates(key) {
+  const wanted = [process.env.GROQ_VISION_MODEL, ...GROQ_DEFAULT].filter(Boolean);
+  if (Date.now() - groqModels.at > 6 * 3600 * 1000) {
+    try {
+      const r = await fetch(`${GROQ}/models`, { headers: { Authorization: `Bearer ${key}` }, signal: AbortSignal.timeout(8000) });
+      if (r.ok) groqModels = { at: Date.now(), list: ((await r.json())?.data || []).map((m) => String(m.id)).filter((id) => /vision|-vl|scout|maverick|qwen\d|llama-4/i.test(id) && !/whisper|tts|guard|embed/i.test(id)) };
+    } catch {
+      groqModels.at = Date.now() - 5 * 3600 * 1000; // try again in an hour
+    }
+  }
+  return [...new Set([...wanted, ...groqModels.list])].slice(0, 4);
+}
+export async function backupRead(image, mime, day) {
+  const key = process.env.GROQ_API_KEY;
+  if (!key) return null;
+  const text = `${prompt(day, true)}\nAnswer with only a JSON object like {"matches":[{"sport":"Cricket","tournament":"","teamA":"","teamB":"","format":"T20","matchNumber":3,"date":"YYYY-MM-DD","time":"HH:MM"}]}.`;
+  for (const model of await groqCandidates(key)) {
+    try {
+      const reply = await fetch(`${GROQ}/chat/completions`, {
+        method: "POST",
+        signal: AbortSignal.timeout(45000),
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+        body: JSON.stringify({ model, temperature: 0, max_tokens: 3000, response_format: { type: "json_object" }, messages: [{ role: "user", content: [{ type: "text", text }, { type: "image_url", image_url: { url: `data:${mime};base64,${image}` } }] }] }),
+      });
+      if (!reply.ok) { console.error("Groq error", model, reply.status); continue; }
+      const out = String((await reply.json())?.choices?.[0]?.message?.content ?? "").replace(/<think>[\s\S]*?<\/think>/g, "");
+      const json = /\{[\s\S]*\}/.exec(out);
+      return json ? JSON.parse(json[0]) : null;
+    } catch (e) {
+      console.error("Groq failed", model, e?.name);
+    }
+  }
+  return null;
+}
+
 const searched = { day: "", count: 0 };
 function takeSearch(day) {
   if (searched.day !== day) { searched.day = day; searched.count = 0; }
@@ -366,28 +406,39 @@ export async function scanImage(req, res) {
       return null;
     }
   };
-  let reply;
+  // The first reader is Gemini. If it fails or finds nothing, the backup reader (Groq) is called straight away.
+  let failed = null;
+  let raw = null;
   try {
-    reply = await readPicture(false);
-  } catch {
-    entry.count -= 1;
-    return res.status(504).json({ message: "The picture reader took too long. Please try again." });
-  }
-  if (!reply.ok) {
-    entry.count -= 1;
-    if (reply.status === 429) return res.status(503).json({ message: `The free picture reader is busy right now. Please try again in a few minutes or add the match by hand.${detail(reply)}` });
-    console.error("Gemini error", detail(reply));
-    return res.status(502).json({ message: `The picture reader could not answer. Please try again later.${detail(reply)}` });
-  }
-  let raw = await parse(reply);
-  // Nothing found: read it once more, more carefully
-  if (!cleanScan(raw).length) {
-    try {
-      const again = await readPicture(true);
-      if (again.ok) raw = (await parse(again)) || raw;
-    } catch {
-      /* the first answer stays */
+    const reply = await readPicture(false);
+    if (reply.ok) {
+      raw = await parse(reply);
+      // Nothing found: read it once more, more carefully
+      if (!cleanScan(raw).length) {
+        try {
+          const again = await readPicture(true);
+          if (again.ok) raw = (await parse(again)) || raw;
+        } catch {
+          /* the first answer stays */
+        }
+      }
+    } else {
+      console.error("Gemini error", detail(reply));
+      failed = reply.status === 429
+        ? { status: 503, message: `The free picture reader is busy right now. Please try again in a few minutes or add the match by hand.${detail(reply)}` }
+        : { status: 502, message: `The picture reader could not answer. Please try again later.${detail(reply)}` };
     }
+  } catch {
+    failed = { status: 504, message: "The picture reader took too long. Please try again." };
+  }
+  let backupAnswered = false;
+  if (!cleanScan(raw).length && process.env.GROQ_API_KEY) {
+    const backup = await backupRead(image, mime, day);
+    if (backup) { backupAnswered = true; if (cleanScan(backup).length) raw = backup; }
+  }
+  if (failed && !cleanScan(raw).length && !backupAnswered) {
+    entry.count -= 1;
+    return res.status(failed.status).json({ message: failed.message });
   }
   let matches = cleanScan(raw);
   if (raw && matches.length) matches = await lookUpDetails(matches, key, day);

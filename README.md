@@ -67,6 +67,8 @@ Open the site with `?sample` at the end of the address to see made-up tournament
 | `PORT` | Port for the server |
 | `GEMINI_API_KEY` | Optional. Free key from Google AI Studio. Turns on "Add Matches from Image"; without it that button says reading pictures is not set up. |
 | `GEMINI_MODEL` | Optional. Tried first for reading pictures. If it is missing, gone or out of free quota, the server asks Google which models the key can use and tries the next one. |
+| `GROQ_API_KEY` | Optional backup picture reader (free Groq key). Used straight away when Gemini fails or finds nothing in a picture. |
+| `GROQ_VISION_MODEL` | Optional. Groq model tried first. If it is gone, the default and the vision models Groq lists are tried. |
 | `GEMINI_SEARCH_MODEL` | Optional. Tried first for web search. Models up to 2.5 are tried before newer ones, because free Google Search is on those. |
 | `TAVILY_API_KEY` | Optional. Free key from tavily.com (1,000 searches a month, no card). Used for "Find matches online" and for filling missing match details when Google Search is not free on the Gemini key. Gemini then only reads the results. |
 | `RESET_ALL_DATA` | Optional. Any text. On the next start, deletes every account and all data once. The text is remembered, so leaving it set does nothing later. |
