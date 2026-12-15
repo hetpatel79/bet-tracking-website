@@ -24,6 +24,7 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
   const nextId = useRef(1);
   const [messages, setMessages] = useState([{ id: 0, role: "bot", text: "Hi! Send a picture of the match schedule and I will add the matches for you." }]);
   const [busy, setBusy] = useState(false);
+  const [waiting, setWaiting] = useState([]); // pictures chosen or pasted, not sent yet: { id, file, url }
   const [rows, setRows] = useState([]);
   const [picked, setPicked] = useState(() => new Set()); // keys of the matches the person selected
   const [current, setCurrent] = useState(null); // id of the message whose matches can still be added
@@ -50,6 +51,18 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
     change(id, { text: `I found ${list.length} ${list.length === 1 ? "match" : "matches"}. Tap Select on the ones you want, check the details, then tap Add.`, results: true });
   };
 
+  // Choosing or pasting only adds pictures to the list. Nothing is read until the person taps Read.
+  const addPictures = (files) => {
+    const fresh = [...files].filter((f) => f.type.startsWith("image/"));
+    if (!fresh.length) return;
+    setWaiting((cur) => [...cur, ...fresh.map((file) => ({ id: nextId.current++, file, url: URL.createObjectURL(file) }))].slice(0, MAX_PICTURES));
+  };
+  const removePicture = (id) => setWaiting((cur) => cur.filter((x) => x.id !== id));
+  const sendWaiting = () => {
+    const files = waiting.map((x) => x.file);
+    setWaiting([]);
+    sendPictures(files);
+  };
   const sendPictures = async (files) => {
     const list = [...files].slice(0, MAX_PICTURES);
     if (!list.length || busy) return;
@@ -73,8 +86,8 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
   };
 
   // Copy a picture (a screenshot, or "Copy image" in WhatsApp Web) and press Ctrl+V or Cmd+V
-  const pictures = useRef(sendPictures);
-  pictures.current = sendPictures;
+  const pictures = useRef(addPictures);
+  pictures.current = addPictures;
   useEffect(() => {
     const onPaste = (e) => {
       const files = [...(e.clipboardData?.items || [])].filter((i) => i.kind === "file" && i.type.startsWith("image/")).map((i) => i.getAsFile()).filter(Boolean);
@@ -188,7 +201,7 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
 
   return (
     <Sheet title="Add matches from a picture" onClose={onClose} maxWidth={480}>
-      <input ref={fileInput} type="file" accept="image/*" multiple hidden aria-label="Choose schedule pictures" onChange={(e) => { sendPictures(e.target.files); e.target.value = ""; }} />
+      <input ref={fileInput} type="file" accept="image/*" multiple hidden aria-label="Choose schedule pictures" onChange={(e) => { addPictures(e.target.files); e.target.value = ""; }} />
       <div style={{ display: "flex", flexDirection: "column", height: "min(68vh, 620px)" }}>
         <div style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: "10px", paddingBottom: "8px" }}>
           {messages.map((m) => (
@@ -205,9 +218,22 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
           ))}
           <div ref={endRef} />
         </div>
-        <div style={{ display: "flex", gap: "8px", alignItems: "center", paddingTop: "10px", borderTop: "1px solid rgba(27,23,16,0.08)" }}>
-          <button type="button" aria-label="Choose picture" disabled={busy} onClick={() => fileInput.current?.click()} style={{ ...primaryButton, width: "auto", flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", opacity: busy ? 0.5 : 1 }}><ImagePlus size={19} />Choose picture</button>
-          <input value="" onChange={() => {}} placeholder="or paste a picture here" aria-label="Paste a picture" inputMode="none" style={{ ...S.input, flex: 1, minWidth: 0, borderRadius: "999px", padding: "10px 16px" }} />
+        <div style={{ display: "flex", flexDirection: "column", gap: "10px", paddingTop: "10px", borderTop: "1px solid rgba(27,23,16,0.08)" }}>
+          {waiting.length > 0 && (
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
+              {waiting.map((x) => (
+                <span key={x.id} style={{ position: "relative", display: "inline-block" }}>
+                  <img src={x.url} alt="Picture to read" style={{ width: "56px", height: "56px", objectFit: "cover", borderRadius: "10px", display: "block" }} />
+                  <button type="button" aria-label="Remove picture" onClick={() => removePicture(x.id)} style={{ position: "absolute", top: "-6px", right: "-6px", width: "22px", height: "22px", borderRadius: "50%", border: "none", background: "#1B1710", color: "#fff", fontSize: "14px", lineHeight: "22px", padding: 0, cursor: "pointer" }}>{"\u00D7"}</button>
+                </span>
+              ))}
+            </div>
+          )}
+          <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+            <button type="button" aria-label="Choose picture" disabled={busy || waiting.length >= MAX_PICTURES} onClick={() => fileInput.current?.click()} style={{ ...S.input, width: "auto", flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", cursor: "pointer", fontWeight: "700", color: "#8A6508", opacity: busy ? 0.5 : 1 }}><ImagePlus size={19} />{waiting.length ? "Add more" : "Choose picture"}</button>
+            <input value="" onChange={() => {}} placeholder="or paste a picture here" aria-label="Paste a picture" inputMode="none" style={{ ...S.input, flex: 1, minWidth: 0, borderRadius: "999px", padding: "10px 16px" }} />
+          </div>
+          <button type="button" disabled={busy || !waiting.length} onClick={sendWaiting} className="action-btn" style={{ ...primaryButton, opacity: busy || !waiting.length ? 0.5 : 1 }}>{waiting.length ? `Read ${waiting.length} ${waiting.length === 1 ? "picture" : "pictures"}` : "Read pictures"}</button>
         </div>
       </div>
     </Sheet>
