@@ -174,8 +174,9 @@ const SCHEMA = {
   required: ["matches"],
 };
 
-const prompt = (today) =>
-  `This picture is a sports match schedule. List every match shown in it. Today is ${today}.
+const prompt = (today, careful = false) =>
+  `This picture is a sports match schedule. List every match shown in it. Today is ${today}.${careful ? " The text may be small, on a busy background or in white on blue: read every row carefully, one match per row, even if it is hard to read. Never return an empty list if you can see team names with VS between them." : ""}
+- Each row has two team names with VS between them and a line under or beside it with the match label and the start time, like "3RD T20 MATCH 06:30 AM". A date in a header, like "15 DEC 2026 SCHEDULE", is the date of every row. Keep a trailing "W" in a team name (it means women), like "Bangladesh W".
 - sport: for example Cricket.
 - tournament: the tournament or series name exactly as written (for example "ILT", "BBL", "IPL"). Empty if not shown.
 - teamA and teamB: the two team names as written, in the order shown.
@@ -348,17 +349,26 @@ export async function scanImage(req, res) {
   entry.count += 1;
   used.set(req.user.id, entry);
 
+  const readPicture = (careful) => geminiCall("read", {
+    method: "POST",
+    signal: AbortSignal.timeout(45000),
+    headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt(day, careful) }, { inline_data: { mime_type: mime, data: image } }] }],
+      generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: SCHEMA },
+    }),
+  });
+  const parse = async (reply) => {
+    try {
+      const data = await reply.json();
+      return JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text ?? "null");
+    } catch {
+      return null;
+    }
+  };
   let reply;
   try {
-    reply = await geminiCall("read", {
-      method: "POST",
-      signal: AbortSignal.timeout(45000),
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt(day) }, { inline_data: { mime_type: mime, data: image } }] }],
-        generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: SCHEMA },
-      }),
-    });
+    reply = await readPicture(false);
   } catch {
     entry.count -= 1;
     return res.status(504).json({ message: "The picture reader took too long. Please try again." });
@@ -369,17 +379,20 @@ export async function scanImage(req, res) {
     console.error("Gemini error", detail(reply));
     return res.status(502).json({ message: `The picture reader could not answer. Please try again later.${detail(reply)}` });
   }
-  let raw = null;
-  try {
-    const data = await reply.json();
-    raw = JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text ?? "null");
-  } catch {
-    raw = null;
+  let raw = await parse(reply);
+  // Nothing found: read it once more, more carefully
+  if (!cleanScan(raw).length) {
+    try {
+      const again = await readPicture(true);
+      if (again.ok) raw = (await parse(again)) || raw;
+    } catch {
+      /* the first answer stays */
+    }
   }
   let matches = cleanScan(raw);
   if (raw && matches.length) matches = await lookUpDetails(matches, key, day);
   if (cache.size > 300) cache.delete(cache.keys().next().value);
-  if (raw) cache.set(hash, { at: Date.now(), matches });
+  if (raw && matches.length) cache.set(hash, { at: Date.now(), matches }); // an empty answer is not remembered
   res.json({ matches });
 }
 
