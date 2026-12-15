@@ -28,6 +28,3 @@ export async function readSchedule(file) {
 // No picture: the server searches the web for the matches on a day
 export const findMatchesOnline = async ({ when, query }) => (await apiCall("/scan/find", { method: "POST", body: JSON.stringify({ when, query }) })).matches || [];
 
-// The cricket schedule assistant: understands the question, searches CREX, Cricbuzz and ESPNcricinfo,
-// and returns either a short text or matches grouped in sections
-export const askAssistant = async ({ text, history }) => apiCall("/scan/ask", { method: "POST", body: JSON.stringify({ text, history }) });

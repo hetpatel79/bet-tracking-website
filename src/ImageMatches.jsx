@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { ImagePlus, Send } from "lucide-react";
+import { ImagePlus } from "lucide-react";
 import { S, CalcToggle, Sheet, primaryButton } from "./ui.jsx";
-import { readSchedule, askAssistant } from "./imageScan.js";
+import { readSchedule } from "./imageScan.js";
 import { rowsFromScan, rowStatus, buildItem } from "./scanMatch.js";
 import { capitals } from "./seriesData.js";
 
@@ -17,14 +17,13 @@ function Bubble({ me, error, children }) {
   );
 }
 
-// Add several upcoming matches at once: send a schedule picture or ask for matches, like a chat
+// Add several upcoming matches at once from a schedule picture
 export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, onClose }) {
   const fileInput = useRef(null);
   const endRef = useRef(null);
   const nextId = useRef(1);
-  const [messages, setMessages] = useState([{ id: 0, role: "bot", text: "Hi! Ask me about cricket matches." }]);
+  const [messages, setMessages] = useState([{ id: 0, role: "bot", text: "Hi! Send a picture of the match schedule and I will add the matches for you." }]);
   const [busy, setBusy] = useState(false);
-  const [text, setText] = useState("");
   const [rows, setRows] = useState([]);
   const [picked, setPicked] = useState(() => new Set()); // keys of the matches the person selected
   const [current, setCurrent] = useState(null); // id of the message whose matches can still be added
@@ -71,35 +70,6 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
     }
     if (!found.length && problem) change(id, { text: problem, error: true });
     else showMatches(id, found);
-    setBusy(false);
-  };
-
-  const ask = async (question) => {
-    const t = question.trim();
-    if (!t || busy) return;
-    // The last few messages, so follow-ups like "only T20" make sense
-    const history = messages.filter((m) => m.text && !m.error && m.id !== 0).slice(-6).map((m) => ({ role: m.role === "me" ? "user" : "assistant", text: m.text }));
-    setBusy(true);
-    setCurrent(null);
-    setText("");
-    say({ role: "me", text: t });
-    const id = say({ role: "bot", text: thought() });
-    try {
-      const answer = await askAssistant({ text: t, history });
-      if (answer.type === "matches") {
-        // Matches that are already over are not shown
-        const list = rowsFromScan(answer.matches || []).filter((r) => rowStatus(series, r, ongoing).reason !== "This match has already finished.");
-        setRows(list);
-        setPicked(new Set());
-        setSections(answer.sections || null);
-        setCurrent(id);
-        change(id, { text: answer.intro, results: true });
-      } else {
-        change(id, { text: answer.message });
-      }
-    } catch (e) {
-      change(id, { text: e.message, error: true });
-    }
     setBusy(false);
   };
 
@@ -216,10 +186,9 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
     </>
   );
 
-  const iconButton = { background: "rgba(184,134,11,0.1)", border: "1px solid rgba(184,134,11,0.3)", borderRadius: "10px", width: "40px", height: "40px", display: "flex", alignItems: "center", justifyContent: "center", color: "#8A6508", cursor: "pointer", flexShrink: 0 };
 
   return (
-    <Sheet title="Match assistant" onClose={onClose} maxWidth={480}>
+    <Sheet title="Add matches from a picture" onClose={onClose} maxWidth={480}>
       <input ref={fileInput} type="file" accept="image/*" multiple hidden aria-label="Choose schedule pictures" onChange={(e) => { sendPictures(e.target.files); e.target.value = ""; }} />
       <div style={{ display: "flex", flexDirection: "column", height: "min(68vh, 620px)" }}>
         <div style={{ flex: 1, overflowY: "auto", display: "flex", flexDirection: "column", gap: "10px", paddingBottom: "8px" }}>
@@ -237,11 +206,10 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
           ))}
           <div ref={endRef} />
         </div>
-        <form onSubmit={(e) => { e.preventDefault(); ask(text); }} style={{ display: "flex", gap: "8px", alignItems: "center", paddingTop: "10px", borderTop: "1px solid rgba(27,23,16,0.08)" }}>
-          <button type="button" aria-label="Choose picture" disabled={busy} onClick={() => fileInput.current?.click()} style={iconButton}><ImagePlus size={19} /></button>
-          <input value={text} onChange={(e) => setText(e.target.value)} maxLength={120} placeholder="Ask about match schedules..." aria-label="Message" style={{ ...S.input, flex: 1, minWidth: 0, borderRadius: "999px", padding: "10px 16px" }} />
-          <button type="submit" aria-label="Send" disabled={busy || !text.trim()} style={{ ...iconButton, background: "linear-gradient(135deg,#B8860B,#D4AF37)", color: "#1B1710", border: "none", opacity: busy || !text.trim() ? 0.5 : 1 }}><Send size={18} /></button>
-        </form>
+        <div style={{ display: "flex", gap: "8px", alignItems: "center", paddingTop: "10px", borderTop: "1px solid rgba(27,23,16,0.08)" }}>
+          <button type="button" aria-label="Choose picture" disabled={busy} onClick={() => fileInput.current?.click()} style={{ ...primaryButton, width: "auto", flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", opacity: busy ? 0.5 : 1 }}><ImagePlus size={19} />Choose picture</button>
+          <input value="" onChange={() => {}} placeholder="or paste a picture here" aria-label="Paste a picture" inputMode="none" style={{ ...S.input, flex: 1, minWidth: 0, borderRadius: "999px", padding: "10px 16px" }} />
+        </div>
       </div>
     </Sheet>
   );

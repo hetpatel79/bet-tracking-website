@@ -18,6 +18,10 @@ const tokens = (s) => norm(capitals(s).replace(new RegExp(SEASON.source, "g"), "
 const initials = (t) => t.map((w) => w[0]).join("");
 const noTrailingDigits = (x) => x.replace(/\d+$/, "");
 
+// Well-known tournaments under their short and long names. "Women" versions are their own groups.
+const ALIASES = [["BBL", "BIG BASH LEAGUE"], ["WBBL", "WOMENS BIG BASH LEAGUE", "WOMEN S BIG BASH LEAGUE"], ["ILT20", "ILT", "INTERNATIONAL LEAGUE T20", "DP WORLD ILT20"], ["SA20", "SA T20", "SOUTH AFRICA T20"], ["IPL", "INDIAN PREMIER LEAGUE", "TATA IPL"], ["WPL", "WOMENS PREMIER LEAGUE", "WOMEN S PREMIER LEAGUE"], ["PSL", "PAKISTAN SUPER LEAGUE", "HBL PSL"], ["CPL", "CARIBBEAN PREMIER LEAGUE"], ["LPL", "LANKA PREMIER LEAGUE"], ["BPL", "BANGLADESH PREMIER LEAGUE"], ["MLC", "MAJOR LEAGUE CRICKET"], ["THE HUNDRED", "HUNDRED", "100 BALL"], ["T20 BLAST", "VITALITY BLAST", "BLAST"], ["WORLD CUP", "ICC WORLD CUP"]].map((g) => new Set(g.map((x) => x.replace(/[^A-Z0-9]/g, ""))));
+const aliasGroup = (joined) => ALIASES.findIndex((g) => g.has(joined));
+
 // Same tournament or team under another spelling: "BBL" = "Big Bash League 2026-27",
 // "ILT20" = "International League T20", "Sixers" = "Sydney Sixers". "Women" and "U19" versions stay separate.
 export function sameName(a, b) {
@@ -27,6 +31,8 @@ export function sameName(a, b) {
   const ca = ta.join("");
   const cb = tb.join("");
   if (ca === cb) return true;
+  const ga = aliasGroup(ca);
+  if (ga >= 0 && ga === aliasGroup(cb)) return true;
   const sa = new Set(ta);
   const sb = new Set(tb);
   const differ = [...sa].filter((w) => !sb.has(w)).concat([...sb].filter((w) => !sa.has(w)));
