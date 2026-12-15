@@ -186,7 +186,9 @@ export async function askAssistant(req, res) {
   entry.count += 1;
   used.set(req.user.id, entry);
 
-  if (!process.env.TAVILY_API_KEY) {
+  // The model answers on its own. Searching the cricket sites is only used when ASSISTANT_WEB_SEARCH=on.
+  const WEB = process.env.ASSISTANT_WEB_SEARCH === "on";
+  if (WEB && !process.env.TAVILY_API_KEY) {
     entry.count -= 1;
     return res.status(503).json({ message: "Searching the cricket sites is not set up yet. Please add the match by hand." });
   }
@@ -247,7 +249,7 @@ export async function askAssistant(req, res) {
         signal: AbortSignal.timeout(40000),
         headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: `Today is ${today} (India). Answer this request from what you reliably know, without searching: ${JSON.stringify(refined)}\nList the cricket matches from ${from} to ${to} (India dates) with sport "Cricket", tournament, teamA, teamB, format (T20, ODI, TEST, T10 or HUNDRED), matchNumber, date (YYYY-MM-DD), start time in Indian Standard Time as HH:MM, category (International, Leagues, Domestic or Women's) and status. Only list fixtures you are sure about. If you are not sure, return an empty list. Never invent matches.` }] }],
+          contents: [{ parts: [{ text: `Today is ${today} (India). Answer this request from what you reliably know, without searching: ${JSON.stringify(refined)}\nList the cricket matches from ${from} to ${to} (India dates) with sport "Cricket", tournament, teamA, teamB, format (T20, ODI, TEST, T10 or HUNDRED), matchNumber, date (YYYY-MM-DD), start time in Indian Standard Time as HH:MM, category (International, Leagues, Domestic or Women's) and status. List the fixtures you know of or that are known to be scheduled in this period. Leave the time empty if you do not know it. If you know of none, return an empty list. Never make up teams or matches.` }] }],
           generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: MATCH_SCHEMA },
         }),
       });
@@ -258,17 +260,21 @@ export async function askAssistant(req, res) {
     }
   };
 
-  const [round, draftRaw] = await Promise.all([searchAndRead(first), draftAnswer()]);
+  const [round, draftRaw] = await Promise.all([WEB ? searchAndRead(first) : { raw: null }, draftAnswer()]);
   if (round.error) {
     entry.count -= 1;
     return res.status(round.error.status).json({ message: round.error.message });
   }
-  let matches = pick(round.raw);
-  if (!matches.length) {
+  let matches = round.raw ? pick(round.raw) : [];
+  if (WEB && !matches.length) {
     const again = await searchAndRead(second);
     if (!again.error) matches = pick(again.raw);
   }
   const fromModel = draftRaw ? pick(draftRaw) : [];
+  if (!WEB && draftRaw === null) {
+    entry.count -= 1;
+    return res.status(502).json({ message: "I could not get an answer right now. Please try again in a few minutes." });
+  }
 
   // Compare the web answer with the model's own, keep the better one or combine them, and write the reply
   const mkey = (m) => [norm(m.teamA), norm(m.teamB)].sort().join("|") + `|${m.date}`;
@@ -285,7 +291,7 @@ export async function askAssistant(req, res) {
 The person asked: ${JSON.stringify(text)}
 That was understood as: ${JSON.stringify(refined)}
 Two answers were prepared, both as lists of matches (JSON).
-FROM THE WEB (CREX, Cricbuzz, ESPNcricinfo): ${JSON.stringify(matches.slice(0, 60))}
+FROM THE WEB: ${WEB ? JSON.stringify(matches.slice(0, 60)) : "(not used)"}
 FROM YOUR OWN KNOWLEDGE: ${JSON.stringify(fromModel.slice(0, 60))}
 Compare them. The web list is more current, so when they disagree about a date, a time, a team or a match number, use the web. Keep a match that only your own knowledge has only if you are very sure of it. Combine both into one final list with no duplicates, keep only what fits the request (dates ${from} to ${to}, men's matches unless women's were asked, and any format, team or tournament asked for) and fill gaps from the other list. Never invent a match. Then write "answer": one or two short, friendly sentences that reply to the person exactly as they asked, in their language. Do not mention websites, lists, prompts or comparing. If there are no matches, say so simply.` }] }],
           generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: FINAL_SCHEMA },
@@ -301,7 +307,7 @@ Compare them. The web list is more current, so when they disagree about a date, 
             const w = matches.find((x) => mkey(x) === mkey(m));
             if (w) { m.time = w.time || m.time; m.matchNumber = w.matchNumber ?? m.matchNumber; m.tournament = w.tournament || m.tournament; m.status = w.status || m.status; }
           }
-          unconfirmed = new Set(merged.filter((m) => !web.has(mkey(m))).map(mkey));
+          unconfirmed = new Set(!WEB ? [] : merged.filter((m) => !web.has(mkey(m))).map(mkey));
           matches = merged;
           answer = clean(final.answer, 300);
         }
@@ -313,7 +319,7 @@ Compare them. The web list is more current, so when they disagree about a date, 
   matches.sort((a, b) => `${a.date} ${a.time || "99:99"}`.localeCompare(`${b.date} ${b.time || "99:99"}`));
   matches = matches.slice(0, nextOnly ? 6 : MAX_ROWS);
   // The sites often list the time on another page: look up the matches that came without one
-  matches = await lookUpDetails(matches, key, today, { domains: DOMAINS, timeOnly: true });
+  if (WEB) matches = await lookUpDetails(matches, key, today, { domains: DOMAINS, timeOnly: true });
   matches = liveFilter(matches); // not the matches that are already over, and Live for the ones being played
   matches.sort((a, b) => `${a.date} ${a.time || "99:99"}`.localeCompare(`${b.date} ${b.time || "99:99"}`));
   matches = matches.slice(0, nextOnly ? 3 : MAX_ROWS).map((m) => ({ ...m, fromWeb: true, unconfirmed: unconfirmed.has(mkey(m)) }));
