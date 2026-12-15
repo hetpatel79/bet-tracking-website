@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { ImagePlus } from "lucide-react";
 import { S, CalcToggle, Sheet, primaryButton, withRange, DateInput } from "./ui.jsx";
 import { downloadMatches } from "./exportMatches.js";
 import { EMPTY_PICK, startingPick, capitals, shortFrom, seriesTitle, seriesError, emptySeries, backedTeam, teamLabel, fullMatchName, FORMATS } from "./seriesData.js";
@@ -362,7 +363,7 @@ function InsideFilters({ value, onChange }) {
 }
 
 // The "Tournaments & Tours" tab
-export function SeriesTab({ series, onSaveSeries, onRemoveSeries, onEditSeries, matchesFor, onViewMatches, totalMatches = 0, onViewAll, addSignal = 0 }) {
+export function SeriesTab({ onUsePicture, series, onSaveSeries, onRemoveSeries, onEditSeries, matchesFor, onViewMatches, totalMatches = 0, onViewAll, addSignal = 0 }) {
   const [editing, setEditing] = useState(null); // series being added or edited
   const [open, setOpen] = useState({}); // which cards show their matches
   useEffect(() => {
@@ -373,7 +374,10 @@ export function SeriesTab({ series, onSaveSeries, onRemoveSeries, onEditSeries, 
   if (editing) {
     return (
       <div style={{ ...S.card, padding: "16px", width: "100%", maxWidth: "520px", margin: "0 auto" }}>
-        <h2 style={{ fontSize: "16px", fontWeight: "800", marginBottom: "14px" }}>{editing.id ? "Edit" : "New"} tournament / tour</h2>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", marginBottom: "14px" }}>
+          <h2 style={{ fontSize: "16px", fontWeight: "800", margin: 0 }}>{editing.id ? "Edit" : "New"} tournament / tour</h2>
+          {!editing.id && onUsePicture && <button type="button" onClick={() => { setEditing(null); onUsePicture(); }} style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "rgba(184,134,11,0.1)", border: "1px solid rgba(184,134,11,0.35)", borderRadius: "999px", padding: "6px 12px", fontSize: "12px", fontWeight: "800", color: "#8A6508", cursor: "pointer", fontFamily: "inherit" }}><ImagePlus size={14} />Add using picture</button>}
+        </div>
         <SeriesForm
           key={editing.id || "new"}
           initial={editing}

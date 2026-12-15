@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from "react";
-import { Plus, ImagePlus, Wallet, UserCircle2, Calculator, Trophy, ChevronDown, ChevronRight } from "lucide-react";
+import { Plus, Wallet, UserCircle2, Calculator, Trophy, ChevronDown, ChevronRight } from "lucide-react";
 import { S, CalcToggle, useBackLayer } from "./ui.jsx";
 import { SeriesTab, SeriesMatchesPage, ALL_TITLE } from "./Series.jsx";
 import {
@@ -442,6 +442,7 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
 
         {!matchFocus && !viewAll && tab === "series" && (
           <SeriesTab
+            onUsePicture={() => (sample ? notSaved() : setShowSeriesScan(true))}
             series={series}
             onSaveSeries={updateSeries}
             onRemoveSeries={removeSeries}
@@ -472,16 +473,6 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
                 <button onClick={() => needSeries() || setOngoingForm("new")} className="action-btn" style={{ ...tile, ...tileGold }}><Plus size={18} />Add Match</button>
                 <button onClick={() => { setTab("series"); setAddSignal((n) => n + 1); }} className="nav-btn" style={{ ...tile, ...tileSoft }}><Trophy size={18} />Add Tournament / Tour</button>
-                <button onClick={() => (sample ? notSaved() : setShowScan(true))} className="nav-btn" style={{ ...tile, gridColumn: "1 / -1", flexDirection: "row", justifyContent: "flex-start", gap: "14px", minHeight: "64px", padding: "12px 16px", textAlign: "left", color: "#1B1710" }}>
-                  <span style={{ width: "42px", height: "42px", borderRadius: "12px", background: "rgba(184,134,11,0.12)", color: "#8A6508", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><ImagePlus size={22} /></span>
-                  <span style={{ fontSize: "15px", fontWeight: "700" }}>Add Matches using Picture</span>
-                  <ChevronRight size={18} style={{ marginLeft: "auto", color: "#B8860B", flexShrink: 0 }} />
-                </button>
-                <button onClick={() => (sample ? notSaved() : setShowSeriesScan(true))} className="nav-btn" style={{ ...tile, gridColumn: "1 / -1", flexDirection: "row", justifyContent: "flex-start", gap: "14px", minHeight: "64px", padding: "12px 16px", textAlign: "left", color: "#1B1710" }}>
-                  <span style={{ width: "42px", height: "42px", borderRadius: "12px", background: "rgba(184,134,11,0.12)", color: "#8A6508", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Trophy size={22} /></span>
-                  <span style={{ fontSize: "15px", fontWeight: "700" }}>Add Tour / Tournament using Picture</span>
-                  <ChevronRight size={18} style={{ marginLeft: "auto", color: "#B8860B", flexShrink: 0 }} />
-                </button>
                 <button onClick={() => setShowCalculator(true)} className="nav-btn" style={{ ...tile, gridColumn: "1 / -1", flexDirection: "row", justifyContent: "flex-start", gap: "14px", minHeight: "64px", padding: "12px 16px", textAlign: "left", color: "#1B1710" }}>
                   <span style={{ width: "42px", height: "42px", borderRadius: "12px", background: "rgba(184,134,11,0.12)", color: "#8A6508", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}><Calculator size={22} /></span>
                   <span style={{ fontSize: "15px", fontWeight: "700" }}>Trading Calculator</span>
@@ -507,7 +498,7 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
       {showSeriesScan && <ImageSeriesModal series={series} onSaveSeries={updateSeries} onClose={() => setShowSeriesScan(false)} />}
       {showScan && <ImageMatchesModal series={series} ongoing={ongoing} onSaveSeries={updateSeries} onSaveItem={saveOngoingItem} onClose={() => setShowScan(false)} />}
       {ongoingForm && (
-        <OngoingModal initial={ongoingForm === "new" ? null : ongoingForm} series={series} onSaveSeries={updateSeries} bets={bets} onSave={saveOngoingItem} onAddBet={addBet} onClose={() => setOngoingForm(null)} />
+        <OngoingModal initial={ongoingForm === "new" ? null : ongoingForm} onUsePicture={() => { if (sample) return notSaved(); setOngoingForm(null); setShowScan(true); }} series={series} onSaveSeries={updateSeries} bets={bets} onSave={saveOngoingItem} onAddBet={addBet} onClose={() => setOngoingForm(null)} />
       )}
       {resultFor && (
         <ResultSheet item={resultFor} onClose={() => setResultFor(null)} onSave={async (bet) => {

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ChevronDown, ChevronRight, Share2, Download } from "lucide-react";
+import { ChevronDown, ChevronRight, Share2, Download, ImagePlus } from "lucide-react";
 import { MatchFields } from "./Series.jsx";
 import { MatchInfoFields, cleanInfo, matchTeams, oddsError, infoLine } from "./MatchInfo.jsx";
 import { S, CalcToggle, Sheet, primaryButton } from "./ui.jsx";
@@ -49,7 +49,7 @@ function Fold({ title, summary, children, open: start = false }) {
   );
 }
 
-export function OngoingModal({ initial, series, onSaveSeries, bets, onSave, onAddBet, onClose }) {
+export function OngoingModal({ initial, onUsePicture, series, onSaveSeries, bets, onSave, onAddBet, onClose }) {
   const [pick, setPick] = useState(() => (initial ? initial.pick : startingPick(series)));
   const [info, setInfo] = useState(() => initial?.matchInfo || {});
   const [remark, setRemark] = useState(initial?.remark || "");
@@ -103,6 +103,7 @@ export function OngoingModal({ initial, series, onSaveSeries, bets, onSave, onAd
   return (
     <Sheet title={initial ? "Edit match" : "Add match"} subtitle={initial ? "A match you are following" : "Follow a match, or record a finished one"} onClose={onClose}>
       <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+        {!initial && onUsePicture && <div style={{ display: "flex", justifyContent: "flex-end" }}><button type="button" onClick={onUsePicture} style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "rgba(184,134,11,0.1)", border: "1px solid rgba(184,134,11,0.35)", borderRadius: "999px", padding: "6px 12px", fontSize: "12px", fontWeight: "800", color: "#8A6508", cursor: "pointer", fontFamily: "inherit" }}><ImagePlus size={14} />Add using picture</button></div>}
         <MatchFields series={series} onSaveSeries={onSaveSeries} value={pick} onChange={(next) => { setPick(next); setErr(""); }} drawInPick />
         {(
           <Fold title="START TIME" summary={startText(new Date(startsAt || Date.now()))}>
