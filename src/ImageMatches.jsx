@@ -5,6 +5,7 @@ import { readSchedule } from "./imageScan.js";
 import { rowsFromScan, rowStatus, buildItem } from "./scanMatch.js";
 import { capitals, seriesTitle, emptySeries } from "./seriesData.js";
 import { SeriesForm, sportsOf } from "./Series.jsx";
+import { ImageSeriesModal } from "./ImageSeries.jsx";
 import { resolveMatch } from "./scanMatch.js";
 
 const MAX_PICTURES = 5;
@@ -24,6 +25,7 @@ export function ImageMatchesModal({ series: saved, ongoing, onSaveSeries, onSave
   // Tournaments and tours the person adds or changes here are used straight away and saved with the matches
   const [custom, setCustom] = useState([]);
   const [editing, setEditing] = useState(null);
+  const [seriesPicture, setSeriesPicture] = useState(false);
   const series = [...saved.map((s) => custom.find((c) => c.id === s.id) || s), ...custom.filter((c) => !saved.some((s) => s.id === c.id))];
   const fileInput = useRef(null);
   const endRef = useRef(null);
@@ -92,10 +94,13 @@ export function ImageMatchesModal({ series: saved, ongoing, onSaveSeries, onSave
   };
 
   // Copy a picture (a screenshot, or "Copy image" in WhatsApp Web) and press Ctrl+V or Cmd+V
+  const paused = useRef(false);
+  paused.current = seriesPicture;
   const pictures = useRef(addPictures);
   pictures.current = addPictures;
   useEffect(() => {
     const onPaste = (e) => {
+      if (paused.current) return; // the tournament picture screen is open on top
       const files = [...(e.clipboardData?.items || [])].filter((i) => i.kind === "file" && i.type.startsWith("image/")).map((i) => i.getAsFile()).filter(Boolean);
       if (!files.length) return;
       e.preventDefault();
@@ -227,7 +232,8 @@ export function ImageMatchesModal({ series: saved, ongoing, onSaveSeries, onSave
               <button type="button" aria-label={`Edit ${seriesTitle(g.series)}`} onClick={() => setEditing({ initial: g.series })} style={pill(false)}>Edit</button>
             </div>
           ))}
-          <button type="button" onClick={() => setEditing({ initial: { ...emptySeries("tournament") } })} style={{ ...S.btn, width: "100%", background: "rgba(27,23,16,0.03)", color: "#6B6252", fontSize: "13px" }}>+ Add a tournament or tour</button>
+          <button type="button" onClick={() => setSeriesPicture(true)} style={{ ...S.btn, width: "100%", background: "rgba(27,23,16,0.03)", color: "#6B6252", fontSize: "13px" }}>Add tour / tournament using picture</button>
+          <button type="button" onClick={() => setEditing({ initial: { ...emptySeries("tournament") } })} style={{ background: "none", border: "none", padding: "2px 0", color: "#8A6508", fontSize: "12px", fontWeight: "700", cursor: "pointer", fontFamily: "inherit", alignSelf: "center" }}>or add one by hand</button>
         </div>
       )}
       {rows.length > 0 && <button type="button" onClick={add} disabled={busy || !chosen.length} className="action-btn" style={{ ...primaryButton, opacity: chosen.length ? 1 : 0.5 }}>{busy ? "Adding..." : chosen.length ? `Add ${chosen.length} ${chosen.length === 1 ? "match" : "matches"}` : "Select matches to add"}</button>}
@@ -272,6 +278,7 @@ export function ImageMatchesModal({ series: saved, ongoing, onSaveSeries, onSave
           <button type="button" disabled={busy || !waiting.length} onClick={sendWaiting} className="action-btn" style={{ ...primaryButton, opacity: busy || !waiting.length ? 0.5 : 1 }}>{waiting.length ? `Read ${waiting.length} ${waiting.length === 1 ? "picture" : "pictures"}` : "Read pictures"}</button>
         </div>
       </div>
+      {seriesPicture && <ImageSeriesModal series={series} onSaveSeries={(_, made) => saveCustom(made)} onClose={() => setSeriesPicture(false)} />}
       {editing && (
         <Sheet title={editing.initial.id ? "Edit tournament or tour" : "Add tournament or tour"} onClose={() => setEditing(null)} maxWidth={460}>
           <SeriesForm initial={editing.initial} series={series} sports={sportsOf(series)} onSave={saveCustom} onCancel={() => setEditing(null)} />

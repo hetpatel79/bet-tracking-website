@@ -205,16 +205,20 @@ async function groqCandidates(key) {
   return [...new Set([...wanted, ...groqModels.list])].slice(0, 4);
 }
 export async function backupRead(image, mime, day) {
+  const text = `${prompt(day, true)}\nAnswer with only a JSON object like {"matches":[{"sport":"Cricket","tournament":"","teamA":"","teamB":"","format":"T20","matchNumber":3,"date":"YYYY-MM-DD","time":"HH:MM"}]}.`;
+  return backupCall([{ image, mime }], text);
+}
+// Asks the backup model about one or more pictures and returns the JSON it answers with
+export async function backupCall(images, text) {
   const key = process.env.GROQ_API_KEY;
   if (!key) return null;
-  const text = `${prompt(day, true)}\nAnswer with only a JSON object like {"matches":[{"sport":"Cricket","tournament":"","teamA":"","teamB":"","format":"T20","matchNumber":3,"date":"YYYY-MM-DD","time":"HH:MM"}]}.`;
   for (const model of await groqCandidates(key)) {
     try {
       const reply = await fetch(`${GROQ}/chat/completions`, {
         method: "POST",
         signal: AbortSignal.timeout(45000),
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-        body: JSON.stringify({ model, temperature: 0, max_tokens: 3000, response_format: { type: "json_object" }, messages: [{ role: "user", content: [{ type: "text", text }, { type: "image_url", image_url: { url: `data:${mime};base64,${image}` } }] }] }),
+        body: JSON.stringify({ model, temperature: 0, max_tokens: 3000, response_format: { type: "json_object" }, messages: [{ role: "user", content: [{ type: "text", text }, ...images.map((x) => ({ type: "image_url", image_url: { url: `data:${x.mime};base64,${x.image}` } }))] }] }),
       });
       if (!reply.ok) { console.error("Groq error", model, reply.status); continue; }
       const out = String((await reply.json())?.choices?.[0]?.message?.content ?? "").replace(/<think>[\s\S]*?<\/think>/g, "");
@@ -522,4 +526,95 @@ time is the start time in Indian Standard Time, 24-hour HH:MM. Use null when you
     found.set(cacheKey, { at: Date.now(), matches });
   }
   res.json({ matches });
+}
+
+
+// ---- Add a tournament or tour from pictures (points table, squads, fixtures) ----
+const SERIES_SCHEMA = {
+  type: "OBJECT",
+  properties: {
+    sport: { type: "STRING" },
+    type: { type: "STRING" },
+    name: { type: "STRING" },
+    season: { type: "STRING" },
+    year: { type: "STRING" },
+    format: { type: "STRING" },
+    teams: { type: "ARRAY", items: { type: "OBJECT", properties: { name: { type: "STRING" }, short: { type: "STRING" } }, required: ["name"] } },
+  },
+  required: ["teams"],
+};
+const SERIES_PROMPT = `These pictures show one cricket tournament or tour: a points table, a squads or teams list, a fixtures list or a poster. Read all of them together and give:
+- type: "tournament", or "tour" when two nations play a series against each other.
+- name: the tournament name only, without the year (like "Big Bash League"). Leave it empty for a tour.
+- season: the season as written (like "2026-27").
+- year: the 4-digit year the season starts in (2026 for "2026-27").
+- format: T20, ODI, TEST, T10 or HUNDRED, only if the pictures show it or the tournament is well known for it (the Big Bash League is T20). Otherwise leave it empty.
+- teams: every team with its full name (spell it the way a squads or teams list does) and its short code if one is shown (like PRS for Perth Scorchers in a points table). Match short codes to teams by the logos, the order and what you know. Leave a short code empty if it is not shown. For a tour give the host nation first, then the touring nation.
+Use only what the pictures show. Never invent a team, and leave a field empty when you are not sure.`;
+const clean = (v, n) => { const t = String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n); return /^(null|none|n\/a|unknown|undefined)$/i.test(t) ? "" : t; };
+
+export function cleanSeries(raw) {
+  const tour = /^tour(?!nament)/i.test(clean(raw?.type, 20));
+  const seen = new Set();
+  let teams = [];
+  for (const t of Array.isArray(raw?.teams) ? raw.teams : []) {
+    const name = clean(t?.name, 60);
+    if (!name || placeholder(name) || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    teams.push({ name, short: clean(t?.short, 6).toUpperCase().replace(/[^A-Z0-9]/g, "") });
+  }
+  teams = teams.slice(0, tour ? 2 : 30);
+  const season = clean(raw?.season, 20);
+  const year = (/\b((?:19|20)\d\d)\b/.exec(clean(raw?.year, 10)) || /\b((?:19|20)\d\d)\b/.exec(season) || [])[1] || "";
+  const format = String(raw?.format ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return { type: tour ? "tour" : "tournament", sport: clean(raw?.sport, 30) || "Cricket", name: tour ? "" : clean(raw?.name, 60), season, year, format: ["T20", "ODI", "TEST", "T10", "HUNDRED"].includes(format) ? format : "", teams };
+}
+
+export async function scanSeries(req, res) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return res.status(503).json({ message: "Reading pictures is not set up yet. Please add the tournament by hand." });
+  const list = Array.isArray(req.body?.images) ? req.body.images.slice(0, 4) : [];
+  const images = list.map((x) => ({ image: String(x?.image ?? ""), mime: String(x?.mime ?? "image/jpeg") }));
+  if (!images.length || images.some((x) => !MIMES.includes(x.mime) || x.image.length < 100 || x.image.length > 2_500_000 || !/^[A-Za-z0-9+/=]+$/.test(x.image))) {
+    return res.status(400).json({ message: "Those pictures could not be read. Try clearer screenshots." });
+  }
+  const day = new Date().toISOString().slice(0, 10);
+  const u = used.get(req.user.id);
+  const entry = u && u.day === day ? u : { day, count: 0 };
+  if (entry.count >= PER_USER_PER_DAY) return res.status(429).json({ message: `You can read up to ${PER_USER_PER_DAY} pictures a day. Please add the rest by hand or try tomorrow.` });
+  entry.count += 1;
+  used.set(req.user.id, entry);
+
+  let raw = null;
+  let failed = null;
+  try {
+    const reply = await geminiCall("read", {
+      method: "POST",
+      signal: AbortSignal.timeout(55000),
+      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: SERIES_PROMPT }, ...images.map((x) => ({ inline_data: { mime_type: x.mime, data: x.image } }))] }],
+        generationConfig: { temperature: 0, responseMimeType: "application/json", responseSchema: SERIES_SCHEMA },
+      }),
+    });
+    if (reply.ok) {
+      try { raw = JSON.parse((await reply.json())?.candidates?.[0]?.content?.parts?.[0]?.text ?? "null"); } catch { raw = null; }
+    } else {
+      console.error("Gemini series error", detail(reply));
+      failed = { status: reply.status === 429 ? 503 : 502, message: `The picture reader could not answer right now. Please try again in a few minutes.${detail(reply)}` };
+    }
+  } catch {
+    failed = { status: 504, message: "The picture reader took too long. Please try again." };
+  }
+  let series = cleanSeries(raw);
+  let backupAnswered = false;
+  if (series.teams.length < 2 && process.env.GROQ_API_KEY) {
+    const backup = await backupCall(images, `${SERIES_PROMPT}\nAnswer with only a JSON object like {"type":"tournament","name":"","season":"","year":"","format":"","teams":[{"name":"","short":""}]}.`);
+    if (backup) { backupAnswered = true; const b = cleanSeries(backup); if (b.teams.length >= series.teams.length) series = b; }
+  }
+  if (failed && series.teams.length < 2 && !backupAnswered) {
+    entry.count -= 1;
+    return res.status(failed.status).json({ message: failed.message });
+  }
+  return res.json({ series });
 }

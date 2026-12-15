@@ -28,3 +28,16 @@ export async function readSchedule(file) {
 // No picture: the server searches the web for the matches on a day
 export const findMatchesOnline = async ({ when, query }) => (await apiCall("/scan/find", { method: "POST", body: JSON.stringify({ when, query }) })).matches || [];
 
+
+// Pictures of a tournament or tour (points table, squads, fixtures): what is in them, as one series
+export async function readSeries(files) {
+  const images = [];
+  for (const file of files) {
+    try {
+      images.push({ image: await pictureData(file), mime: "image/jpeg" });
+    } catch {
+      throw new Error("A picture could not be opened. Try a screenshot instead.");
+    }
+  }
+  return (await apiCall("/scan/series", { method: "POST", body: JSON.stringify({ images }) })).series;
+}

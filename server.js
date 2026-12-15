@@ -6,7 +6,7 @@ import { login, signup, forgotQuestions, resetPassword, changePassword, changeSe
 import { getBets, addBet, updateBet, deleteBet, getStats, clipText } from "./routes/bets.js";
 import { getMe, updateWallet } from "./routes/users.js";
 import { getSeries, saveSeries } from "./routes/series.js";
-import { scanImage, findMatches } from "./routes/scan.js";
+import { scanImage, scanSeries, findMatches } from "./routes/scan.js";
 import { getOngoing, saveOngoing, deleteOngoing } from "./routes/ongoing.js";
 import { resetIfRequested } from "./resetData.js";
 
@@ -68,6 +68,7 @@ app.use((req, res, next) => {
 });
 // Pictures are larger than other requests, so this route reads its own bigger body first
 app.post("/api/scan", authMiddleware, express.json({ limit: "3mb" }), safe(scanImage));
+app.post("/api/scan/series", authMiddleware, express.json({ limit: "9mb" }), safe(scanSeries));
 app.use(express.json({ limit: "300kb" }));
 
 app.get("/", (req, res) => {
