@@ -3,7 +3,9 @@ import { ImagePlus } from "lucide-react";
 import { S, CalcToggle, Sheet, primaryButton } from "./ui.jsx";
 import { readSchedule } from "./imageScan.js";
 import { rowsFromScan, rowStatus, buildItem } from "./scanMatch.js";
-import { capitals } from "./seriesData.js";
+import { capitals, seriesTitle, emptySeries } from "./seriesData.js";
+import { SeriesForm, sportsOf } from "./Series.jsx";
+import { resolveMatch } from "./scanMatch.js";
 
 const MAX_PICTURES = 5;
 const THOUGHTS = ["Patience wins Test matches, and so does a good line and length.", "A good captain reads the pitch before the toss.", "Every great innings starts with the next ball.", "Form is temporary, class is permanent.", "Catches win matches.", "Play the ball, not the scoreboard.", "Hard work beats talent when talent does not work hard.", "Stay calm: the last over is only six balls.", "Champions keep going when the pitch turns."];
@@ -18,7 +20,11 @@ function Bubble({ me, error, children }) {
 }
 
 // Add several upcoming matches at once from a schedule picture
-export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, onClose }) {
+export function ImageMatchesModal({ series: saved, ongoing, onSaveSeries, onSaveItem, onClose }) {
+  // Tournaments and tours the person adds or changes here are used straight away and saved with the matches
+  const [custom, setCustom] = useState([]);
+  const [editing, setEditing] = useState(null);
+  const series = [...saved.map((s) => custom.find((c) => c.id === s.id) || s), ...custom.filter((c) => !saved.some((s) => s.id === c.id))];
   const fileInput = useRef(null);
   const endRef = useRef(null);
   const nextId = useRef(1);
@@ -121,7 +127,7 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
       list = built.list;
       items.push(built.item);
     }
-    if (JSON.stringify(list) !== JSON.stringify(series)) await onSaveSeries(list); // new tournaments or teams
+    if (JSON.stringify(list) !== JSON.stringify(saved)) await onSaveSeries(list); // new tournaments or teams
     let n = 0;
     for (const item of items) {
       if (!(await onSaveItem(item))) break;
@@ -137,6 +143,21 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
   };
 
   const pill = (on) => ({ background: on ? "linear-gradient(135deg,#B8860B,#D4AF37)" : "rgba(184,134,11,0.1)", border: on ? "none" : "1px solid rgba(184,134,11,0.35)", borderRadius: "999px", padding: "5px 12px", fontSize: "12px", fontWeight: "800", color: on ? "#1B1710" : "#8A6508", cursor: "pointer", fontFamily: "inherit", flexShrink: 0 });
+
+  // The tournaments and tours the listed matches go into (saved ones, new ones, and any added here)
+  const groups = (() => {
+    const map = new Map();
+    for (const r of rows) {
+      const found = resolveMatch(series, r).series;
+      const key = series.some((x) => x.id === found.id) ? found.id : `${found.type}|${found.name}|${found.year}`;
+      if (!map.has(key)) map.set(key, { key, series: found, isNew: !saved.some((x) => x.id === found.id) });
+    }
+    return [...map.values()];
+  })();
+  const saveCustom = (item) => {
+    setCustom((cur) => [...cur.filter((c) => c.id !== item.id), item]);
+    setEditing(null);
+  };
 
   const renderRow = (r) => {
         const st = status(r);
@@ -194,6 +215,21 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
             );
           })
         : rows.map(renderRow)}
+      {rows.length > 0 && (
+        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+          <p style={{ margin: 0, fontSize: "12px", fontWeight: "800", letterSpacing: "0.6px", color: "#8A6508", textTransform: "uppercase" }}>Tournaments & tours</p>
+          {groups.map((g) => (
+            <div key={g.key} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", border: "1px solid rgba(27,23,16,0.1)", borderRadius: "12px", padding: "8px 10px" }}>
+              <span style={{ minWidth: 0 }}>
+                <span style={{ display: "block", fontSize: "13px", fontWeight: "800", color: "#1B1710", overflowWrap: "anywhere" }}>{seriesTitle(g.series)}</span>
+                <span style={{ display: "block", fontSize: "12px", color: "#8A8270" }}>{g.series.type === "tour" ? "Tour" : "Tournament"} · {g.isNew ? "new" : "saved"} · {g.series.teams.length} teams</span>
+              </span>
+              <button type="button" aria-label={`Edit ${seriesTitle(g.series)}`} onClick={() => setEditing({ initial: g.series })} style={pill(false)}>Edit</button>
+            </div>
+          ))}
+          <button type="button" onClick={() => setEditing({ initial: { ...emptySeries("tournament") } })} style={{ ...S.btn, width: "100%", background: "rgba(27,23,16,0.03)", color: "#6B6252", fontSize: "13px" }}>+ Add a tournament or tour</button>
+        </div>
+      )}
       {rows.length > 0 && <button type="button" onClick={add} disabled={busy || !chosen.length} className="action-btn" style={{ ...primaryButton, opacity: chosen.length ? 1 : 0.5 }}>{busy ? "Adding..." : chosen.length ? `Add ${chosen.length} ${chosen.length === 1 ? "match" : "matches"}` : "Select matches to add"}</button>}
     </>
   );
@@ -230,12 +266,17 @@ export function ImageMatchesModal({ series, ongoing, onSaveSeries, onSaveItem, o
             </div>
           )}
           <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-            <button type="button" aria-label="Choose picture" disabled={busy || waiting.length >= MAX_PICTURES} onClick={() => fileInput.current?.click()} style={{ ...S.input, width: "auto", flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", cursor: "pointer", fontWeight: "700", color: "#8A6508", opacity: busy ? 0.5 : 1 }}><ImagePlus size={19} />{waiting.length ? "Add more" : "Choose picture"}</button>
-            <input value="" onChange={() => {}} placeholder="or paste a picture here" aria-label="Paste a picture" inputMode="none" style={{ ...S.input, flex: 1, minWidth: 0, borderRadius: "999px", padding: "10px 16px" }} />
+            <button type="button" aria-label="Choose picture" disabled={busy || waiting.length >= MAX_PICTURES} onClick={() => fileInput.current?.click()} style={{ ...S.input, width: "auto", flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", cursor: "pointer", fontWeight: "700", color: "#8A6508", whiteSpace: "nowrap", padding: "10px 8px", opacity: busy ? 0.5 : 1 }}><ImagePlus size={18} />{waiting.length ? "Add more" : "Choose picture"}</button>
+            <input value="" onChange={() => {}} placeholder="or paste here" aria-label="Paste a picture" inputMode="none" style={{ ...S.input, flex: 1, minWidth: 0, borderRadius: "999px", padding: "10px 16px" }} />
           </div>
           <button type="button" disabled={busy || !waiting.length} onClick={sendWaiting} className="action-btn" style={{ ...primaryButton, opacity: busy || !waiting.length ? 0.5 : 1 }}>{waiting.length ? `Read ${waiting.length} ${waiting.length === 1 ? "picture" : "pictures"}` : "Read pictures"}</button>
         </div>
       </div>
+      {editing && (
+        <Sheet title={editing.initial.id ? "Edit tournament or tour" : "Add tournament or tour"} onClose={() => setEditing(null)} maxWidth={460}>
+          <SeriesForm initial={editing.initial} series={series} sports={sportsOf(series)} onSave={saveCustom} onCancel={() => setEditing(null)} />
+        </Sheet>
+      )}
     </Sheet>
   );
 }

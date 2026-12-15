@@ -19,7 +19,7 @@ function Text({ label, value, onChange, placeholder, ...rest }) {
 }
 
 // Add or edit one tournament or tour with its teams
-function SeriesForm({ initial, series, sports, onSave, onCancel }) {
+export function SeriesForm({ initial, series, sports, onSave, onCancel }) {
   const [draft, setDraft] = useState(initial);
   const [count, setCount] = useState(String(initial.teams.length));
   const [otherSport, setOtherSport] = useState(false);
@@ -136,7 +136,7 @@ function SeriesForm({ initial, series, sports, onSave, onCancel }) {
   );
 }
 
-const sportsOf = (series) => [...new Set(["Cricket", ...series.map((s) => s.sport)])];
+export const sportsOf = (series) => [...new Set(["Cricket", ...series.map((s) => s.sport)])];
 
 // The match part of both entry forms: pick a saved tournament or tour, then the teams
 export function MatchFields({ series, onSaveSeries, value, onChange, drawInPick = false }) {
