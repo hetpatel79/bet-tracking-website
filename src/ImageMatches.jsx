@@ -3,10 +3,9 @@ import { ImagePlus } from "lucide-react";
 import { S, CalcToggle, Sheet, primaryButton } from "./ui.jsx";
 import { readSchedule } from "./imageScan.js";
 import { rowsFromScan, rowStatus, buildItem } from "./scanMatch.js";
-import { capitals, seriesTitle } from "./seriesData.js";
+import { capitals } from "./seriesData.js";
 import { startText } from "./ongoing.js";
 import { SeriesForm, sportsOf } from "./Series.jsx";
-import { resolveMatch } from "./scanMatch.js";
 
 const MAX_PICTURES = 5;
 const THOUGHTS = ["Patience wins Test matches, and so does a good line and length.", "A good captain reads the pitch before the toss.", "Every great innings starts with the next ball.", "Form is temporary, class is permanent.", "Catches win matches.", "Play the ball, not the scoreboard.", "Hard work beats talent when talent does not work hard.", "Stay calm: the last over is only six balls.", "Champions keep going when the pitch turns."];
@@ -162,16 +161,6 @@ export function ImageMatchesModal({ series: saved, ongoing, onSaveSeries, onSave
 
   const pill = (on) => ({ background: on ? "linear-gradient(135deg,#B8860B,#D4AF37)" : "rgba(184,134,11,0.1)", border: on ? "none" : "1px solid rgba(184,134,11,0.35)", borderRadius: "999px", padding: "5px 12px", fontSize: "12px", fontWeight: "800", color: on ? "#1B1710" : "#8A6508", cursor: "pointer", fontFamily: "inherit", flexShrink: 0 });
 
-  // The tournaments and tours the listed matches go into (saved ones, new ones, and any added here)
-  const groups = (() => {
-    const map = new Map();
-    for (const r of rows) {
-      const found = resolveMatch(series, r).series;
-      const key = series.some((x) => x.id === found.id) ? found.id : `${found.type}|${found.name}|${found.year}`;
-      if (!map.has(key)) map.set(key, { key, series: found, isNew: !saved.some((x) => x.id === found.id) });
-    }
-    return [...map.values()].filter((g) => g.isNew || custom.some((c) => c.id === g.series.id)); // only tournaments that are new here
-  })();
   const saveCustom = (item) => {
     setCustom((cur) => [...cur.filter((c) => c.id !== item.id), item]);
     setEditing(null);
@@ -233,21 +222,6 @@ export function ImageMatchesModal({ series: saved, ongoing, onSaveSeries, onSave
             );
           })
         : rows.map(renderRow)}
-      {rows.length > 0 && groups.length > 0 && (
-        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-          <p style={{ margin: 0, fontSize: "12px", fontWeight: "800", letterSpacing: "0.6px", color: "#8A6508", textTransform: "uppercase" }}>New tournament / tour</p>
-          <p style={{ margin: 0, fontSize: "12px", color: "#8A8270" }}>This is not in your list yet. It is created when you add the matches. You can change its teams first.</p>
-          {groups.map((g) => (
-            <div key={g.key} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", border: "1px solid rgba(27,23,16,0.1)", borderRadius: "12px", padding: "8px 10px" }}>
-              <span style={{ minWidth: 0 }}>
-                <span style={{ display: "block", fontSize: "13px", fontWeight: "800", color: "#1B1710", overflowWrap: "anywhere" }}>{seriesTitle(g.series)}</span>
-                <span style={{ display: "block", fontSize: "12px", color: "#8A8270" }}>{g.series.type === "tour" ? "Tour" : "Tournament"} · {g.series.teams.length} teams</span>
-              </span>
-              <button type="button" aria-label={`Edit ${seriesTitle(g.series)}`} onClick={() => setEditing({ initial: g.series })} style={pill(false)}>Edit</button>
-            </div>
-          ))}
-        </div>
-      )}
       {rows.length > 0 && <button type="button" onClick={add} disabled={busy || !chosen.length} className="action-btn" style={{ ...primaryButton, opacity: chosen.length ? 1 : 0.5 }}>{busy ? "Adding..." : chosen.length ? `Add ${chosen.length} ${chosen.length === 1 ? "match" : "matches"}` : "Select matches to add"}</button>}
     </>
   );
