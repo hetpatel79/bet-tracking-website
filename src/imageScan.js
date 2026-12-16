@@ -22,7 +22,8 @@ export async function readSchedule(file) {
   } catch {
     throw new Error("That picture could not be opened. Try a screenshot instead.");
   }
-  return (await apiCall("/scan", { method: "POST", body: JSON.stringify({ image, mime: "image/jpeg" }) })).matches || [];
+  const out = await apiCall("/scan", { method: "POST", body: JSON.stringify({ image, mime: "image/jpeg" }) });
+  return { matches: out.matches || [], kind: out.kind || "" }; // kind: "schedule", "tournament" (points table, squads) or ""
 }
 
 // No picture: the server searches the web for the matches on a day
@@ -39,5 +40,6 @@ export async function readSeries(files) {
       throw new Error("A picture could not be opened. Try a screenshot instead.");
     }
   }
-  return (await apiCall("/scan/series", { method: "POST", body: JSON.stringify({ images }) })).series;
+  const out = await apiCall("/scan/series", { method: "POST", body: JSON.stringify({ images }) });
+  return { series: out.series, kind: out.kind || "" }; // kind: "tournament" or "schedule" (a list of matches)
 }

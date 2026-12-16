@@ -170,12 +170,15 @@ const SCHEMA = {
         required: ["teamA", "teamB"],
       },
     },
+    kind: { type: "STRING" },
   },
   required: ["matches"],
 };
+// What the picture is about: matches to add, or a tournament (points table, squads), or something else
+export const cleanKind = (v) => { const k = String(v ?? "").toLowerCase(); return /schedule|fixture|match/.test(k) ? "schedule" : /tournament|tour|table|squad|standing/.test(k) ? "tournament" : ""; };
 
 const prompt = (today, careful = false) =>
-  `This picture is a sports match schedule. List every match shown in it. Today is ${today}.${careful ? " The text may be small, on a busy background or in white on blue: read every row carefully, one match per row, even if it is hard to read. Never return an empty list if you can see team names with VS between them." : ""}
+  `This picture is probably a sports match schedule. List every match shown in it. Today is ${today}.${careful ? " The text may be small, on a busy background or in white on blue: read every row carefully, one match per row, even if it is hard to read. Never return an empty list if you can see team names with VS between them." : ""}
 - Each row has two team names with VS between them and a line under or beside it with the match label and the start time, like "3RD T20 MATCH 06:30 AM". A date in a header, like "15 DEC 2026 SCHEDULE", is the date of every row. Keep a trailing "W" in a team name (it means women), like "Bangladesh W".
 - sport: for example Cricket.
 - tournament: the tournament or series name exactly as written (for example "ILT", "BBL", "IPL"). Empty if not shown.
@@ -184,6 +187,7 @@ const prompt = (today, careful = false) =>
 - matchNumber: the match number only if shown (for "30TH T20 MATCH" it is 30), otherwise leave it out.
 - date: YYYY-MM-DD. If the year is not shown use the year of today's date.
 - time: the start time in 24-hour HH:MM exactly as shown. Do not convert time zones.
+- kind: "schedule" if the picture lists matches that are to be played. "tournament" if it is a points table, standings, squads or teams list of a tournament or tour (it has no matches to play, so return an empty list of matches). Otherwise "other".
 Ignore advertising, website names, betting offers and anything that is not a match. If there are no matches, return an empty list.`;
 
 
@@ -205,7 +209,7 @@ async function groqCandidates(key) {
   return [...new Set([...wanted, ...groqModels.list])].slice(0, 4);
 }
 export async function backupRead(image, mime, day) {
-  const text = `${prompt(day, true)}\nAnswer with only a JSON object like {"matches":[{"sport":"Cricket","tournament":"","teamA":"","teamB":"","format":"T20","matchNumber":3,"date":"YYYY-MM-DD","time":"HH:MM"}]}.`;
+  const text = `${prompt(day, true)}\nAnswer with only a JSON object like {"kind":"schedule","matches":[{"sport":"Cricket","tournament":"","teamA":"","teamB":"","format":"T20","matchNumber":3,"date":"YYYY-MM-DD","time":"HH:MM"}]}.`;
   return backupCall([{ image, mime }], text);
 }
 // Asks the backup model about one or more pictures and returns the JSON it answers with
@@ -418,7 +422,7 @@ export async function scanImage(req, res) {
     if (reply.ok) {
       raw = await parse(reply);
       // Nothing found: read it once more, more carefully
-      if (!cleanScan(raw).length) {
+      if (!cleanScan(raw).length && cleanKind(raw?.kind) !== "tournament") {
         try {
           const again = await readPicture(true);
           if (again.ok) raw = (await parse(again)) || raw;
@@ -436,19 +440,20 @@ export async function scanImage(req, res) {
     failed = { status: 504, message: "The picture reader took too long. Please try again." };
   }
   let backupAnswered = false;
-  if (!cleanScan(raw).length && process.env.GROQ_API_KEY) {
+  if (!cleanScan(raw).length && cleanKind(raw?.kind) !== "tournament" && process.env.GROQ_API_KEY) {
     const backup = await backupRead(image, mime, day);
-    if (backup) { backupAnswered = true; if (cleanScan(backup).length) raw = backup; }
+    if (backup) { backupAnswered = true; if (cleanScan(backup).length) raw = backup; else if (cleanKind(backup.kind) === "tournament") raw = backup; }
   }
   if (failed && !cleanScan(raw).length && !backupAnswered) {
     entry.count -= 1;
     return res.status(failed.status).json({ message: failed.message });
   }
   let matches = cleanScan(raw);
+  const kind = matches.length ? "schedule" : cleanKind(raw?.kind);
   if (raw && matches.length) matches = await lookUpDetails(matches, key, day);
   if (cache.size > 300) cache.delete(cache.keys().next().value);
   if (raw && matches.length) cache.set(hash, { at: Date.now(), matches }); // an empty answer is not remembered
-  res.json({ matches });
+  res.json({ matches, kind });
 }
 
 // "Find matches" with no picture: asks Gemini with Google Search for the matches on a day.
@@ -540,6 +545,7 @@ const SERIES_SCHEMA = {
     year: { type: "STRING" },
     format: { type: "STRING" },
     teams: { type: "ARRAY", items: { type: "OBJECT", properties: { name: { type: "STRING" }, short: { type: "STRING" } }, required: ["name"] } },
+    kind: { type: "STRING" },
   },
   required: ["teams"],
 };
@@ -550,6 +556,7 @@ const SERIES_PROMPT = `These pictures show one cricket tournament or tour: a poi
 - year: the 4-digit year the season starts in (2026 for "2026-27").
 - format: T20, ODI, TEST, T10 or HUNDRED, only if the pictures show it or the tournament is well known for it (the Big Bash League is T20). Otherwise leave it empty.
 - teams: every team with its full name (spell it the way a squads or teams list does) and its short code if one is shown (like PRS for Perth Scorchers in a points table). Match short codes to teams by the logos, the order and what you know. Leave a short code empty if it is not shown. For a tour give the host nation first, then the touring nation.
+- kind: "tournament" if the pictures are a points table, standings, squads, a teams list or other tournament information. "schedule" if they are mainly a list of matches to be played, each with a date or time (a fixtures or schedule list).
 Use only what the pictures show. Never invent a team, and leave a field empty when you are not sure.`;
 const clean = (v, n) => { const t = String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n); return /^(null|none|n\/a|unknown|undefined)$/i.test(t) ? "" : t; };
 
@@ -607,14 +614,15 @@ export async function scanSeries(req, res) {
     failed = { status: 504, message: "The picture reader took too long. Please try again." };
   }
   let series = cleanSeries(raw);
+  let kind = cleanKind(raw?.kind);
   let backupAnswered = false;
   if (series.teams.length < 2 && process.env.GROQ_API_KEY) {
-    const backup = await backupCall(images, `${SERIES_PROMPT}\nAnswer with only a JSON object like {"type":"tournament","name":"","season":"","year":"","format":"","teams":[{"name":"","short":""}]}.`);
-    if (backup) { backupAnswered = true; const b = cleanSeries(backup); if (b.teams.length >= series.teams.length) series = b; }
+    const backup = await backupCall(images, `${SERIES_PROMPT}\nAnswer with only a JSON object like {"kind":"tournament","type":"tournament","name":"","season":"","year":"","format":"","teams":[{"name":"","short":""}]}.`);
+    if (backup) { backupAnswered = true; const b = cleanSeries(backup); if (b.teams.length >= series.teams.length) { series = b; kind = cleanKind(backup.kind) || kind; } }
   }
   if (failed && series.teams.length < 2 && !backupAnswered) {
     entry.count -= 1;
     return res.status(failed.status).json({ message: failed.message });
   }
-  return res.json({ series });
+  return res.json({ series, kind });
 }

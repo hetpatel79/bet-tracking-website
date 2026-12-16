@@ -53,7 +53,7 @@ export function seriesDraft(read, list) {
 }
 
 // Add a tournament or tour from pictures of its points table, squads or fixtures
-export function ImageSeriesModal({ series, onSaveSeries, onClose, onSaved }) {
+export function ImageSeriesModal({ series, onSaveSeries, onClose, onSaved, initialFiles, onSwitchToMatches }) {
   const fileInput = useRef(null);
   const nextId = useRef(1);
   const [waiting, setWaiting] = useState([]); // { id, file, url }
@@ -81,12 +81,20 @@ export function ImageSeriesModal({ series, onSaveSeries, onClose, onSaved }) {
     return () => document.removeEventListener("paste", onPaste);
   }, []);
 
-  const read = async () => {
-    if (!waiting.length || busy) return;
+  const read = async (given) => {
+    const files = Array.isArray(given) ? given : waiting.map((x) => x.file);
+    if (!files.length || busy) return;
     setBusy(true);
     setError("");
     try {
-      const result = await readSeries(waiting.map((x) => x.file));
+      const out = await readSeries(files);
+      const result = out.series;
+      if (out.kind === "schedule" && onSwitchToMatches && !initialFiles?.length) {
+        // A list of matches, not tournament details: this is about adding matches
+        setBusy(false);
+        onSwitchToMatches(files);
+        return;
+      }
       if (!result || !result.teams?.length) throw new Error("I could not find a tournament or tour in these pictures. Try the points table or the squads list, or add it by hand.");
       setFound(seriesDraft(result, series));
     } catch (e) {
@@ -94,6 +102,15 @@ export function ImageSeriesModal({ series, onSaveSeries, onClose, onSaved }) {
     }
     setBusy(false);
   };
+
+  // Pictures handed over from the other picture screen are read straight away
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current || !initialFiles?.length) return;
+    started.current = true;
+    setWaiting(initialFiles.map((file) => ({ id: nextId.current++, file, url: URL.createObjectURL(file) })));
+    read(initialFiles);
+  }, []);
 
   const save = async (saved) => {
     const list = saved.id && series.some((s) => s.id === saved.id) ? series.map((s) => (s.id === saved.id ? saved : s)) : [saved, ...series];
@@ -157,7 +174,7 @@ export function ImageSeriesModal({ series, onSaveSeries, onClose, onSaved }) {
             <input value="" onChange={() => {}} placeholder="or paste here" aria-label="Paste a picture" inputMode="none" style={{ ...S.input, flex: 1, minWidth: 0, borderRadius: "999px", padding: "10px 16px" }} />
           </div>
           {error && <p role="alert" style={{ margin: 0, fontSize: "13px", color: "#B23B3B" }}>{error}</p>}
-          <button type="button" disabled={busy || !waiting.length} onClick={read} className="action-btn" style={{ ...primaryButton, opacity: busy || !waiting.length ? 0.5 : 1 }}>{busy ? "Reading your pictures..." : waiting.length ? `Read ${waiting.length} ${waiting.length === 1 ? "picture" : "pictures"}` : "Read pictures"}</button>
+          <button type="button" disabled={busy || !waiting.length} onClick={() => read()} className="action-btn" style={{ ...primaryButton, opacity: busy || !waiting.length ? 0.5 : 1 }}>{busy ? "Reading your pictures..." : waiting.length ? `Read ${waiting.length} ${waiting.length === 1 ? "picture" : "pictures"}` : "Read pictures"}</button>
           <p style={{ margin: 0, fontSize: "12px", color: "#8A8270" }}>Up to {MAX_PICTURES} pictures of the same tournament.</p>
         </div>
       )}

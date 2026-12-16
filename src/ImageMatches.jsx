@@ -3,10 +3,9 @@ import { ImagePlus } from "lucide-react";
 import { S, CalcToggle, Sheet, primaryButton } from "./ui.jsx";
 import { readSchedule } from "./imageScan.js";
 import { rowsFromScan, rowStatus, buildItem } from "./scanMatch.js";
-import { capitals, seriesTitle, emptySeries } from "./seriesData.js";
+import { capitals, seriesTitle } from "./seriesData.js";
 import { startText } from "./ongoing.js";
 import { SeriesForm, sportsOf } from "./Series.jsx";
-import { ImageSeriesModal } from "./ImageSeries.jsx";
 import { resolveMatch } from "./scanMatch.js";
 
 const MAX_PICTURES = 5;
@@ -22,11 +21,10 @@ function Bubble({ me, error, children }) {
 }
 
 // Add several upcoming matches at once from a schedule picture
-export function ImageMatchesModal({ series: saved, ongoing, onSaveSeries, onSaveItem, onClose }) {
+export function ImageMatchesModal({ series: saved, ongoing, onSaveSeries, onSaveItem, onClose, initialFiles, onSwitchToSeries }) {
   // Tournaments and tours the person adds or changes here are used straight away and saved with the matches
   const [custom, setCustom] = useState([]);
   const [editing, setEditing] = useState(null);
-  const [seriesPicture, setSeriesPicture] = useState(false);
   const series = [...saved.map((s) => custom.find((c) => c.id === s.id) || s), ...custom.filter((c) => !saved.some((s) => s.id === c.id))];
   const fileInput = useRef(null);
   const endRef = useRef(null);
@@ -81,27 +79,41 @@ export function ImageMatchesModal({ series: saved, ongoing, onSaveSeries, onSave
     const id = say({ role: "bot", text: thought() });
     const found = [];
     let problem = "";
+    let tournamentPictures = 0;
     for (let i = 0; i < list.length; i += 1) {
       try {
-        found.push(...(await readSchedule(list[i])));
+        const out = await readSchedule(list[i]);
+        found.push(...out.matches);
+        if (out.kind === "tournament" && !out.matches.length) tournamentPictures += 1;
       } catch (e) {
         problem = e.message;
         if (e.status === 429 || e.status === 503) break; // the daily limit or a busy reader: the rest would fail too
       }
     }
     if (!found.length && problem) change(id, { text: problem, error: true });
-    else showMatches(id, found);
+    else if (!found.length && tournamentPictures && onSwitchToSeries && !initialFiles?.length) {
+      // A points table or squads, not matches: this is about adding a tournament
+      change(id, { text: "This looks like a tournament picture (a points table or squads). I will open Add tournament for you." });
+      setBusy(false);
+      onSwitchToSeries(list);
+      return;
+    } else showMatches(id, found);
     setBusy(false);
   };
 
+  // Pictures handed over from the other picture screen are read straight away
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current || !initialFiles?.length) return;
+    started.current = true;
+    sendPictures(initialFiles);
+  }, []);
+
   // Copy a picture (a screenshot, or "Copy image" in WhatsApp Web) and press Ctrl+V or Cmd+V
-  const paused = useRef(false);
-  paused.current = seriesPicture;
   const pictures = useRef(addPictures);
   pictures.current = addPictures;
   useEffect(() => {
     const onPaste = (e) => {
-      if (paused.current) return; // the tournament picture screen is open on top
       const files = [...(e.clipboardData?.items || [])].filter((i) => i.kind === "file" && i.type.startsWith("image/")).map((i) => i.getAsFile()).filter(Boolean);
       if (!files.length) return;
       e.preventDefault();
@@ -158,7 +170,7 @@ export function ImageMatchesModal({ series: saved, ongoing, onSaveSeries, onSave
       const key = series.some((x) => x.id === found.id) ? found.id : `${found.type}|${found.name}|${found.year}`;
       if (!map.has(key)) map.set(key, { key, series: found, isNew: !saved.some((x) => x.id === found.id) });
     }
-    return [...map.values()];
+    return [...map.values()].filter((g) => g.isNew || custom.some((c) => c.id === g.series.id)); // only tournaments that are new here
   })();
   const saveCustom = (item) => {
     setCustom((cur) => [...cur.filter((c) => c.id !== item.id), item]);
@@ -221,20 +233,19 @@ export function ImageMatchesModal({ series: saved, ongoing, onSaveSeries, onSave
             );
           })
         : rows.map(renderRow)}
-      {rows.length > 0 && (
+      {rows.length > 0 && groups.length > 0 && (
         <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-          <p style={{ margin: 0, fontSize: "12px", fontWeight: "800", letterSpacing: "0.6px", color: "#8A6508", textTransform: "uppercase" }}>Tournaments & tours</p>
+          <p style={{ margin: 0, fontSize: "12px", fontWeight: "800", letterSpacing: "0.6px", color: "#8A6508", textTransform: "uppercase" }}>New tournament / tour</p>
+          <p style={{ margin: 0, fontSize: "12px", color: "#8A8270" }}>This is not in your list yet. It is created when you add the matches. You can change its teams first.</p>
           {groups.map((g) => (
             <div key={g.key} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "10px", border: "1px solid rgba(27,23,16,0.1)", borderRadius: "12px", padding: "8px 10px" }}>
               <span style={{ minWidth: 0 }}>
                 <span style={{ display: "block", fontSize: "13px", fontWeight: "800", color: "#1B1710", overflowWrap: "anywhere" }}>{seriesTitle(g.series)}</span>
-                <span style={{ display: "block", fontSize: "12px", color: "#8A8270" }}>{g.series.type === "tour" ? "Tour" : "Tournament"} · {g.isNew ? "new" : "saved"} · {g.series.teams.length} teams</span>
+                <span style={{ display: "block", fontSize: "12px", color: "#8A8270" }}>{g.series.type === "tour" ? "Tour" : "Tournament"} · {g.series.teams.length} teams</span>
               </span>
               <button type="button" aria-label={`Edit ${seriesTitle(g.series)}`} onClick={() => setEditing({ initial: g.series })} style={pill(false)}>Edit</button>
             </div>
           ))}
-          <button type="button" onClick={() => setSeriesPicture(true)} style={{ ...S.btn, width: "100%", background: "rgba(27,23,16,0.03)", color: "#6B6252", fontSize: "13px" }}>Add tour / tournament using picture</button>
-          <button type="button" onClick={() => setEditing({ initial: { ...emptySeries("tournament") } })} style={{ background: "none", border: "none", padding: "2px 0", color: "#8A6508", fontSize: "12px", fontWeight: "700", cursor: "pointer", fontFamily: "inherit", alignSelf: "center" }}>or add one by hand</button>
         </div>
       )}
       {rows.length > 0 && <button type="button" onClick={add} disabled={busy || !chosen.length} className="action-btn" style={{ ...primaryButton, opacity: chosen.length ? 1 : 0.5 }}>{busy ? "Adding..." : chosen.length ? `Add ${chosen.length} ${chosen.length === 1 ? "match" : "matches"}` : "Select matches to add"}</button>}
@@ -279,7 +290,6 @@ export function ImageMatchesModal({ series: saved, ongoing, onSaveSeries, onSave
           <button type="button" disabled={busy || !waiting.length} onClick={sendWaiting} className="action-btn" style={{ ...primaryButton, opacity: busy || !waiting.length ? 0.5 : 1 }}>{waiting.length ? `Read ${waiting.length} ${waiting.length === 1 ? "picture" : "pictures"}` : "Read pictures"}</button>
         </div>
       </div>
-      {seriesPicture && <ImageSeriesModal series={series} onSaveSeries={(_, made) => saveCustom(made)} onClose={() => setSeriesPicture(false)} />}
       {editing && (
         <Sheet title={editing.initial.id ? "Edit tournament or tour" : "Add tournament or tour"} onClose={() => setEditing(null)} maxWidth={460}>
           <SeriesForm initial={editing.initial} series={series} sports={sportsOf(series)} onSave={saveCustom} onCancel={() => setEditing(null)} />

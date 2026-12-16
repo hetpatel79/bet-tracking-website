@@ -36,6 +36,7 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
   const [ongoingError, setOngoingError] = useState("");
   const [ongoingForm, setOngoingForm] = useState(null); // "new" or the match being edited
   const [resultFor, setResultFor] = useState(null);
+  const [scanFiles, setScanFiles] = useState(null); // pictures handed from one picture screen to the other
   const [showSeriesScan, setShowSeriesScan] = useState(false); // adding a tournament or tour from pictures
   const [showScan, setShowScan] = useState(false); // adding matches from a schedule picture
   const [calcFor, setCalcFor] = useState(null); // the ongoing match whose entries are open in the calculator
@@ -442,7 +443,7 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
 
         {!matchFocus && !viewAll && tab === "series" && (
           <SeriesTab
-            onUsePicture={() => (sample ? notSaved() : setShowSeriesScan(true))}
+            onUsePicture={() => { if (sample) return notSaved(); setScanFiles(null); setShowSeriesScan(true); }}
             series={series}
             onSaveSeries={updateSeries}
             onRemoveSeries={removeSeries}
@@ -495,10 +496,10 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
           ongoing={{ info: calcInfoFor(calcFor, series), init: calcFor.calc, onSave: (calc, summary) => saveOngoingItem({ ...calcFor, calc, summary }).then((ok) => { if (ok) setCalcFor((cur) => (cur ? { ...cur, calc, summary } : cur)); return ok; }) }}
         />
       )}
-      {showSeriesScan && <ImageSeriesModal series={series} onSaveSeries={updateSeries} onClose={() => setShowSeriesScan(false)} />}
-      {showScan && <ImageMatchesModal series={series} ongoing={ongoing} onSaveSeries={updateSeries} onSaveItem={saveOngoingItem} onClose={() => setShowScan(false)} />}
+      {showSeriesScan && <ImageSeriesModal series={series} onSaveSeries={updateSeries} initialFiles={scanFiles} onSwitchToMatches={(files) => { setShowSeriesScan(false); setScanFiles(files); setShowScan(true); }} onClose={() => setShowSeriesScan(false)} />}
+      {showScan && <ImageMatchesModal initialFiles={scanFiles} onSwitchToSeries={(files) => { setShowScan(false); setScanFiles(files); setShowSeriesScan(true); }} series={series} ongoing={ongoing} onSaveSeries={updateSeries} onSaveItem={saveOngoingItem} onClose={() => setShowScan(false)} />}
       {ongoingForm && (
-        <OngoingModal initial={ongoingForm === "new" ? null : ongoingForm} onUsePicture={() => { if (sample) return notSaved(); setOngoingForm(null); setShowScan(true); }} series={series} onSaveSeries={updateSeries} bets={bets} onSave={saveOngoingItem} onAddBet={addBet} onClose={() => setOngoingForm(null)} />
+        <OngoingModal initial={ongoingForm === "new" ? null : ongoingForm} onUsePicture={() => { if (sample) return notSaved(); setOngoingForm(null); setScanFiles(null); setShowScan(true); }} series={series} onSaveSeries={updateSeries} bets={bets} onSave={saveOngoingItem} onAddBet={addBet} onClose={() => setOngoingForm(null)} />
       )}
       {resultFor && (
         <ResultSheet item={resultFor} onClose={() => setResultFor(null)} onSave={async (bet) => {
