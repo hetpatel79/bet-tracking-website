@@ -16,7 +16,7 @@ function splitNo(matchNo) {
   // Keep the number; if the label has none (for example "Manual"), keep the label so nothing is lost
   if (!rest.length) return { format: "", number: (text.match(/\d+/) || [text])[0] };
   const tail = rest.join(" ");
-  return { format: first, number: (tail.match(/\d+/) || [tail])[0] };
+  return { format: first, number: /^match\s+\d+$/i.test(tail) ? tail.replace(/\D/g, "") : tail };
 }
 
 const ENTRY_HEAD = ["Date", "Sport", "Kind", "Tournament / Tour", "Format", "Match no.", "Match", "Team 1", "Team 2", "Entry type", "Bet type", "Selection", "Backed team", "Against team", "Odds", "Stake (₹)", "Entry result", "Entry profit / loss (₹)", "Entry remark", "Learning remark", "Match result", "Match profit / loss (₹)", "Odds before match", "Toss won by", "Toss decision", "Match winner"];

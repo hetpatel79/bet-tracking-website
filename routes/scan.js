@@ -80,6 +80,7 @@ export async function geminiCall(kind, options) {
 
 export const detail = (reply) => (reply?.attempts?.length ? ` (${reply.attempts.join(" | ").slice(0, 380)})` : "");
 
+export const cleanStage = (v) => str(String(v ?? "").replace(/[^\p{L}\p{N} \-]/gu, " "), 30);
 export const str = (value, max) => String(value ?? "").trim().replace(/\s+/g, " ").slice(0, max);
 
 function cleanFormat(value) {
@@ -140,6 +141,7 @@ export function cleanScan(raw, now = new Date(), max = MAX_MATCHES) {
       teamB,
       format: cleanFormat(m.format),
       matchNumber: Number.isInteger(n) && n >= 1 && n <= 500 ? n : null,
+      stage: cleanStage(m.stage),
       date,
       time,
       ...(m.category ? { category: cleanCategory(m.category, m) } : {}),
@@ -164,6 +166,7 @@ const SCHEMA = {
           teamB: { type: "STRING" },
           format: { type: "STRING" },
           matchNumber: { type: "INTEGER" },
+          stage: { type: "STRING" },
           date: { type: "STRING" },
           time: { type: "STRING" },
         },
@@ -185,6 +188,7 @@ const prompt = (today, careful = false) =>
 - teamA and teamB: the two team names as written, in the order shown.
 - format: T20, ODI, TEST, T10 or HUNDRED if it is shown, otherwise empty.
 - matchNumber: the match number only if shown (for "30TH T20 MATCH" it is 30), otherwise leave it out.
+- stage: for a knockout match with no number (for "ILT QUALIFIER 1" it is "Qualifier 1"; also "Eliminator", "Semi Final 1", "Final"), otherwise leave it out.
 - date: YYYY-MM-DD. If the year is not shown use the year of today's date.
 - time: the start time in 24-hour HH:MM exactly as shown. Do not convert time zones.
 - kind: "schedule" if the picture lists matches that are to be played. "tournament" if it is a points table, standings, squads or teams list of a tournament or tour (it has no matches to play, so return an empty list of matches). Otherwise "other".
@@ -209,7 +213,7 @@ async function groqCandidates(key) {
   return [...new Set([...wanted, ...groqModels.list])].slice(0, 4);
 }
 export async function backupRead(image, mime, day) {
-  const text = `${prompt(day, true)}\nAnswer with only a JSON object like {"kind":"schedule","matches":[{"sport":"Cricket","tournament":"","teamA":"","teamB":"","format":"T20","matchNumber":3,"date":"YYYY-MM-DD","time":"HH:MM"}]}.`;
+  const text = `${prompt(day, true)}\nAnswer with only a JSON object like {"kind":"schedule","matches":[{"sport":"Cricket","tournament":"","teamA":"","teamB":"","format":"T20","matchNumber":3,"stage":"","date":"YYYY-MM-DD","time":"HH:MM"}]}.`;
   return backupCall([{ image, mime }], text);
 }
 // Asks the backup model about one or more pictures and returns the JSON it answers with

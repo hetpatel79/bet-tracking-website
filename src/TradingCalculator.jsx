@@ -122,7 +122,7 @@ function imageData(info, entries, margin, rows, note) {
     return {
       date: now.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }),
       fileDate: `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`,
-      details: [tour ? "" : capitals(info.tournament), info.format, info.number && `MATCH ${info.number}`].filter(Boolean).join("  ·  "),
+      details: [tour ? "" : capitals(info.tournament), info.format, info.number && (/^\d+$/.test(String(info.number).trim()) ? `MATCH ${info.number}` : String(info.number).toUpperCase())].filter(Boolean).join("  ·  "),
       title,
       detailsBelow: tour,
       team: pickedTeam(info),
@@ -215,8 +215,8 @@ function ShareResult({ info, onChange, entries, margin, rows, note, onShared }) 
         <CalcToggle value={info.format} onChange={set("format")} options={FORMATS.map((f) => ({ key: f, label: f }))} />
       </div>
       <label style={{ display: "block" }}>
-        <span style={S.label}>MATCH NO.</span>
-        <input type="text" inputMode="numeric" value={info.number} onChange={(e) => set("number")(e.target.value.replace(/\D/g, "").slice(0, 3))} placeholder="e.g. 3" style={S.input} />
+        <span style={S.label}>MATCH NO. / STAGE</span>
+        <input type="text" value={info.number} maxLength={30} onChange={(e) => set("number")(e.target.value)} placeholder="e.g. 3 or Qualifier 1" style={S.input} />
       </label>
       {tour && (
         <div>

@@ -1,4 +1,4 @@
-import { capitals, shortFrom, matchFromPick } from "./seriesData.js";
+import { capitals, shortFrom, matchFromPick, matchLabel } from "./seriesData.js";
 import { newId, expiryOf } from "./ongoing.js";
 
 // Turns matches read from a picture into saved tournaments, teams and upcoming matches.
@@ -117,8 +117,8 @@ export function resolveMatch(list, row) {
 
 // Row: { sport, tournament, teamA, teamB, format, number, startsAt ("YYYY-MM-DDTHH:mm"), mine ("A" | "B") }
 export function buildItem(list, row) {
-  const number = Number(row.number);
-  if (!Number.isInteger(number) || number < 1 || number > 500) return { error: "Enter the match number." };
+  const number = matchLabel(row.number) ? String(row.number).trim() : "";
+  if (!number) return { error: "Enter the match number or stage (3, Qualifier 1, Final...)." };
   const start = new Date(row.startsAt);
   if (!row.startsAt || Number.isNaN(start.getTime())) return { error: "Enter the start time." };
   const r = resolveMatch(list, row);
@@ -127,7 +127,7 @@ export function buildItem(list, row) {
   const mine = row.mine === "B" ? r.shortB : r.shortA;
   const other = row.mine === "B" ? r.shortA : r.shortB;
   const format = r.series.type === "tournament" && r.series.format ? r.series.format : row.format || "T20";
-  const pick = { type: r.series.type, seriesId: r.series.id, mine, other, format: cricket ? format : "", number: String(number), draw: false };
+  const pick = { type: r.series.type, seriesId: r.series.id, mine, other, format: cricket ? format : "", number, draw: false };
   const { match, error } = matchFromPick(pick, r.list, []);
   if (error) return { error };
   const item = {
@@ -169,7 +169,7 @@ export function rowsFromScan(found) {
     const key = [[norm(f.teamA), norm(f.teamB)].sort().join("|"), f.date].join("|");
     if (seen.has(key)) continue;
     seen.add(key);
-    rows.push({ key: `${rows.length}-${key}`, sport: f.sport || "Cricket", tournament: f.tournament || "", teamA: f.teamA, teamB: f.teamB, format: f.format || "", number: f.matchNumber ? String(f.matchNumber) : "", startsAt: f.date && f.time ? `${f.date}T${f.time}` : "", date: f.date || "", mine: "A", fromWeb: Boolean(f.fromWeb), unconfirmed: Boolean(f.unconfirmed), category: f.category || "", status: f.status || "" });
+    rows.push({ key: `${rows.length}-${key}`, sport: f.sport || "Cricket", tournament: f.tournament || "", teamA: f.teamA, teamB: f.teamB, format: f.format || "", number: f.matchNumber ? String(f.matchNumber) : f.stage || "", startsAt: f.date && f.time ? `${f.date}T${f.time}` : "", date: f.date || "", mine: "A", fromWeb: Boolean(f.fromWeb), unconfirmed: Boolean(f.unconfirmed), category: f.category || "", status: f.status || "" });
   }
   return rows;
 }

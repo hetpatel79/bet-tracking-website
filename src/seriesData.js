@@ -67,6 +67,17 @@ export function seriesError(series, others) {
 // Cricket match formats
 export const FORMATS = ["T20", "ODI", "TEST", "T10", "HUNDRED"];
 
+// "5" -> "Match 5"; "qualifier 1" -> "Qualifier 1"; "eliminator" -> "Eliminator". "" if it is not usable.
+export function matchLabel(value) {
+  const text = String(value ?? "").replace(/[^\p{L}\p{N} -]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 30);
+  if (!text) return "";
+  if (/^\d+$/.test(text)) {
+    const n = Number(text);
+    return n >= 1 && n <= 500 ? `Match ${n}` : "";
+  }
+  return text.toLowerCase().replace(/(^|[ -])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()).replace(/\b(Odi|Ipl|Bbl)\b/g, (w) => w.toUpperCase());
+}
+
 export const EMPTY_PICK = { type: "tournament", seriesId: "", mine: "", other: "", format: "", number: "", draw: false };
 
 // Where a new entry starts: the kind added last, already selected if it is the only one
@@ -88,13 +99,13 @@ export function matchFromPick(pick, list, bets = []) {
   const cricket = series.sport === "Cricket";
   const format = series.type === "tournament" && series.format ? series.format : pick.format;
   if (cricket && !format) return { error: "Select the match format." };
-  const number = Number(pick.number);
-  if (!Number.isInteger(number) || number < 1 || number > 500) return { error: "Match number must be a whole number from 1 to 500." };
+  const label = matchLabel(pick.number);
+  if (!label) return { error: "Enter the match number or stage (for example 3, Qualifier 1, Eliminator or Final)." };
 
   const match = {
     sport: series.sport,
     tournament: seriesTitle(series),
-    matchNo: `${cricket ? `${format} · ` : ""}Match ${number}`,
+    matchNo: `${cricket ? `${format} · ` : ""}${label}`,
     matchName: series.type === "tour" ? `${shorts[0]} vs ${shorts[1]}` : `${mine} vs ${other}`,
   };
   // The same match entered again must keep one name, or it would show as two matches

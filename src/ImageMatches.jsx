@@ -182,10 +182,10 @@ export function ImageMatchesModal({ series: saved, ongoing, onSaveSeries, onSave
             </div>
             {on && (
               <>
-                <div style={{ display: "grid", gridTemplateColumns: "84px minmax(0, 1fr)", gap: "10px" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "116px minmax(0, 1fr)", gap: "10px" }}>
                   <label>
-                    <span style={S.label}>NO.</span>
-                    <input type="number" inputMode="numeric" min="1" max="500" value={r.number} onChange={(e) => edit(r.key, { number: e.target.value })} aria-label={`Match number for ${r.teamA} vs ${r.teamB}`} style={S.input} />
+                    <span style={S.label}>NO. / STAGE</span>
+                    <input type="text" maxLength={30} placeholder="3 or Final" value={r.number} onChange={(e) => edit(r.key, { number: e.target.value })} aria-label={`Match number for ${r.teamA} vs ${r.teamB}`} style={S.input} />
                   </label>
                   <label style={{ minWidth: 0, display: "block" }}>
                     <span style={S.label}>START TIME</span>

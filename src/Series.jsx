@@ -240,8 +240,8 @@ export function MatchFields({ series, onSaveSeries, value, onChange, drawInPick 
             </>
           )}
           <label>
-            <span style={S.label}>MATCH NO.</span>
-            <input type="text" inputMode="numeric" value={value.number} onChange={(e) => set({ number: e.target.value.replace(/\D/g, "").slice(0, 3) })} placeholder="e.g. 3" style={S.input} />
+            <span style={S.label}>MATCH NO. / STAGE</span>
+            <input type="text" value={value.number} maxLength={30} onChange={(e) => set({ number: e.target.value })} placeholder="e.g. 3 or Qualifier 1" style={S.input} />
           </label>
         </>
       )}
