@@ -8,8 +8,6 @@ import { startText } from "./ongoing.js";
 import { SeriesForm, sportsOf } from "./Series.jsx";
 
 const MAX_PICTURES = 5;
-const THOUGHTS = ["Patience wins Test matches, and so does a good line and length.", "A good captain reads the pitch before the toss.", "Every great innings starts with the next ball.", "Form is temporary, class is permanent.", "Catches win matches.", "Play the ball, not the scoreboard.", "Hard work beats talent when talent does not work hard.", "Stay calm: the last over is only six balls.", "Champions keep going when the pitch turns."];
-const thought = () => THOUGHTS[Math.floor(Math.random() * THOUGHTS.length)];
 
 function Bubble({ me, error, children }) {
   return (
@@ -75,7 +73,7 @@ export function ImageMatchesModal({ series: saved, ongoing, onSaveSeries, onSave
     setBusy(true);
     setCurrent(null);
     say({ role: "me", images: list.map((f) => URL.createObjectURL(f)) });
-    const id = say({ role: "bot", text: thought() });
+    const id = say({ role: "bot", text: "Working\u2026" });
     const found = [];
     let problem = "";
     let tournamentPictures = 0;
@@ -177,7 +175,7 @@ export function ImageMatchesModal({ series: saved, ongoing, onSaveSeries, onSave
                 <span style={{ display: "block", fontSize: "12px", color: "#8A8270" }}>{[r.tournament && capitals(r.tournament), r.format, when(r)].filter(Boolean).join("  ·  ") || "Tournament not shown"}{r.status === "Live" && <span style={{ color: "#1E8F4E", fontWeight: "800" }}>{"  \u00B7  \u25CF Live"}</span>}</span>
               </span>
               {st.blocked ? (
-                <span style={{ fontSize: "11px", fontWeight: "700", color: "#B23B3B", textAlign: "right", flexShrink: 0, maxWidth: "110px" }}>{st.reason.startsWith("Already") ? "Already added" : "Finished"}</span>
+                <span style={{ fontSize: "11px", fontWeight: "700", color: "#B23B3B", textAlign: "right", flexShrink: 0, maxWidth: "110px" }}>{st.reason.startsWith("Already") ? "Already added" : "Match finished"}</span>
               ) : (
                 <button type="button" aria-label={`${on ? "Unselect" : "Select"} ${r.teamA} vs ${r.teamB}`} aria-pressed={on} onClick={() => toggle(r.key)} style={pill(on)}>{on ? "Selected \u2713" : "Select"}</button>
               )}
