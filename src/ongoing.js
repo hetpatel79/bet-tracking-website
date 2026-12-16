@@ -38,11 +38,15 @@ export const startText = (startsAt, now = new Date()) => {
   return `${d.toLocaleDateString("en-IN", { day: "numeric", month: "short" })} at ${clock}`;
 };
 
-// A calendar file whose alert goes off 30 minutes before the match starts
+// A calendar file with one reminder: an alert 30 minutes before the match starts.
+// It has no end time, because nobody knows how long a match will last.
 export function reminderFile(item) {
   const start = new Date(item.startsAt);
   const stamp = (d) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
   const text = (v) => String(v || "").replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\r?\n/g, " ");
+  const nice = (v) => String(v || "").toLowerCase().replace(/(^|[\s(-])([a-z])/g, (_, a, b) => a + b.toUpperCase()); // "BIG BASH LEAGUE" -> "Big Bash League"
+  const clock = start.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }).toUpperCase();
+  const details = [nice(item.tournament), item.matchNo, item.selection ? `Your team: ${item.selection}` : "", `Starts at ${clock} IST`].filter(Boolean).map(text).join("\\n");
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
@@ -51,9 +55,9 @@ export function reminderFile(item) {
     `UID:${item.id}@betvault`,
     `DTSTAMP:${stamp(new Date())}`,
     `DTSTART:${stamp(start)}`,
-    `DTEND:${stamp(new Date(start.getTime() + 3 * 3600000))}`,
-    `SUMMARY:${text(item.matchName)} (${text(item.tournament)})`,
-    `DESCRIPTION:${text(item.matchNo)}. Your team: ${text(item.selection)}`,
+    `DTEND:${stamp(start)}`,
+    `SUMMARY:${text(item.matchName)} starts`,
+    `DESCRIPTION:${details}`,
     "BEGIN:VALARM",
     "TRIGGER:-PT30M",
     "ACTION:DISPLAY",
