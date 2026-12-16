@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PRESETS, earlierTournaments } from "./presets.js";
 import { ImagePlus, Share2, Download } from "lucide-react";
 import { S, CalcToggle, Sheet, primaryButton, withRange, DateInput } from "./ui.jsx";
 import { downloadMatches, shareMatches, canShareFile } from "./exportMatches.js";
@@ -8,6 +9,7 @@ const MAX_TEAMS = 30;
 const upper = { ...S.input, textTransform: "uppercase" };
 const linkButton = { background: "none", border: "none", padding: "4px 0", color: "#8A6508", fontSize: "12px", fontWeight: "700", cursor: "pointer", fontFamily: "inherit" };
 const quietButton = { ...S.btn, width: "100%", background: "rgba(27,23,16,0.03)", color: "#6B6252", fontSize: "13px" };
+const quickChip = (on) => ({ background: on ? "linear-gradient(135deg,#B8860B,#D4AF37)" : "rgba(184,134,11,0.1)", border: on ? "none" : "1px solid rgba(184,134,11,0.35)", borderRadius: "999px", padding: "6px 12px", fontSize: "12px", fontWeight: "800", color: on ? "#1B1710" : "#8A6508", cursor: "pointer", fontFamily: "inherit" });
 const kinds = [{ key: "tournament", label: "Tournament" }, { key: "tour", label: "Tour" }];
 
 function Text({ label, value, onChange, placeholder, ...rest }) {
@@ -26,6 +28,16 @@ export function SeriesForm({ initial, series, sports, onSave, onCancel }) {
   const [otherSport, setOtherSport] = useState(false);
   const [err, setErr] = useState("");
   const tour = draft.type === "tour";
+  const [fresh] = useState(() => !initial.id && !initial.name && initial.teams.every((x) => !x.name));
+  const mine = earlierTournaments(series || []);
+  const mineNames = new Set(mine.map((m) => m.name.toUpperCase()));
+  const [loaded, setLoaded] = useState("");
+  const start = (p, year) => {
+    setErr("");
+    setCount(String(p.teams.length));
+    setLoaded(p.name);
+    setDraft((d) => ({ ...d, sport: "Cricket", name: p.name, format: p.format, year: year || String(new Date().getFullYear()), teams: p.teams.map((x) => ({ ...x })) }));
+  };
   const set = (patch) => {
     setErr("");
     setDraft((d) => ({ ...d, ...patch }));
@@ -72,6 +84,26 @@ export function SeriesForm({ initial, series, sports, onSave, onCancel }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
       <CalcToggle value={draft.type} onChange={changeType} options={kinds} />
+
+      {fresh && !tour && (
+        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+          {mine.length > 0 && (
+            <div>
+              <span style={S.label}>YOUR EARLIER TOURNAMENTS</span>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                {mine.map((m) => <button key={m.name} type="button" aria-label={`Use ${m.name} ${m.from} for ${m.year}`} onClick={() => start(m, m.year)} style={quickChip(loaded === m.name)}>{m.name} {m.from} {"\u2192"} {m.year}</button>)}
+              </div>
+            </div>
+          )}
+          <div>
+            <span style={S.label}>POPULAR TOURNAMENTS</span>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+              {PRESETS.filter((p) => !mineNames.has(p.name)).map((p) => <button key={p.name} type="button" aria-label={`Start with ${p.name}`} onClick={() => start(p)} style={quickChip(loaded === p.name)}>{p.name}</button>)}
+            </div>
+          </div>
+          {loaded && <p style={{ margin: 0, fontSize: "12px", color: "#6B6252" }}>Teams filled in. Check them, and change the year if needed.</p>}
+        </div>
+      )}
 
       <div>
         <span style={S.label}>SPORT</span>
