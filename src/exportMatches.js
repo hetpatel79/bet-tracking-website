@@ -1,4 +1,4 @@
-// Turns a list of match summaries into a CSV, Excel or PDF file and downloads it.
+// Turns a list of match summaries into a CSV, Excel or PDF file, then downloads it or shares it (the share menu of the phone).
 // The files hold everything needed for analysis: one row per entry (every bet or manual profit/loss),
 // with the match details repeated on each row, plus a per-match summary (Excel and PDF).
 // The Excel and PDF libraries are loaded only when needed, so the app opens as fast as before.
@@ -102,9 +102,39 @@ export function csvText(matches, kind = "", teams = []) {
   return "﻿" + lines.join("\r\n"); // BOM so Excel reads ₹ correctly
 }
 
-export async function downloadMatches({ matches, format, title, kind = "", teams = [] }) {
+const MIME = { csv: "text/csv", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", pdf: "application/pdf" };
+
+// Can this phone or browser share a file of this kind straight to another app?
+export const canShareFile = (format = "xlsx") => {
+  try {
+    return !!navigator.canShare?.({ files: [new File(["x"], `matches.${format}`, { type: MIME[format] || "application/octet-stream" })] });
+  } catch {
+    return false;
+  }
+};
+
+export async function downloadMatches(options) {
+  const { blob, fileName } = await buildMatches(options);
+  return save(blob, fileName);
+}
+
+// Opens the share menu with the file, so it can go straight to an AI app, mail or WhatsApp. Returns false if the person closed the menu.
+export async function shareMatches(options) {
+  const { blob, fileName } = await buildMatches(options);
+  const file = new File([blob], fileName, { type: MIME[options.format] || blob.type });
+  if (!canShareFile(options.format)) { save(blob, fileName); return true; }
+  try {
+    await navigator.share({ files: [file], title: String(options.title || "Matches") });
+    return true;
+  } catch (err) {
+    if (err && err.name === "AbortError") return false; // closing the menu is not a failure
+    throw err;
+  }
+}
+
+async function buildMatches({ matches, format, title, kind = "", teams = [] }) {
   const base = String(title || "matches").replace(/[^A-Za-z0-9 _-]+/g, "").trim().replace(/\s+/g, "-") || "matches";
-  if (format === "csv") return save(new Blob([csvText(matches, kind, teams)], { type: "text/csv;charset=utf-8" }), `${base}.csv`);
+  if (format === "csv") return { blob: new Blob([csvText(matches, kind, teams)], { type: "text/csv;charset=utf-8" }), fileName: `${base}.csv` };
 
   if (format === "xlsx") {
     const { default: writeExcelFile } = await import("write-excel-file/universal-single-thread");
@@ -121,7 +151,7 @@ export async function downloadMatches({ matches, format, title, kind = "", teams
       { sheet: "Matches", ...sheet(MATCH_HEAD, matchRows(matches, kind, teams), [12, 10, 12, 34, 8, 10, 14, 26, 26, 30, 8, 10, 14, 16, 24, 30]) },
       { sheet: "Entries", ...sheet(ENTRY_HEAD, entryRows(matches, kind, teams), [12, 10, 12, 34, 8, 10, 14, 26, 26, 18, 10, 14, 26, 26, 8, 12, 12, 18, 24, 30, 12, 18]) },
     ]).toBlob();
-    return save(blob, `${base}.xlsx`);
+    return { blob, fileName: `${base}.xlsx` };
   }
 
   const [{ jsPDF }, { default: autoTable }] = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
@@ -196,5 +226,5 @@ export async function downloadMatches({ matches, format, title, kind = "", teams
       columnStyles: { ...right(e.head), ...(e.head.indexOf("Date") >= 0 ? { [e.head.indexOf("Date")]: { cellWidth: 62 } } : {}) },
     });
   }
-  doc.save(`${base}.pdf`);
+  return { blob: doc.output("blob"), fileName: `${base}.pdf` };
 }

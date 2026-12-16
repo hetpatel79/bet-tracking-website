@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { ImagePlus } from "lucide-react";
+import { ImagePlus, Share2, Download } from "lucide-react";
 import { S, CalcToggle, Sheet, primaryButton, withRange, DateInput } from "./ui.jsx";
-import { downloadMatches } from "./exportMatches.js";
+import { downloadMatches, shareMatches, canShareFile } from "./exportMatches.js";
 import { EMPTY_PICK, startingPick, capitals, shortFrom, seriesTitle, seriesError, emptySeries, backedTeam, teamLabel, fullMatchName, FORMATS } from "./seriesData.js";
 
 const MAX_TEAMS = 30;
@@ -481,12 +481,13 @@ function DownloadSheet({ title, kind, matches, teams, onClose }) {
     return true;
   });
   const chosen = inRange.filter((m) => !skipped[m.key]);
-  const go = async () => {
+  const sharing = canShareFile(format);
+  const run = async (how) => {
     setBusy(true);
     setError("");
     try {
-      await downloadMatches({ matches: chosen, format, title, kind, teams });
-      onClose();
+      const done = how === "share" ? await shareMatches({ matches: chosen, format, title, kind, teams }) : (await downloadMatches({ matches: chosen, format, title, kind, teams }), true);
+      if (done) onClose();
     } catch (e) {
       console.error(e);
       const stale = /dynamically imported|Importing a module|Failed to fetch|Load failed|ChunkLoad/i.test(String(e && e.message));
@@ -494,8 +495,9 @@ function DownloadSheet({ title, kind, matches, teams, onClose }) {
     }
     setBusy(false);
   };
+  const count = `${chosen.length} ${chosen.length === 1 ? "match" : "matches"}`;
   return (
-    <Sheet title="Download matches" subtitle={title} onClose={onClose}>
+    <Sheet title={sharing ? "Share matches" : "Download matches"} subtitle={title} onClose={onClose}>
       <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
           {[["FROM", "dateFrom"], ["TO", "dateTo"]].map(([label, key]) => (
@@ -549,9 +551,21 @@ function DownloadSheet({ title, kind, matches, teams, onClose }) {
           </div>
         </div>
         {error && <p role="alert" style={{ fontSize: "12px", color: "#9B2C2C", margin: 0 }}>{error}</p>}
-        <button type="button" disabled={!chosen.length || busy} onClick={go} style={{ ...primaryButton, opacity: !chosen.length || busy ? 0.5 : 1 }}>
-          {busy ? "Preparing…" : `Download ${chosen.length} ${chosen.length === 1 ? "match" : "matches"}`}
-        </button>
+        {sharing ? (
+          <>
+            <button type="button" disabled={!chosen.length || busy} onClick={() => run("share")} style={{ ...primaryButton, opacity: !chosen.length || busy ? 0.5 : 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
+              <Share2 size={18} />{busy ? "Preparing…" : `Share ${count}`}
+            </button>
+            <p style={{ margin: 0, fontSize: "12px", color: "#8A8270", textAlign: "center" }}>Opens your share menu, so you can send the file straight to an AI app, WhatsApp or mail.</p>
+            <button type="button" disabled={!chosen.length || busy} onClick={() => run("download")} style={{ ...quietButton, opacity: !chosen.length || busy ? 0.5 : 1, display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
+              <Download size={16} />Download instead
+            </button>
+          </>
+        ) : (
+          <button type="button" disabled={!chosen.length || busy} onClick={() => run("download")} style={{ ...primaryButton, opacity: !chosen.length || busy ? 0.5 : 1 }}>
+            {busy ? "Preparing…" : `Download ${count}`}
+          </button>
+        )}
       </div>
     </Sheet>
   );
@@ -672,7 +686,7 @@ export function SeriesMatchesPage({ title, kind = "", teams = [], downloadTeams,
           </div>
         )}
         {all.length > 0 && <InsideFilters value={filter} onChange={setFilter} />}
-        {all.length > 0 && <button type="button" onClick={() => setDownloading(true)} style={{ ...chip(false), width: "100%", padding: "10px", marginBottom: "12px", fontWeight: "700", color: "#8A6508" }}>Download (CSV, Excel or PDF)</button>}
+        {all.length > 0 && <button type="button" onClick={() => setDownloading(true)} style={{ ...chip(false), width: "100%", padding: "10px", marginBottom: "12px", fontWeight: "700", color: "#8A6508" }}>{canShareFile("xlsx") ? "Share (Excel, CSV or PDF)" : "Download (CSV, Excel or PDF)"}</button>}
         <p style={{ fontSize: "12px", color: "#8A8270", margin: 0 }}>
           {listed.length} {listed.length === 1 ? "match" : "matches"}
           {listed.length > 0 && <> · <strong style={{ color: plColor(net) }}>{plText(net)}</strong></>}
