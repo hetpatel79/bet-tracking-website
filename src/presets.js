@@ -8,12 +8,10 @@ export const PRESETS = [
   { name: "SA20", format: "T20", teams: [t("MI CAPE TOWN", "MICT"), t("DURBAN'S SUPER GIANTS", "DSG"), t("JOBURG SUPER KINGS", "JSK"), t("PAARL ROYALS", "PR"), t("PRETORIA CAPITALS", "PC"), t("SUNRISERS EASTERN CAPE", "SEC")] },
   { name: "ILT20", format: "T20", teams: [t("ABU DHABI KNIGHT RIDERS", "ADKR"), t("DESERT VIPERS", "DV"), t("DUBAI CAPITALS", "DC"), t("GULF GIANTS", "GG"), t("MI EMIRATES", "MIE"), t("SHARJAH WARRIORS", "SW")] },
   { name: "THE HUNDRED", format: "HUNDRED", teams: [t("BIRMINGHAM PHOENIX", "BPH"), t("LONDON SPIRIT", "LS"), t("MANCHESTER ORIGINALS", "MO"), t("NORTHERN SUPERCHARGERS", "NS"), t("OVAL INVINCIBLES", "OVI"), t("SOUTHERN BRAVE", "SB"), t("TRENT ROCKETS", "TR"), t("WELSH FIRE", "WF")] },
-  { name: "PSL", format: "T20", teams: [t("ISLAMABAD UNITED", "IU"), t("KARACHI KINGS", "KK"), t("LAHORE QALANDARS", "LQ"), t("MULTAN SULTANS", "MS"), t("PESHAWAR ZALMI", "PZ"), t("QUETTA GLADIATORS", "QG")] },
-  { name: "CPL", format: "T20", teams: [t("ANTIGUA & BARBUDA FALCONS", "ABF"), t("BARBADOS ROYALS", "BR"), t("GUYANA AMAZON WARRIORS", "GAW"), t("SAINT LUCIA KINGS", "SLK"), t("ST KITTS & NEVIS PATRIOTS", "SKN"), t("TRINBAGO KNIGHT RIDERS", "TKR")] },
-  { name: "WPL", format: "T20", teams: [t("MUMBAI INDIANS", "MI"), t("DELHI CAPITALS", "DC"), t("ROYAL CHALLENGERS BENGALURU", "RCB"), t("UP WARRIORZ", "UPW"), t("GUJARAT GIANTS", "GG")] },
 ];
 
-// Tournaments the person already saved, newest first, one per name, set up for the next year
+// Tournaments saved in an earlier year, newest first, one per name, ready for this year.
+// A league runs once a year, so one already saved for this year is not offered again.
 export function earlierTournaments(series, thisYear = new Date().getFullYear()) {
   const latest = new Map();
   for (const s of series) {
@@ -23,6 +21,7 @@ export function earlierTournaments(series, thisYear = new Date().getFullYear()) 
     if (!latest.has(key) || year > Number(latest.get(key).year)) latest.set(key, s);
   }
   return [...latest.values()]
+    .filter((s) => Number(s.year) < thisYear)
     .sort((a, b) => Number(b.year) - Number(a.year))
-    .map((s) => ({ name: s.name, format: s.format || "T20", year: String(Math.max(Number(s.year) + 1, thisYear)), teams: s.teams.map((x) => ({ name: x.name, short: x.short })), from: s.year }));
+    .map((s) => ({ name: s.name, format: s.format || "T20", year: String(thisYear), teams: s.teams.map((x) => ({ name: x.name, short: x.short })), from: s.year }));
 }

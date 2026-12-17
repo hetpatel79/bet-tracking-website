@@ -29,8 +29,8 @@ export function SeriesForm({ initial, series, sports, onSave, onCancel }) {
   const [err, setErr] = useState("");
   const tour = draft.type === "tour";
   const [fresh] = useState(() => !initial.id && !initial.name && initial.teams.every((x) => !x.name));
-  const mine = earlierTournaments(series || []);
-  const mineNames = new Set(mine.map((m) => m.name.toUpperCase()));
+  const mine = earlierTournaments(series);
+  const savedNames = new Set(series.filter((x) => x.type === "tournament").map((x) => String(x.name).trim().toUpperCase()));
   const [loaded, setLoaded] = useState("");
   const start = (p, year) => {
     setErr("");
@@ -98,7 +98,7 @@ export function SeriesForm({ initial, series, sports, onSave, onCancel }) {
           <div>
             <span style={S.label}>POPULAR TOURNAMENTS</span>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
-              {PRESETS.filter((p) => !mineNames.has(p.name)).map((p) => <button key={p.name} type="button" aria-label={`Start with ${p.name}`} onClick={() => start(p)} style={quickChip(loaded === p.name)}>{p.name}</button>)}
+              {PRESETS.filter((p) => !savedNames.has(p.name)).map((p) => <button key={p.name} type="button" aria-label={`Start with ${p.name}`} onClick={() => start(p)} style={quickChip(loaded === p.name)}>{p.name}</button>)}
             </div>
           </div>
           {loaded && <p style={{ margin: 0, fontSize: "12px", color: "#6B6252" }}>Teams filled in. Check them, and change the year if needed.</p>}
