@@ -286,28 +286,11 @@ function LayeredResult({ rows, note, team }) {
   );
 }
 
-// Saved entries reopened from Home: show one more entry (up to 3), already copying the last one
-function nextEntryStart(init) {
-  if ((init.mode ?? "profit") !== "profit") return init;
-  const count = Number(init.entryCount ?? "1");
-  if (count >= 3) return init;
-  if (count === 1) {
-    if (!(init.entryOdds || init.oppositeOdds) || !init.amount || !init.exitOdds) return init;
-    const first = { back: init.entryOdds, opp: init.oppositeOdds ?? "", fromOpp: Boolean(init.fromOpposite), stake: init.amount, cashout: init.exitOdds };
-    return { ...init, entryCount: "2", layers: [first, EMPTY_LAYER, EMPTY_LAYER], touched: [true, false, false] };
-  }
-  const layers = init.layers ?? [];
-  if (layers.length < count) return init;
-  const touched = [true, true, true].map((t, i) => (i < count ? true : false));
-  return { ...init, entryCount: String(count + 1), touched };
-}
-
 // ongoing (optional): { info, init, onSave } when opened from an ongoing match on Home. The match details come
 // from the match, and "Save entries" stores the entries and result with it.
 export function TradingCalculatorModal({ onClose, ongoing }) {
   const init = ongoing ? { ...(ongoing.init || {}), matchInfo: ongoing.info } : {};
   const [savedSig, setSavedSig] = useState(ongoing && ongoing.init ? JSON.stringify(init) : "");
-  const start = ongoing && ongoing.init ? nextEntryStart(init) : init; // reopening a match with entries: ready for the next one
   const [saving, setSaving] = useState(false);
   useBackLayer(true, onClose);
   const [mode, setMode] = useState(init.mode ?? "profit"); // "profit" | "investment" | "exit" | "breakeven" | "average"
@@ -315,12 +298,12 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
   const [fromOpposite, setFromOpposite] = useState(init.fromOpposite ?? false); // which odds box was typed in
   const [totalStake, setTotalStake] = useState(init.totalStake ?? "");
   const [totalProfit, setTotalProfit] = useState(init.totalProfit ?? "");
-  const [entryCount, setEntryCount] = useState(start.entryCount ?? "1"); // profit tab: "1" | "2" | "3"
+  const [entryCount, setEntryCount] = useState(init.entryCount ?? "1"); // profit tab: "1" | "2" | "3"
   const standalone = mode === "average" || mode === "breakeven"; // tabs with their own boxes and answer
   const [beRows, setBeRows] = useState(init.beRows ?? [{ back: "", opp: "", fromOpp: false, stake: "" }]); // break-even tab: up to 3 entries
-  const [layers, setLayers] = useState(start.layers ?? [EMPTY_LAYER, EMPTY_LAYER, EMPTY_LAYER]);
+  const [layers, setLayers] = useState(init.layers ?? [EMPTY_LAYER, EMPTY_LAYER, EMPTY_LAYER]);
   // Entry 2 and 3 copy the entry before them until you change them yourself
-  const [touched, setTouched] = useState(start.touched ?? (start.layers ? [true, true, true] : [true, false, false]));
+  const [touched, setTouched] = useState(init.touched ?? (init.layers ? [true, true, true] : [true, false, false]));
   const shown = layers.reduce((acc, l, i) => [...acc, i === 0 || touched[i] ? l : acc[i - 1]], []);
   const [rates, setRates] = useState(init.rates ?? ["", ""]); // optional common cashout rates S1, S2
   const [entryOdds, setEntryOdds] = useState(init.entryOdds ?? "");
@@ -341,27 +324,28 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
     setEntryOdds(value);
     setOppositeOdds(otherOdds(value, LIMITS.maxOpposite));
   };
-  // Going between 1 entry and 2 or 3 keeps the first entry: it moves between the single boxes and entry 1
-  const changeCount = (next) => {
-    const wasSingle = entryCount === "1";
-    if (wasSingle && next !== "1" && (entryOdds || oppositeOdds || amount || exitOdds)) {
+  // "+ Add entry": the first entry moves from the single boxes into entry 1, and the new entry copies the one before it until changed
+  const addEntry = () => {
+    const have = Number(entryCount);
+    if (have >= 3) return;
+    if (have === 1) {
       setLayers((cur) => [{ ...cur[0], back: entryOdds, opp: oppositeOdds, fromOpp: fromOpposite, stake: amount, cashout: exitOdds }, ...cur.slice(1)]);
-    } else if (!wasSingle && next === "1") {
-      const first = shown[0];
-      if (first.back || first.opp || first.stake || first.cashout) {
-        setEntryOdds(first.back);
-        setOppositeOdds(first.opp);
-        setFromOpposite(first.fromOpp);
-        setAmount(first.stake);
-        setExitOdds(first.cashout);
-      }
     }
-    setEntryCount(next);
+    setTouched((cur) => cur.map((t, i) => (i === 0 ? true : i === have ? false : t)));
+    setEntryCount(String(have + 1));
   };
   const removeLayer = (index) => {
-    setLayers([...shown.filter((_, i) => i !== index), EMPTY_LAYER]);
+    const left = shown.slice(0, Number(entryCount)).filter((_, i) => i !== index);
+    setLayers([...left, ...Array(3 - left.length).fill(EMPTY_LAYER)]);
     setTouched([true, true, true]);
-    setEntryCount(String(Number(entryCount) - 1));
+    setEntryCount(String(left.length));
+    if (left.length === 1) { // the one left goes back to the single entry boxes
+      setEntryOdds(left[0].back);
+      setOppositeOdds(left[0].opp);
+      setFromOpposite(left[0].fromOpp);
+      setAmount(left[0].stake);
+      setExitOdds(left[0].cashout);
+    }
   };
   const changeLayer = (index, field, value) => {
     const patch = { [field]: value };
@@ -549,6 +533,10 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
   const beShown = beOdds === null ? null : safeExitOdds(beOdds);
   const beLay = beShown && beShown > 1 ? Math.ceil((beShown / (beShown - 1)) * 100 - 1e-7) / 100 : null; // same cashout, as the opposite team's lay odds
 
+  const addEntryButton = mode === "profit" && Number(entryCount) < 3 && (
+    <button type="button" onClick={addEntry} className="nav-btn" style={{ padding: "9px", borderRadius: "8px", border: "1px dashed rgba(184,134,11,0.5)", background: "transparent", color: "#8A6508", fontSize: "12px", fontWeight: "700", cursor: "pointer", fontFamily: "inherit" }}>+ Add entry</button>
+  );
+
   const reset = () => {
     setBeRows([{ back: "", opp: "", fromOpp: false, stake: "" }]);
     setLayers([EMPTY_LAYER, EMPTY_LAYER, EMPTY_LAYER]);
@@ -585,10 +573,6 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
           <CalcToggle value={mode} onChange={setMode} options={[{ key: "breakeven", label: "Break-even odds" }, { key: "average", label: "Find average odds" }]} />
 
 
-          {mode === "profit" && (
-            <CalcToggle value={entryCount} onChange={changeCount} options={[{ key: "1", label: "1 entry" }, { key: "2", label: "2 entries" }, { key: "3", label: "3 entries" }]} />
-          )}
-
           {layered && (
             <>
               {shown.slice(0, count).map((l, i) => (
@@ -606,6 +590,7 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
                   </div>
                 </fieldset>
               ))}
+              {addEntryButton}
               <div style={{ display: "flex", gap: "10px" }}>
                 {rates.slice(0, count - 1).map((_, i) => (
                   <CalcField kind="cashout" key={i} label={count === 2 ? "CASHOUT BOTH AT (optional)" : `CASHOUT ALL AT · ${i + 1} (optional)`} value={rates[i]} onChange={(v) => setRates(rates.map((r, j) => (j === i ? v : r)))} placeholder="e.g. 1.30" />
@@ -628,6 +613,7 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
           {needsAmount && (
             <CalcField label="INVESTMENT (₹)" value={amount} onChange={setAmount} placeholder="e.g. 1000" kind="amount" />
           )}
+          {mode === "profit" && addEntryButton}
           {needsTarget && (
             <CalcField label={mode === "exit" ? "TARGET PROFIT (₹, minus for loss)" : "TARGET PROFIT (₹)"} value={target} onChange={setTarget} placeholder="e.g. 500" kind={mode === "exit" ? "target" : "amount"} />
           )}
