@@ -2,7 +2,7 @@ import "./config.js"; // loads .env first
 import express from "express";
 import cors from "cors";
 import authMiddleware from "./middleware/auth.js";
-import { login, signup, forgotQuestions, resetPassword, changePassword, changeSecurityQuestions } from "./routes/auth.js";
+import { login, signup, forgotQuestions, resetPassword, changePassword, changeSecurityQuestions, changeUsername } from "./routes/auth.js";
 import { getBets, addBet, updateBet, deleteBet, getStats, clipText } from "./routes/bets.js";
 import { getMe, updateWallet } from "./routes/users.js";
 import { getSeries, saveSeries } from "./routes/series.js";
@@ -82,6 +82,7 @@ app.post("/api/auth/signup", signup);
 app.post("/api/auth/forgot/questions", forgotQuestions);
 app.post("/api/auth/forgot/reset", resetPassword);
 app.post("/api/auth/change-password", authMiddleware, changePassword);
+app.post("/api/auth/change-username", authMiddleware, changeUsername);
 app.post("/api/auth/security-questions", authMiddleware, changeSecurityQuestions);
 
 app.get("/api/users/me", authMiddleware, safe(getMe));

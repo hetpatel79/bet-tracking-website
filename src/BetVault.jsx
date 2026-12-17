@@ -486,7 +486,7 @@ function Dashboard({ user, onUpdateUser, onLogout, onPasswordChanged }) {
         )}
       </main>
 
-      {showProfile && <ProfileModal user={user} onClose={() => setShowProfile(false)} onLogout={onLogout} onPasswordChanged={onPasswordChanged} />}
+      {showProfile && <ProfileModal user={user} onClose={() => setShowProfile(false)} onLogout={onLogout} onPasswordChanged={onPasswordChanged} onUsernameChanged={(username) => onUpdateUser({ username })} />}
       {showWallet && <WalletModal balance={user.walletBalance} lockedAmount={lockedAmount} onDeposit={handleDeposit} onWithdraw={handleWithdraw} onClose={() => setShowWallet(false)} />}
       {showCalculator && <TradingCalculatorModal onClose={() => setShowCalculator(false)} />}
       {calcFor && (

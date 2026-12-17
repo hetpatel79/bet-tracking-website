@@ -284,6 +284,49 @@ export const changePassword = async (req, res) => {
   }
 };
 
+// Signed-in user picks a new username by typing the login password.
+// Wrong passwords count with the security-questions ones: 3 wrong block both for 24 hours. The user stays signed in.
+const USERNAME_RE = /^[A-Za-z0-9._-]{3,30}$/;
+export const changeUsername = async (req, res) => {
+  try {
+    const username = String(req.body.username || "").trim();
+    const { password } = req.body;
+    if (!password) return res.status(400).json({ message: "Enter your password" });
+    if (!USERNAME_RE.test(username)) return res.status(400).json({ message: "Username must be 3 to 30 letters, numbers, dots, dashes or underscores (no spaces or @)" });
+
+    const user = req.user;
+    if (user.username === username) return res.status(400).json({ message: "That is already your username" });
+    if (user.questionEditBlockedUntil && user.questionEditBlockedUntil > new Date()) {
+      return res.status(429).json({ message: "Too many wrong passwords. You can change your username again after 24 hours.", blocked: true, blockedUntil: user.questionEditBlockedUntil });
+    }
+
+    // Not 401, so the app does not treat it as an ended session
+    const ok = await bcryptjs.compare(String(password), user.passwordHash);
+    if (!ok) {
+      const after = await db.prisma.user.update({ where: { id: user.id }, data: { questionEditFails: { increment: 1 } } });
+      if (after.questionEditFails >= MAX_ATTEMPTS) {
+        const blockedUntil = new Date(Date.now() + LOCK_MS);
+        await db.prisma.user.update({ where: { id: user.id }, data: { questionEditFails: 0, questionEditBlockedUntil: blockedUntil } });
+        return res.status(429).json({ message: "Too many wrong passwords. You can change your username again after 24 hours.", blocked: true, blockedUntil });
+      }
+      const left = MAX_ATTEMPTS - after.questionEditFails;
+      return res.status(403).json({ message: `Wrong password. ${left} ${left === 1 ? "attempt" : "attempts"} left.`, attemptsLeft: left });
+    }
+
+    // Login accepts a username or an email, so a new name must not match anyone's username (any letter case) or email
+    const taken = await db.prisma.user.findFirst({
+      where: { id: { not: user.id }, OR: [{ username: { equals: username, mode: "insensitive" } }, { email: username.toLowerCase() }] },
+    });
+    if (taken) return res.status(409).json({ message: "Username already exists" });
+
+    await db.prisma.user.update({ where: { id: user.id }, data: { username, questionEditFails: 0, questionEditBlockedUntil: null } });
+    res.json({ message: "Username changed.", username });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
 // Signed-in user replaces the 3 security questions by typing the login password.
 // 3 wrong passwords here block only this action for 24 hours. The user stays signed in.
 export const changeSecurityQuestions = async (req, res) => {

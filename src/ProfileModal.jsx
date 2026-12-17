@@ -7,7 +7,7 @@ import { SECURITY_QUESTIONS, questionText, MIN_ANSWER_LENGTH } from "../shared/s
 const warnBox = { display: "flex", gap: "8px", padding: "10px 12px", background: "rgba(184,134,11,0.1)", border: "1px solid rgba(184,134,11,0.35)", borderRadius: "8px", fontSize: "12.5px", color: "#6B4E06", lineHeight: 1.4 };
 
 // Profile: shows the account and lets the user change the password with the old one, or with a security answer
-export function ProfileModal({ user, onClose, onLogout, onPasswordChanged }) {
+export function ProfileModal({ user, onClose, onLogout, onPasswordChanged, onUsernameChanged }) {
   useBackLayer(true, onClose);
   const [view, setView] = useState("home"); // home | old | forgot
   const [oldPw, setOldPw] = useState("");
@@ -19,9 +19,12 @@ export function ProfileModal({ user, onClose, onLogout, onPasswordChanged }) {
   const [err, setErr] = useState("");
   const [loading, setLoading] = useState(false);
   const [sqPw, setSqPw] = useState("");
+  const [newName, setNewName] = useState("");
+  const [namePw, setNamePw] = useState("");
   const [sq, setSq] = useState([{ id: "pet", answer: "" }, { id: "school", answer: "" }, { id: "city", answer: "" }]);
   const [done, setDone] = useState("");
   const [pwBlocked, setPwBlocked] = useState(false); // 3 wrong tries (old password or answer): wait 24 hours, stay signed in
+  const [nameBlocked, setNameBlocked] = useState(false);
   const [sqBlocked, setSqBlocked] = useState(false); // 3 wrong passwords: this action waits 24 hours, the user stays signed in
 
   const setRow = (i, patch) => setSq((rows) => rows.map((r, k) => (k === i ? { ...r, ...patch } : r)));
@@ -45,6 +48,26 @@ export function ProfileModal({ user, onClose, onLogout, onPasswordChanged }) {
     }
   };
 
+  const submitName = async () => {
+    const name = newName.trim();
+    if (!/^[A-Za-z0-9._-]{3,30}$/.test(name)) return setErr("Username must be 3 to 30 letters, numbers, dots, dashes or underscores (no spaces or @)");
+    if (!namePw) return setErr("Enter your login password");
+    setLoading(true);
+    setErr("");
+    try {
+      const res = await apiCall("/auth/change-username", { method: "POST", body: JSON.stringify({ username: name, password: namePw }) });
+      onUsernameChanged(res.username);
+      go("home");
+      setDone("Username changed.");
+    } catch (e) {
+      if (e.status === 429) setNameBlocked(true);
+      setErr(e.message);
+      setNamePw("");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const go = (v) => {
     setView(v);
     setErr("");
@@ -55,6 +78,8 @@ export function ProfileModal({ user, onClose, onLogout, onPasswordChanged }) {
     setQuestions(null);
     setDone("");
     setSqPw("");
+    setNewName("");
+    setNamePw("");
   };
 
   const handleError = (e) => {
@@ -153,6 +178,9 @@ export function ProfileModal({ user, onClose, onLogout, onPasswordChanged }) {
                   {user.email && <div style={{ fontSize: "12.5px", color: "#8A8270", overflow: "hidden", textOverflow: "ellipsis" }}>{user.email}</div>}
                 </div>
               </div>
+              <button onClick={() => go("name")} style={{ ...S.btn, width: "100%", padding: "12px", border: "1px solid rgba(184,134,11,0.4)", background: "#FFFFFF", color: "#6B4E06", fontWeight: "700", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", cursor: "pointer" }}>
+                <UserCircle2 size={15} /> Change username
+              </button>
               <button onClick={() => go("old")} style={{ ...goldBtn, display: "flex", alignItems: "center", justifyContent: "center", gap: "8px" }}>
                 <KeyRound size={15} /> Change password
               </button>
@@ -183,6 +211,16 @@ export function ProfileModal({ user, onClose, onLogout, onPasswordChanged }) {
               <input type="password" value={sqPw} onChange={(e) => setSqPw(e.target.value)} placeholder="Your login password" aria-label="Login password" style={S.input} disabled={sqBlocked} />
               {err && <div style={{ fontSize: "13px", color: "#B23B3B" }}>{err}</div>}
               <button onClick={submitSq} disabled={loading || sqBlocked} style={{ ...goldBtn, opacity: loading || sqBlocked ? 0.6 : 1 }}>{loading ? "Please wait..." : "Save security questions"}</button>
+              <button onClick={() => go("home")} style={{ ...linkBtn, color: "#8A8270" }}>Back</button>
+            </>
+          )}
+
+          {view === "name" && (
+            <>
+              <input type="text" value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={30} autoCapitalize="none" autoCorrect="off" placeholder="New username" aria-label="New username" style={S.input} />
+              <input type="password" value={namePw} onChange={(e) => setNamePw(e.target.value)} placeholder="Your login password" aria-label="Login password" style={S.input} />
+              {err && <div style={{ fontSize: "13px", color: "#B23B3B" }}>{err}</div>}
+              <button onClick={submitName} disabled={loading || nameBlocked} style={{ ...goldBtn, opacity: loading || nameBlocked ? 0.6 : 1 }}>{loading ? "Please wait..." : "Change username"}</button>
               <button onClick={() => go("home")} style={{ ...linkBtn, color: "#8A8270" }}>Back</button>
             </>
           )}
