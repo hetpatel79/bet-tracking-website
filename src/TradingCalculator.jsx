@@ -317,7 +317,7 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
   const [totalProfit, setTotalProfit] = useState(init.totalProfit ?? "");
   const [entryCount, setEntryCount] = useState(start.entryCount ?? "1"); // profit tab: "1" | "2" | "3"
   const standalone = mode === "average" || mode === "breakeven"; // tabs with their own boxes and answer
-  const [beRows, setBeRows] = useState(init.beRows ?? [{ back: "", stake: "" }]); // break-even tab: up to 3 entries
+  const [beRows, setBeRows] = useState(init.beRows ?? [{ back: "", opp: "", fromOpp: false, stake: "" }]); // break-even tab: up to 3 entries
   const [layers, setLayers] = useState(start.layers ?? [EMPTY_LAYER, EMPTY_LAYER, EMPTY_LAYER]);
   // Entry 2 and 3 copy the entry before them until you change them yourself
   const [touched, setTouched] = useState(start.touched ?? (start.layers ? [true, true, true] : [true, false, false]));
@@ -537,14 +537,20 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
     average = null;
   }
 
-  const changeBe = (i, field, value) => setBeRows(beRows.map((r, j) => (j === i ? { ...r, [field]: value } : r)));
-  const beError = beRows.map((r) => oddsError(r.back, "Back odds") || amountError(r.stake, "Investment")).find(Boolean) || marginError(marginPct);
+  const changeBe = (i, field, value) => {
+    const patch = { [field]: value };
+    if (field === "opp") Object.assign(patch, { back: otherOdds(value, LIMITS.maxOdds), fromOpp: true });
+    if (field === "back") Object.assign(patch, { opp: otherOdds(value, LIMITS.maxOpposite), fromOpp: false });
+    setBeRows(beRows.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  };
+  const beError = beRows.map((r) => oddsError(r.opp, "Opposite team lay odds", LIMITS.maxOpposite) || oddsError(r.back, "Back odds") || amountError(r.stake, "Investment")).find(Boolean) || marginError(marginPct);
   const beFilled = beRows.every((r) => r.back !== "" && r.stake !== "");
-  const beOdds = mode === "breakeven" && beFilled && !beError ? breakEvenOdds(beRows.map((r) => ({ entry: parseFloat(r.back), exit: 1, investment: parseFloat(r.stake) })), margin) : null;
+  const beOdds = mode === "breakeven" && beFilled && !beError ? breakEvenOdds(beRows.map((r) => ({ entry: exactBackOdds(r.back, r.opp, r.fromOpp), exit: 1, investment: parseFloat(r.stake) })), margin) : null;
   const beShown = beOdds === null ? null : safeExitOdds(beOdds);
+  const beLay = beShown && beShown > 1 ? Math.ceil((beShown / (beShown - 1)) * 100 - 1e-7) / 100 : null; // same cashout, as the opposite team's lay odds
 
   const reset = () => {
-    setBeRows([{ back: "", stake: "" }]);
+    setBeRows([{ back: "", opp: "", fromOpp: false, stake: "" }]);
     setLayers([EMPTY_LAYER, EMPTY_LAYER, EMPTY_LAYER]);
     setRates(["", ""]);
     setTotalStake("");
@@ -680,18 +686,28 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
               {beRows.map((r, i) => (
                 <div key={i} role="group" aria-label={`BREAK-EVEN ENTRY ${i + 1}`} style={{ display: "flex", flexDirection: "column", gap: "10px", padding: "12px", borderRadius: "10px", border: "1px solid rgba(27,23,16,0.08)" }}>
                   <p style={{ margin: 0, fontSize: "11px", fontWeight: "800", letterSpacing: "1px", color: "#8A6508" }}>ENTRY {i + 1}</p>
+                  <CalcField kind="opposite" label="OPPOSITE LAY ODDS" value={r.opp} onChange={(v) => changeBe(i, "opp", v)} placeholder="e.g. 1.30" />
                   <CalcField label="BACK ODDS" value={r.back} onChange={(v) => changeBe(i, "back", v)} placeholder="e.g. 2.26" />
                   <CalcField label="INVESTMENT (₹)" value={r.stake} onChange={(v) => changeBe(i, "stake", v)} placeholder="e.g. 1000" kind="amount" />
                   {beRows.length > 1 && <button type="button" onClick={() => setBeRows(beRows.filter((_, j) => j !== i))} aria-label={`Remove break-even entry ${i + 1}`} style={{ alignSelf: "flex-end", background: "none", border: "none", color: "#B23B3B", fontSize: "12px", fontWeight: "700", cursor: "pointer", fontFamily: "inherit", padding: 0 }}>Remove entry</button>}
                 </div>
               ))}
-              {beRows.length < 3 && <button type="button" onClick={() => setBeRows([...beRows, { back: "", stake: "" }])} className="nav-btn" style={{ padding: "9px", borderRadius: "8px", border: "1px dashed rgba(184,134,11,0.5)", background: "transparent", color: "#8A6508", fontSize: "12px", fontWeight: "700", cursor: "pointer", fontFamily: "inherit" }}>+ Add another entry</button>}
+              {beRows.length < 3 && <button type="button" onClick={() => setBeRows([...beRows, { back: "", opp: "", fromOpp: false, stake: "" }])} className="nav-btn" style={{ padding: "9px", borderRadius: "8px", border: "1px dashed rgba(184,134,11,0.5)", background: "transparent", color: "#8A6508", fontSize: "12px", fontWeight: "700", cursor: "pointer", fontFamily: "inherit" }}>+ Add another entry</button>}
               <CalcField kind="margin" label="PLATFORM MARGIN % (optional)" value={marginPct} onChange={setMarginPct} placeholder="e.g. 0.55" />
               {beError && <p role="alert" style={{ fontSize: "12px", color: "#B23B3B" }}>{beError}</p>}
               <div aria-live="polite" style={{ padding: "16px", borderRadius: "10px", border: "1px solid rgba(27,23,16,0.06)", background: "rgba(27,23,16,0.03)", textAlign: "center" }}>
                 <p style={{ fontSize: "11px", color: "#8A8270", marginBottom: "4px", fontWeight: "700", letterSpacing: "1px" }}>BREAK-EVEN CASHOUT ODDS</p>
-                <p style={{ fontSize: "26px", fontWeight: "800", color: beShown ? "#1B1710" : "#A69C87", fontFamily: "DM Mono,monospace" }}>{beShown ? beShown.toFixed(2) : "—"}</p>
-                {beShown && <p style={{ marginTop: "4px", fontSize: "13px", fontWeight: "700", color: "#6B6252" }}>Cash out all entries at these odds or lower and you do not lose.</p>}
+                <div style={{ display: "flex", justifyContent: "center", gap: "22px" }}>
+                  <div>
+                    <p style={{ fontSize: "26px", fontWeight: "800", color: beShown ? "#1B1710" : "#A69C87", fontFamily: "DM Mono,monospace", margin: 0 }}>{beShown ? beShown.toFixed(2) : "\u2014"}</p>
+                    <p style={{ margin: "2px 0 0", fontSize: "11px", fontWeight: "700", color: "#6B6252" }}>YOUR TEAM BACK (OR LOWER)</p>
+                  </div>
+                  <div>
+                    <p style={{ fontSize: "26px", fontWeight: "800", color: beLay ? "#1B1710" : "#A69C87", fontFamily: "DM Mono,monospace", margin: 0 }}>{beLay ? beLay.toFixed(2) : "\u2014"}</p>
+                    <p style={{ margin: "2px 0 0", fontSize: "11px", fontWeight: "700", color: "#6B6252" }}>OPPOSITE LAY (OR HIGHER)</p>
+                  </div>
+                </div>
+                {beShown && <p style={{ marginTop: "8px", fontSize: "13px", fontWeight: "700", color: "#6B6252" }}>Cash out all entries at these odds and you do not lose.</p>}
               </div>
             </>
           )}
