@@ -29,21 +29,6 @@ export function exitOddsForProfit({ entry, investment, profit, marginPct = 0 }) 
   return exit >= 1 - 1e-9 ? Math.max(exit, 1) : null;
 }
 
-// One cashout rate for all entries where nothing is won or lost (the platform fee only takes a cut of wins).
-// Searches between the lowest and highest back odds, and rounds down so the result is never a loss.
-export function breakEvenOdds(entries, marginPct = 0) {
-  const odds = entries.map((e) => e.entry);
-  let low = Math.min(...odds);
-  let high = Math.max(...odds);
-  if (high - low < 1e-9) return high;
-  for (let i = 0; i < 60; i += 1) {
-    const mid = (low + high) / 2;
-    if (layeredProfit(entries.map((e) => ({ ...e, exit: mid })), marginPct).profit > 0) low = mid;
-    else high = mid;
-  }
-  return low;
-}
-
 // Round down to 2 decimals so the target is still met
 export const safeExitOdds = (odds) => Math.floor(odds * 100 + 1e-7) / 100;
 
