@@ -4,10 +4,9 @@ const t = (name, short) => ({ name, short });
 
 export const PRESETS = [
   { name: "IPL", format: "T20", teams: [t("CHENNAI SUPER KINGS", "CSK"), t("MUMBAI INDIANS", "MI"), t("ROYAL CHALLENGERS BENGALURU", "RCB"), t("KOLKATA KNIGHT RIDERS", "KKR"), t("DELHI CAPITALS", "DC"), t("SUNRISERS HYDERABAD", "SRH"), t("RAJASTHAN ROYALS", "RR"), t("PUNJAB KINGS", "PBKS"), t("LUCKNOW SUPER GIANTS", "LSG"), t("GUJARAT TITANS", "GT")] },
-  { name: "BBL", format: "T20", teams: [t("ADELAIDE STRIKERS", "ADS"), t("BRISBANE HEAT", "BRH"), t("HOBART HURRICANES", "HOB"), t("MELBOURNE RENEGADES", "REN"), t("MELBOURNE STARS", "STA"), t("PERTH SCORCHERS", "SCO"), t("SYDNEY SIXERS", "SIX"), t("SYDNEY THUNDER", "THU")] },
+  { name: "BBL", format: "T20", teams: [t("ADELAIDE STRIKERS", "STR"), t("BRISBANE HEAT", "HEA"), t("HOBART HURRICANES", "HUR"), t("MELBOURNE RENEGADES", "REN"), t("MELBOURNE STARS", "STA"), t("PERTH SCORCHERS", "SCO"), t("SYDNEY SIXERS", "SIX"), t("SYDNEY THUNDER", "THU")] },
   { name: "SA20", format: "T20", teams: [t("MI CAPE TOWN", "MICT"), t("DURBAN'S SUPER GIANTS", "DSG"), t("JOBURG SUPER KINGS", "JSK"), t("PAARL ROYALS", "PR"), t("PRETORIA CAPITALS", "PC"), t("SUNRISERS EASTERN CAPE", "SEC")] },
-  { name: "ILT20", format: "T20", teams: [t("ABU DHABI KNIGHT RIDERS", "ADKR"), t("DESERT VIPERS", "DV"), t("DUBAI CAPITALS", "DC"), t("GULF GIANTS", "GG"), t("MI EMIRATES", "MIE"), t("SHARJAH WARRIORS", "SW")] },
-  { name: "THE HUNDRED", format: "HUNDRED", teams: [t("BIRMINGHAM PHOENIX", "BPH"), t("LONDON SPIRIT", "LS"), t("MANCHESTER ORIGINALS", "MO"), t("NORTHERN SUPERCHARGERS", "NS"), t("OVAL INVINCIBLES", "OVI"), t("SOUTHERN BRAVE", "SB"), t("TRENT ROCKETS", "TR"), t("WELSH FIRE", "WF")] },
+  { name: "THE HUNDRED", format: "HUNDRED", teams: [t("BIRMINGHAM PHOENIX", "BP"), t("LONDON SPIRIT", "LS"), t("MANCHESTER SUPER GIANTS", "MSG"), t("SUNRISERS LEEDS", "SRL"), t("MI LONDON", "MIL"), t("SOUTHERN BRAVE", "SB"), t("TRENT ROCKETS", "TR"), t("WELSH FIRE", "WF")] },
 ];
 
 // Tournaments saved in an earlier year, newest first, one per name, ready for this year.
