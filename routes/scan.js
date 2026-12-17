@@ -104,7 +104,6 @@ export function cleanTime(value) {
   return hm && Number(hm[1]) <= 23 && Number(hm[2]) <= 59 ? `${hm[1].padStart(2, "0")}:${hm[2]}` : "";
 }
 
-export const CATEGORIES = ["International", "Leagues", "Domestic", "Women's"];
 export function cleanCategory(value, m = {}) {
   const v = String(value ?? "").toLowerCase();
   const women = /women|\bw\b|wbbl|wpl/i.test(`${v} ${m.tournament ?? ""} ${m.teamA ?? ""} ${m.teamB ?? ""}`);
@@ -287,11 +286,6 @@ export async function tavilyResults(query, day, domains) {
   }
 }
 
-async function tavilySearch(query, day) {
-  const results = await tavilyResults(query, day);
-  return results.map((r) => `${r.title}\n${r.content}`).join("\n---\n").slice(0, 9000);
-}
-
 // Gemini reads search results (no search tool, so a fixed JSON format is allowed). The text came from
 // the web, so it is only used as data and the answer is cleaned like any other.
 export async function readResults(key, instructions, context, schema) {
@@ -375,7 +369,6 @@ export async function lookUpDetails(matches, key, day, opts = {}) {
     return matches; // the picture result is still good without the lookup
   }
 }
-export const lookUpTournaments = lookUpDetails;
 
 const used = new Map(); // user id -> { day, count }
 const cache = new Map(); // picture hash -> { at, matches }
@@ -459,84 +452,6 @@ export async function scanImage(req, res) {
   if (raw && matches.length) cache.set(hash, { at: Date.now(), matches }); // an empty answer is not remembered
   res.json({ matches, kind });
 }
-
-// "Find matches" with no picture: asks Gemini with Google Search for the matches on a day.
-const FIND_PER_USER_PER_DAY = 15;
-const found = new Map(); // day + search text -> { at, matches }
-const foundUsed = new Map();
-const istDay = (offsetDays) => new Date(Date.now() + offsetDays * DAY + 5.5 * 3600 * 1000).toISOString().slice(0, 10); // India date
-
-export async function findMatches(req, res) {
-  const key = process.env.GEMINI_API_KEY;
-  if (!key) return res.status(503).json({ message: "Finding matches is not set up yet. Please add the match by hand." });
-  const when = req.body?.when === "tomorrow" ? "tomorrow" : "today";
-  const text = str(req.body?.query, 60);
-  const date = istDay(when === "tomorrow" ? 1 : 0);
-  const cacheKey = `${date}|${text.toLowerCase()}`;
-  const hit = found.get(cacheKey);
-  if (hit && Date.now() - hit.at < 3 * 3600 * 1000) return res.json({ matches: hit.matches });
-
-  const u = foundUsed.get(req.user.id);
-  const entry = u && u.day === date ? u : { day: date, count: 0 };
-  if (entry.count >= FIND_PER_USER_PER_DAY) return res.status(429).json({ message: `You can search ${FIND_PER_USER_PER_DAY} times a day. Please add matches by hand or try tomorrow.` });
-  entry.count += 1;
-  foundUsed.set(req.user.id, entry);
-
-  // With a Tavily key the web is searched there and Gemini only reads the results
-  if (process.env.TAVILY_API_KEY) {
-    const nice = new Date(`${date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
-    const context = await tavilySearch(`cricket matches ${nice} schedule start time IST ${text}`.trim(), istDay(0));
-    if (context) {
-      const raw = await readResults(key, `List the cricket matches scheduled on ${date} (India date)${text ? `, only those of or involving ${JSON.stringify(text)}` : ""}. For each: sport, tournament, teamA, teamB, format (T20, ODI, TEST, T10 or HUNDRED), matchNumber if shown, date (YYYY-MM-DD) and the start time in Indian Standard Time as 24-hour HH:MM. Leave out anything you are not sure about. If there are none, return an empty list.`, context, SCHEMA);
-      if (raw) {
-        let list = cleanScan(raw).map((m) => ({ ...m, fromWeb: true }));
-        list = (await lookUpDetails(list, key, istDay(0))).filter((m) => m.date === date); // only matches that are really on that day
-        if (found.size > 200) found.delete(found.keys().next().value);
-        found.set(cacheKey, { at: Date.now(), matches: list });
-        return res.json({ matches: list });
-      }
-    }
-  }
-
-  if (!takeSearch(istDay(0))) {
-    entry.count -= 1;
-    return res.status(503).json({ message: "The free search is used up for today. Please add matches by hand or try tomorrow." });
-  }
-  const only = text ? ` Only include matches of or involving: ${JSON.stringify(text)}.` : "";
-  let reply;
-  try {
-    reply = await geminiCall("search", {
-      method: "POST",
-      signal: AbortSignal.timeout(40000),
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: `Search the web for cricket matches scheduled on ${date} (India date).${only} Include international matches and the main leagues.
-Answer with only a JSON array like [{"sport":"Cricket","tournament":"ILT20","teamA":"Abu Dhabi Knight Riders","teamB":"Dubai Capitals","format":"T20","matchNumber":30,"date":"${date}","time":"20:00"}].
-time is the start time in Indian Standard Time, 24-hour HH:MM. Use null when you are not sure. Do not invent matches. If there are none, answer [].` }] }],
-        tools: [{ google_search: {} }],
-        generationConfig: { temperature: 0 },
-      }),
-    });
-  } catch {
-    entry.count -= 1;
-    return res.status(504).json({ message: "The search took too long. Please try again." });
-  }
-  if (!reply.ok) {
-    entry.count -= 1;
-    if (reply.status === 429) return res.status(503).json({ message: `The free search is busy right now. Please try again in a few minutes or add the matches by hand.${detail(reply)}` });
-    console.error("Gemini search error", detail(reply));
-    return res.status(502).json({ message: `The search could not answer. Please try again later.${detail(reply)}` });
-  }
-  const list = jsonArray(answerText(await reply.json().catch(() => null)));
-  let matches = cleanScan({ matches: list || [] }).map((m) => ({ ...m, fromWeb: true }));
-  if (list && matches.length) matches = await lookUpDetails(matches, key, istDay(0));
-  if (list) {
-    if (found.size > 200) found.delete(found.keys().next().value);
-    found.set(cacheKey, { at: Date.now(), matches });
-  }
-  res.json({ matches });
-}
-
 
 // ---- Add a tournament or tour from pictures (points table, squads, fixtures) ----
 const SERIES_SCHEMA = {

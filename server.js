@@ -6,7 +6,7 @@ import { login, signup, forgotQuestions, resetPassword, changePassword, changeSe
 import { getBets, addBet, updateBet, deleteBet, getStats, clipText } from "./routes/bets.js";
 import { getMe, updateWallet } from "./routes/users.js";
 import { getSeries, saveSeries } from "./routes/series.js";
-import { scanImage, scanSeries, findMatches } from "./routes/scan.js";
+import { scanImage, scanSeries } from "./routes/scan.js";
 import { getOngoing, saveOngoing, deleteOngoing } from "./routes/ongoing.js";
 import { resetIfRequested } from "./resetData.js";
 
@@ -87,7 +87,6 @@ app.post("/api/auth/security-questions", authMiddleware, changeSecurityQuestions
 app.get("/api/users/me", authMiddleware, safe(getMe));
 app.put("/api/users/wallet", authMiddleware, safe(updateWallet));
 
-app.post("/api/scan/find", authMiddleware, safe(findMatches));
 app.get("/api/series", authMiddleware, safe(getSeries));
 app.put("/api/series", authMiddleware, safe(saveSeries));
 

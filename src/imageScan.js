@@ -26,9 +26,6 @@ export async function readSchedule(file) {
   return { matches: out.matches || [], kind: out.kind || "" }; // kind: "schedule", "tournament" (points table, squads) or ""
 }
 
-// No picture: the server searches the web for the matches on a day
-export const findMatchesOnline = async ({ when, query }) => (await apiCall("/scan/find", { method: "POST", body: JSON.stringify({ when, query }) })).matches || [];
-
 
 // Pictures of a tournament or tour (points table, squads, fixtures): what is in them, as one series
 export async function readSeries(files) {

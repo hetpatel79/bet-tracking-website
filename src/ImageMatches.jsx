@@ -5,7 +5,6 @@ import { readSchedule } from "./imageScan.js";
 import { rowsFromScan, rowStatus, buildItem } from "./scanMatch.js";
 import { capitals } from "./seriesData.js";
 import { startText } from "./ongoing.js";
-import { SeriesForm, sportsOf } from "./Series.jsx";
 
 const MAX_PICTURES = 5;
 
@@ -19,10 +18,7 @@ function Bubble({ me, error, children }) {
 
 // Add several upcoming matches at once from a schedule picture
 export function ImageMatchesModal({ series: saved, ongoing, onSaveSeries, onSaveItem, onClose, initialFiles, onSwitchToSeries }) {
-  // Tournaments and tours the person adds or changes here are used straight away and saved with the matches
-  const [custom, setCustom] = useState([]);
-  const [editing, setEditing] = useState(null);
-  const series = [...saved.map((s) => custom.find((c) => c.id === s.id) || s), ...custom.filter((c) => !saved.some((s) => s.id === c.id))];
+  const series = saved;
   const fileInput = useRef(null);
   const endRef = useRef(null);
   const nextId = useRef(1);
@@ -159,11 +155,6 @@ export function ImageMatchesModal({ series: saved, ongoing, onSaveSeries, onSave
 
   const pill = (on) => ({ background: on ? "linear-gradient(135deg,#B8860B,#D4AF37)" : "rgba(184,134,11,0.1)", border: on ? "none" : "1px solid rgba(184,134,11,0.35)", borderRadius: "999px", padding: "5px 12px", fontSize: "12px", fontWeight: "800", color: on ? "#1B1710" : "#8A6508", cursor: "pointer", fontFamily: "inherit", flexShrink: 0 });
 
-  const saveCustom = (item) => {
-    setCustom((cur) => [...cur.filter((c) => c.id !== item.id), item]);
-    setEditing(null);
-  };
-
   const renderRow = (r) => {
         const st = status(r);
         const on = picked.has(r.key) && !st.blocked;
@@ -262,11 +253,6 @@ export function ImageMatchesModal({ series: saved, ongoing, onSaveSeries, onSave
           <button type="button" disabled={busy || !waiting.length} onClick={sendWaiting} className="action-btn" style={{ ...primaryButton, opacity: busy || !waiting.length ? 0.5 : 1 }}>{waiting.length ? `Read ${waiting.length} ${waiting.length === 1 ? "picture" : "pictures"}` : "Read pictures"}</button>
         </div>
       </div>
-      {editing && (
-        <Sheet title={editing.initial.id ? "Edit tournament or tour" : "Add tournament or tour"} onClose={() => setEditing(null)} maxWidth={460}>
-          <SeriesForm initial={editing.initial} series={series} sports={sportsOf(series)} onSave={saveCustom} onCancel={() => setEditing(null)} />
-        </Sheet>
-      )}
     </Sheet>
   );
 }
