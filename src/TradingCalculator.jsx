@@ -285,11 +285,28 @@ function LayeredResult({ rows, note, team }) {
   );
 }
 
+// Saved entries reopened from Home: show one more entry (up to 3), already copying the last one
+function nextEntryStart(init) {
+  if ((init.mode ?? "profit") !== "profit") return init;
+  const count = Number(init.entryCount ?? "1");
+  if (count >= 3) return init;
+  if (count === 1) {
+    if (!(init.entryOdds || init.oppositeOdds) || !init.amount || !init.exitOdds) return init;
+    const first = { back: init.entryOdds, opp: init.oppositeOdds ?? "", fromOpp: Boolean(init.fromOpposite), stake: init.amount, cashout: init.exitOdds };
+    return { ...init, entryCount: "2", layers: [first, EMPTY_LAYER, EMPTY_LAYER], touched: [true, false, false] };
+  }
+  const layers = init.layers ?? [];
+  if (layers.length < count) return init;
+  const touched = [true, true, true].map((t, i) => (i < count ? true : false));
+  return { ...init, entryCount: String(count + 1), touched };
+}
+
 // ongoing (optional): { info, init, onSave } when opened from an ongoing match on Home. The match details come
 // from the match, and "Save entries" stores the entries and result with it.
 export function TradingCalculatorModal({ onClose, ongoing }) {
   const init = ongoing ? { ...(ongoing.init || {}), matchInfo: ongoing.info } : {};
   const [savedSig, setSavedSig] = useState(ongoing && ongoing.init ? JSON.stringify(init) : "");
+  const start = ongoing && ongoing.init ? nextEntryStart(init) : init; // reopening a match with entries: ready for the next one
   const [saving, setSaving] = useState(false);
   useBackLayer(true, onClose);
   const [mode, setMode] = useState(init.mode ?? "profit"); // "profit" | "investment" | "exit" | "average"
@@ -297,10 +314,10 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
   const [fromOpposite, setFromOpposite] = useState(init.fromOpposite ?? false); // which odds box was typed in
   const [totalStake, setTotalStake] = useState(init.totalStake ?? "");
   const [totalProfit, setTotalProfit] = useState(init.totalProfit ?? "");
-  const [entryCount, setEntryCount] = useState(init.entryCount ?? "1"); // profit tab: "1" | "2" | "3"
-  const [layers, setLayers] = useState(init.layers ?? [EMPTY_LAYER, EMPTY_LAYER, EMPTY_LAYER]);
+  const [entryCount, setEntryCount] = useState(start.entryCount ?? "1"); // profit tab: "1" | "2" | "3"
+  const [layers, setLayers] = useState(start.layers ?? [EMPTY_LAYER, EMPTY_LAYER, EMPTY_LAYER]);
   // Entry 2 and 3 copy the entry before them until you change them yourself
-  const [touched, setTouched] = useState(init.touched ?? (init.layers ? [true, true, true] : [true, false, false]));
+  const [touched, setTouched] = useState(start.touched ?? (start.layers ? [true, true, true] : [true, false, false]));
   const shown = layers.reduce((acc, l, i) => [...acc, i === 0 || touched[i] ? l : acc[i - 1]], []);
   const [rates, setRates] = useState(init.rates ?? ["", ""]); // optional common cashout rates S1, S2
   const [entryOdds, setEntryOdds] = useState(init.entryOdds ?? "");
