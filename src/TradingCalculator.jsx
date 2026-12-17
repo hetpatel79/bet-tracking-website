@@ -321,6 +321,23 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
     setEntryOdds(value);
     setOppositeOdds(otherOdds(value, LIMITS.maxOpposite));
   };
+  // Going between 1 entry and 2 or 3 keeps the first entry: it moves between the single boxes and entry 1
+  const changeCount = (next) => {
+    const wasSingle = entryCount === "1";
+    if (wasSingle && next !== "1" && (entryOdds || oppositeOdds || amount || exitOdds)) {
+      setLayers((cur) => [{ ...cur[0], back: entryOdds, opp: oppositeOdds, fromOpp: fromOpposite, stake: amount, cashout: exitOdds }, ...cur.slice(1)]);
+    } else if (!wasSingle && next === "1") {
+      const first = shown[0];
+      if (first.back || first.opp || first.stake || first.cashout) {
+        setEntryOdds(first.back);
+        setOppositeOdds(first.opp);
+        setFromOpposite(first.fromOpp);
+        setAmount(first.stake);
+        setExitOdds(first.cashout);
+      }
+    }
+    setEntryCount(next);
+  };
   const removeLayer = (index) => {
     setLayers([...shown.filter((_, i) => i !== index), EMPTY_LAYER]);
     setTouched([true, true, true]);
@@ -533,7 +550,7 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
 
 
           {mode === "profit" && (
-            <CalcToggle value={entryCount} onChange={setEntryCount} options={[{ key: "1", label: "1 entry" }, { key: "2", label: "2 entries" }, { key: "3", label: "3 entries" }]} />
+            <CalcToggle value={entryCount} onChange={changeCount} options={[{ key: "1", label: "1 entry" }, { key: "2", label: "2 entries" }, { key: "3", label: "3 entries" }]} />
           )}
 
           {layered && (
