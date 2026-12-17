@@ -529,7 +529,6 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
   const beError = oddsError(be.opp, "Opposite team lay odds", LIMITS.maxOpposite) || oddsError(be.back, "Back odds") || amountError(be.stake, "Investment");
   // With one entry, nothing is won or lost when you cash out at the same odds you entered (no fee, as nothing is won)
   const beShown = mode === "breakeven" && be.back !== "" && be.stake !== "" && !beError ? safeExitOdds(exactBackOdds(be.back, be.opp, be.fromOpp)) : null;
-  const beProfit = beShown ? layeredProfit([{ entry: exactBackOdds(be.back, be.opp, be.fromOpp), exit: beShown, investment: parseFloat(be.stake) }], 0).profit : null;
   const beLay = beShown && beShown > 1 ? Math.ceil((beShown / (beShown - 1)) * 100 - 1e-7) / 100 : null; // same cashout, as the opposite team's lay odds
 
   const addEntryButton = mode === "profit" && Number(entryCount) < 3 && (
@@ -686,7 +685,6 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
                     <p style={{ margin: "2px 0 0", fontSize: "11px", fontWeight: "700", color: "#6B6252" }}>OPPOSITE TEAM LAY ODDS</p>
                   </div>
                 </div>
-                {beShown && <p style={{ marginTop: "8px", fontSize: "13px", fontWeight: "700", color: "#6B6252" }}>{Math.abs(beProfit) < 0.005 ? "Cash out at these odds and your profit is ₹0." : `Cash out at these odds and profit is about ₹0 (${beProfit >= 0 ? "+" : "-"}₹${Math.abs(beProfit).toFixed(2)} after rounding).`} No platform fee, as nothing is won.</p>}
               </div>
             </>
           )}
