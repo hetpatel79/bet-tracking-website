@@ -489,17 +489,20 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
   const state = { mode, oppositeOdds, fromOpposite, totalStake, totalProfit, entryCount, layers: shown, touched, rates, entryOdds, exitOdds, amount, target, marginPct, matchInfo };
   const justSaved = savedSig === JSON.stringify(state);
   const canKeep = Boolean(ongoing) && mode === "profit" && Boolean(ready_rows);
-  const keep = async () => {
+  const keep = async (closeAfter) => {
     if (!canKeep || saving) return;
     const entries = layered ? parsed : [{ entry, exit, investment: amt }];
     const data = imageData(matchInfo, entries, margin, ready_rows, layered ? note : null);
     setSaving(true);
     const ok = await ongoing.onSave(state, { title: data.title, details: data.details, team: data.team, teamLabel: data.teamLabel, entries: data.entries, total: data.total, fee: data.fee, rows: data.rows, note: data.note });
     setSaving(false);
-    if (ok) setSavedSig(JSON.stringify(state));
+    if (ok) {
+      setSavedSig(JSON.stringify(state));
+      if (closeAfter === true) onClose(); // saved from the button: back to Home
+    }
   };
   const keepButton = canKeep && (
-    <button onClick={keep} disabled={saving} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", padding: "9px", borderRadius: "8px", border: "1px solid rgba(184,134,11,0.35)", background: justSaved ? "rgba(46,125,79,0.12)" : "rgba(184,134,11,0.14)", color: justSaved ? "#2E7D4F" : "#8A6508", cursor: "pointer", fontSize: "12px", fontWeight: "700", fontFamily: "inherit", width: "100%" }}>
+    <button onClick={() => keep(true)} disabled={saving} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", padding: "9px", borderRadius: "8px", border: "1px solid rgba(184,134,11,0.35)", background: justSaved ? "rgba(46,125,79,0.12)" : "rgba(184,134,11,0.14)", color: justSaved ? "#2E7D4F" : "#8A6508", cursor: "pointer", fontSize: "12px", fontWeight: "700", fontFamily: "inherit", width: "100%" }}>
       {saving ? "Saving..." : justSaved ? "Entries saved on Home" : "Save entries to this match"}
     </button>
   );
