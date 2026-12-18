@@ -187,6 +187,12 @@ export function ImageMatchesModal({ series: saved, ongoing, onSaveSeries, onSave
                   <span style={S.label}>YOUR TEAM</span>
                   <CalcToggle value={r.mine} onChange={(mine) => edit(r.key, { mine })} options={[{ key: "A", label: capitals(r.teamA).slice(0, 18) }, { key: "B", label: capitals(r.teamB).slice(0, 18) }, ...(String(r.format).toUpperCase() === "TEST" ? [{ key: "DRAW", label: "Draw" }] : [])]} />
                 </div>
+                {r.mine !== "DRAW" && (
+                  <div>
+                    <span style={S.label}>YOUR PICK WILL</span>
+                    <CalcToggle value={r.lose ? "lose" : "win"} onChange={(k) => edit(r.key, { lose: k === "lose" })} options={[{ key: "win", label: "Win" }, { key: "lose", label: "Lose (win if it does not win)" }]} />
+                  </div>
+                )}
                 {r.fromWeb && <p style={{ margin: 0, fontSize: "11px", color: "#8A6508" }}>{r.unconfirmed ? "Not confirmed on the web. Please check the details." : "Please check the details."}</p>}
                 {!st.ok && <p style={{ margin: 0, fontSize: "12px", color: "#B23B3B" }}>{st.reason}</p>}
               </>

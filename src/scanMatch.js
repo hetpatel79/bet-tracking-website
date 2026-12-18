@@ -89,7 +89,7 @@ export function resolveMatch(list, row) {
   let series = row.tournament ? inYears(copy.filter((s) => s.type === "tournament" && s.sport === sport && sameName(s.name, row.tournament))) : undefined;
   if (!series) series = inYears(copy.filter((s) => s.type === "tour" && s.sport === sport && findTeam(s, row.teamA) && findTeam(s, row.teamB)));
   // Two nations playing each other ("Australia Women in Sri Lanka 3 ODI Series", or an ODI/Test with no tournament name) is a tour of those two teams
-  const bilateral = cricket && (/\b(series|tour|tours)\b|\bin\b/i.test(row.tournament || "") || (!row.tournament && ["ODI", "TEST"].includes(row.format)));
+  const bilateral = cricket && (/\b(series|tour|tours)\b|\bin\b|\bvs?\b/i.test(row.tournament || "") || (!row.tournament && ["ODI", "TEST"].includes(row.format)));
   if (!series && bilateral) {
     const team = (name) => ({ name: capitals(name).slice(0, 60), short: shortFrom(name) || "TM" });
     const a = team(row.teamA);
@@ -145,13 +145,13 @@ export function buildItem(list, row) {
   const mine = row.mine === "B" ? r.shortB : r.shortA;
   const other = row.mine === "B" ? r.shortA : r.shortB;
   const format = r.series.type === "tournament" && r.series.format ? r.series.format : row.format || "T20";
-  const pick = { type: r.series.type, seriesId: r.series.id, mine, other, format: cricket ? format : "", number, draw };
+  const pick = { type: r.series.type, seriesId: r.series.id, mine, other, format: cricket ? format : "", number, draw, lose: Boolean(row.lose && !draw) };
   const { match, error } = matchFromPick(pick, r.list, []);
   if (error) return { error };
   const item = {
     id: newId(),
     ...match,
-    selection: draw ? "Draw" : mine,
+    selection: draw ? "Draw" : row.lose ? `${mine} to lose` : mine,
     format: cricket ? format : "",
     startsAt: start.toISOString(),
     pick,
