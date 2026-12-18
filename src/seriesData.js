@@ -87,6 +87,9 @@ export function startingPick(list) {
   return { ...EMPTY_PICK, type, seriesId: same.length === 1 ? same[0].id : "" };
 }
 
+// What is saved as "your pick": Draw, "SA to lose" (you win if SA does not win) or the team you back
+export const pickSelection = (pick, mine) => (pick.draw && pick.format === "TEST" ? "Draw" : pick.lose && mine ? `${mine} to lose` : mine);
+
 // Turns the picked series and teams into the fields stored with a match
 export function matchFromPick(pick, list, bets = []) {
   const series = list.find((s) => s.id === pick.seriesId);

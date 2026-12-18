@@ -250,7 +250,7 @@ export function MatchFields({ series, onSaveSeries, value, onChange, drawInPick 
                   <span style={S.label}>YOUR PICK</span>
                   <CalcToggle
                     value={onDraw ? "DRAW" : value.mine}
-                    onChange={(k) => (k === "DRAW" ? set({ draw: true, mine: chosen.teams[0].short }) : set({ draw: false, mine: k }))}
+                    onChange={(k) => (k === "DRAW" ? set({ draw: true, lose: false, mine: chosen.teams[0].short }) : set({ draw: false, mine: k }))}
                     options={[...chosen.teams.map((t) => ({ key: t.short, label: t.name })), ...(canDraw ? [{ key: "DRAW", label: "Draw" }] : [])]}
                   />
                 </div>
@@ -259,7 +259,7 @@ export function MatchFields({ series, onSaveSeries, value, onChange, drawInPick 
                   {canDraw ? (
                     <label style={{ display: "block", minWidth: 0 }}>
                       <span style={S.label}>YOUR PICK</span>
-                      <select aria-label="YOUR PICK" value={onDraw ? "DRAW" : value.mine} onChange={(e) => (e.target.value === "DRAW" ? set({ draw: true, mine: "", other: "" }) : set({ draw: false, mine: e.target.value }))} style={S.input}>
+                      <select aria-label="YOUR PICK" value={onDraw ? "DRAW" : value.mine} onChange={(e) => (e.target.value === "DRAW" ? set({ draw: true, lose: false, mine: "", other: "" }) : set({ draw: false, mine: e.target.value }))} style={S.input}>
                         <option value="">Select</option>
                         {chosen.teams.filter((t) => t.short !== value.other).map((t) => <option key={t.short} value={t.short}>{t.short} · {t.name}</option>)}
                         <option value="DRAW">Draw</option>
@@ -268,6 +268,12 @@ export function MatchFields({ series, onSaveSeries, value, onChange, drawInPick 
                   ) : teamSelect("mine", "YOUR PICK", value.other)}
                   {onDraw ? teamSelect("mine", "MATCH BETWEEN", value.other) : null}
                   {teamSelect("other", onDraw ? "AND" : "OPPOSITE TEAM", value.mine)}
+                </div>
+              )}
+              {drawInPick && !onDraw && value.mine && (
+                <div>
+                  <span style={S.label}>YOUR PICK WILL</span>
+                  <CalcToggle value={value.lose ? "lose" : "win"} onChange={(k) => set({ lose: k === "lose" })} options={[{ key: "win", label: "Win" }, { key: "lose", label: "Lose (win if it does not win)" }]} />
                 </div>
               )}
             </>

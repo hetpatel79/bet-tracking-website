@@ -3,7 +3,7 @@ import { ChevronDown, ChevronRight, Share2, Download, ImagePlus, Bell, BellRing 
 import { MatchFields } from "./Series.jsx";
 import { MatchInfoFields, cleanInfo, matchTeams, oddsError, infoLine } from "./MatchInfo.jsx";
 import { S, CalcToggle, Sheet, primaryButton } from "./ui.jsx";
-import { matchFromPick, startingPick, capitals } from "./seriesData.js";
+import { matchFromPick, startingPick, capitals, pickSelection } from "./seriesData.js";
 import { today, pctText } from "./matchData.js";
 import { LIMITS } from "./tradingMath.js";
 import { shareResultImage, canShareImage } from "./shareImage.js";
@@ -23,13 +23,13 @@ export function calcInfoFor(item, series) {
   const s = series.find((x) => x.id === item.pick?.seriesId);
   const pk = item.pick || {};
   const draw = item.format === "TEST" && pk.draw;
-  const base = { type: "tournament", tournament: "", first: "", second: "", pick: draw ? "draw" : "", mine: "", other: "", format: item.format || "", number: String(pk.number || "") };
+  const base = { type: "tournament", tournament: "", first: "", second: "", lose: Boolean(pk.lose && !draw), pick: draw ? "draw" : "", mine: "", other: "", format: item.format || "", number: String(pk.number || "") };
   if (s && s.type === "tour") {
     const [host, touring] = s.teams;
     return { ...base, type: "tour", first: capitals(host.name), second: capitals(touring.name), pick: draw ? "draw" : pk.mine === host.short ? "first" : "second" };
   }
   const [a, b] = matchTeams(item.matchName);
-  const mine = pk.mine || (item.selection !== "Draw" ? item.selection : a);
+  const mine = pk.mine || (item.selection !== "Draw" ? item.selection.replace(/ to lose$/, "") : a);
   return { ...base, tournament: capitals(s ? s.name : item.tournament), mine, other: pk.other || (mine === a ? b : a) };
 }
 
@@ -61,7 +61,6 @@ export function OngoingModal({ initial, onUsePicture, series, onSaveSeries, bets
   const [busy, setBusy] = useState(false);
   const chosen = series.find((x) => x.id === pick.seriesId);
   const infoTeams = !chosen ? [] : chosen.type === "tour" ? chosen.teams.map((t) => t.short) : [pick.mine, pick.other].filter(Boolean);
-  const onDraw = pick.draw && pick.format === "TEST";
 
   const save = async () => {
     const { match, mine, error } = matchFromPick(pick, series, bets);
@@ -82,7 +81,7 @@ export function OngoingModal({ initial, onUsePicture, series, onSaveSeries, bets
       const cleaned = cleanInfo(info, matchTeams(match.matchName), { cricket: match.sport === "Cricket", test: done === "TEST" });
       const matchInfo = money > 0 ? { ...(cleaned || {}), invested: money } : cleaned;
       setBusy(true);
-      const ok = await onAddBet({ ...match, ...(matchInfo ? { matchInfo } : {}), selection: onDraw ? "Draw" : mine, isManual: true, profitLoss: outcome === "loss" ? -value : value, remark: "", matchRemark: remark.trim(), date: resultDate || today() });
+      const ok = await onAddBet({ ...match, ...(matchInfo ? { matchInfo } : {}), selection: pickSelection(pick, mine), isManual: true, profitLoss: outcome === "loss" ? -value : value, remark: "", matchRemark: remark.trim(), date: resultDate || today() });
       setBusy(false);
       if (ok) onClose();
       return;
@@ -94,7 +93,7 @@ export function OngoingModal({ initial, onUsePicture, series, onSaveSeries, bets
     const problem = oddsError(info, matchTeams(match.matchName), format === "TEST");
     if (problem) return setErr(problem);
     const matchInfo = cleanInfo(info, matchTeams(match.matchName), { cricket: match.sport === "Cricket", test: format === "TEST" });
-    const selection = onDraw ? "Draw" : mine;
+    const selection = pickSelection(pick, mine);
     // Entries were worked out for a particular match and team; changing those starts them again
     const same = initial && initial.matchName === match.matchName && initial.tournament === match.tournament && initial.selection === selection && initial.format === format;
     if (initial && initial.calc && !same && !window.confirm("You changed the match or your team, so the saved entries will be cleared. Continue?")) return;
@@ -190,7 +189,7 @@ export function ResultSheet({ item, onSave, onClose }) {
       title: item.summary?.title || item.matchName,
       detailsBelow: item.pick?.type === "tour",
       team: item.selection,
-      teamLabel: item.selection === "Draw" ? "Your pick" : "Your team",
+      teamLabel: item.selection === "Draw" || / to lose$/.test(item.selection) ? "Your pick" : "Your team",
       result: saved,
     });
   };
@@ -265,7 +264,7 @@ function OngoingCard({ item, onEntries, onEdit, onResult, onDiscard, onRemoveEnt
   const ShareIcon = sharing ? Share2 : Download;
   const sm = item.summary;
   const lines = infoLine(item.matchInfo, matchTeams(item.matchName));
-  const draw = item.selection === "Draw";
+  const draw = item.selection === "Draw" || / to lose$/.test(item.selection);
   const Icon = open ? ChevronDown : ChevronRight;
   return (
     <div style={{ ...S.card, padding: "0", overflow: "hidden" }}>
