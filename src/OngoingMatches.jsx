@@ -357,7 +357,7 @@ export function OngoingSection({ items, error, onEntries, onEdit, onResult, onDi
       </div>
       {error && <p style={{ margin: 0, fontSize: "12px", color: "#B23B3B" }}>{error}</p>}
       {items.length === 0 && !error && <p style={{ margin: 0, fontSize: "12px", color: "#8A8270" }}>Matches you are following appear here. Use Add Match to start one.</p>}
-      {items.map((m) => (
+      {[...items].sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt)).map((m) => (
         <OngoingCard key={m.id} item={m} onEntries={() => onEntries(m)} onEdit={() => onEdit(m)} onResult={() => onResult(m)} onDiscard={() => onDiscard(m)} onRemoveEntry={(i) => onRemoveEntry(m, i)} />
       ))}
     </div>
