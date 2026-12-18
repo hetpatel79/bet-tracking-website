@@ -119,8 +119,11 @@ export function resolveMatch(list, row) {
 export function buildItem(list, row) {
   const number = matchLabel(row.number) ? String(row.number).trim() : "";
   if (!number) return { error: "Enter the match number or stage (3, Qualifier 1, Final...)." };
-  const start = new Date(row.startsAt);
-  if (!row.startsAt || Number.isNaN(start.getTime())) return { error: "Enter the start time." };
+  let start = new Date(row.startsAt);
+  const live = row.status === "Live";
+  // A match that is on right now: its start time is already past (or not shown), so count it as started an hour ago
+  if (live && (!row.startsAt || Number.isNaN(start.getTime()) || expiryOf(row.format || "T20", start).getTime() <= Date.now())) start = new Date(Date.now() - 3600 * 1000);
+  if (Number.isNaN(start.getTime()) || (!live && !row.startsAt)) return { error: "Enter the start time." };
   const r = resolveMatch(list, row);
   if (!r.shortA || !r.shortB || r.shortA === r.shortB) return { error: "The teams do not match the saved tour. Add this match by hand." };
   const cricket = r.series.sport === "Cricket";
@@ -157,7 +160,7 @@ export function rowStatus(list, row, ongoing, now = Date.now()) {
   const built = buildItem(list, row);
   if (built.error) return { ok: false, blocked: built.error.startsWith("The teams"), reason: built.error };
   const { item } = built;
-  if (expiryOf(item.format, new Date(item.startsAt)).getTime() <= now) return { ok: false, blocked: true, reason: "This match has already finished." };
+  if (row.status === "Completed" || (row.status !== "Live" && expiryOf(item.format, new Date(item.startsAt)).getTime() <= now)) return { ok: false, blocked: true, reason: "This match has already finished." };
   if (ongoing.some((m) => m.tournament === item.tournament && m.matchNo === item.matchNo && sameTeams(m.matchName, item.matchName))) return { ok: false, blocked: true, reason: "Already in Upcoming / Ongoing." };
   return { ok: true, blocked: false, reason: "" };
 }
