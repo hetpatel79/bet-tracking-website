@@ -173,6 +173,18 @@ export function SeriesForm({ initial, series, sports, onSave, onCancel }) {
 export const sportsOf = (series) => [...new Set(["Cricket", ...series.map((s) => s.sport)])];
 
 // The match part of both entry forms: pick a saved tournament or tour, then the teams
+// "Your pick will win / lose", with a plain line saying when you profit
+export function PickWill({ name, draw, lose, onChange }) {
+  const who = draw ? "the match is drawn" : name;
+  return (
+    <div>
+      <span style={S.label}>{draw ? "DRAW WILL" : `${name} WILL`}</span>
+      <CalcToggle value={lose ? "lose" : "win"} onChange={(k) => onChange(k === "lose")} options={[{ key: "win", label: draw ? "Happen" : "Win" }, { key: "lose", label: draw ? "Not happen" : "Lose / not win" }]} />
+      <p style={{ margin: "6px 0 0", fontSize: "11px", color: "#8A8270" }}>{lose ? (draw ? "You profit if the match is not drawn." : `You profit if ${name} does not win (a draw or the other team winning).`) : `You profit if ${who}${draw ? "" : " wins"}.`}</p>
+    </div>
+  );
+}
+
 export function MatchFields({ series, onSaveSeries, value, onChange, drawInPick = false }) {
   const [adding, setAdding] = useState(false);
   const tour = value.type === "tour";
@@ -250,7 +262,7 @@ export function MatchFields({ series, onSaveSeries, value, onChange, drawInPick 
                   <span style={S.label}>YOUR PICK</span>
                   <CalcToggle
                     value={onDraw ? "DRAW" : value.mine}
-                    onChange={(k) => (k === "DRAW" ? set({ draw: true, lose: false, mine: chosen.teams[0].short }) : set({ draw: false, mine: k }))}
+                    onChange={(k) => (k === "DRAW" ? set({ draw: true, mine: chosen.teams[0].short }) : set({ draw: false, mine: k }))}
                     options={[...chosen.teams.map((t) => ({ key: t.short, label: t.name })), ...(canDraw ? [{ key: "DRAW", label: "Draw" }] : [])]}
                   />
                 </div>
@@ -259,7 +271,7 @@ export function MatchFields({ series, onSaveSeries, value, onChange, drawInPick 
                   {canDraw ? (
                     <label style={{ display: "block", minWidth: 0 }}>
                       <span style={S.label}>YOUR PICK</span>
-                      <select aria-label="YOUR PICK" value={onDraw ? "DRAW" : value.mine} onChange={(e) => (e.target.value === "DRAW" ? set({ draw: true, lose: false, mine: "", other: "" }) : set({ draw: false, mine: e.target.value }))} style={S.input}>
+                      <select aria-label="YOUR PICK" value={onDraw ? "DRAW" : value.mine} onChange={(e) => (e.target.value === "DRAW" ? set({ draw: true, mine: "", other: "" }) : set({ draw: false, mine: e.target.value }))} style={S.input}>
                         <option value="">Select</option>
                         {chosen.teams.filter((t) => t.short !== value.other).map((t) => <option key={t.short} value={t.short}>{t.short} · {t.name}</option>)}
                         <option value="DRAW">Draw</option>
@@ -270,12 +282,7 @@ export function MatchFields({ series, onSaveSeries, value, onChange, drawInPick 
                   {teamSelect("other", onDraw ? "AND" : "OPPOSITE TEAM", value.mine)}
                 </div>
               )}
-              {drawInPick && !onDraw && value.mine && (
-                <div>
-                  <span style={S.label}>YOUR PICK WILL</span>
-                  <CalcToggle value={value.lose ? "lose" : "win"} onChange={(k) => set({ lose: k === "lose" })} options={[{ key: "win", label: "Win" }, { key: "lose", label: "Lose (win if it does not win)" }]} />
-                </div>
-              )}
+              {drawInPick && (onDraw || value.mine) && <PickWill name={value.mine} draw={onDraw} lose={value.lose} onChange={(lose) => set({ lose })} />}
             </>
           )}
           <label>

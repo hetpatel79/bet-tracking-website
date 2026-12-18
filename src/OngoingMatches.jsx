@@ -23,13 +23,13 @@ export function calcInfoFor(item, series) {
   const s = series.find((x) => x.id === item.pick?.seriesId);
   const pk = item.pick || {};
   const draw = item.format === "TEST" && pk.draw;
-  const base = { type: "tournament", tournament: "", first: "", second: "", lose: Boolean(pk.lose && !draw), pick: draw ? "draw" : "", mine: "", other: "", format: item.format || "", number: String(pk.number || "") };
+  const base = { type: "tournament", tournament: "", first: "", second: "", lose: Boolean(pk.lose), pick: draw ? "draw" : "", mine: "", other: "", format: item.format || "", number: String(pk.number || "") };
   if (s && s.type === "tour") {
     const [host, touring] = s.teams;
     return { ...base, type: "tour", first: capitals(host.name), second: capitals(touring.name), pick: draw ? "draw" : pk.mine === host.short ? "first" : "second" };
   }
   const [a, b] = matchTeams(item.matchName);
-  const mine = pk.mine || (item.selection !== "Draw" ? item.selection.replace(/ to lose$/, "") : a);
+  const mine = pk.mine || (!/^Draw/.test(item.selection) ? item.selection.replace(/ to lose$/, "") : a);
   return { ...base, tournament: capitals(s ? s.name : item.tournament), mine, other: pk.other || (mine === a ? b : a) };
 }
 
@@ -189,7 +189,7 @@ export function ResultSheet({ item, onSave, onClose }) {
       title: item.summary?.title || item.matchName,
       detailsBelow: item.pick?.type === "tour",
       team: item.selection,
-      teamLabel: item.selection === "Draw" || / to lose$/.test(item.selection) ? "Your pick" : "Your team",
+      teamLabel: /^Draw/.test(item.selection) || / to lose$/.test(item.selection) ? "Your pick" : "Your team",
       result: saved,
     });
   };
@@ -264,7 +264,7 @@ function OngoingCard({ item, onEntries, onEdit, onResult, onDiscard, onRemoveEnt
   const ShareIcon = sharing ? Share2 : Download;
   const sm = item.summary;
   const lines = infoLine(item.matchInfo, matchTeams(item.matchName));
-  const draw = item.selection === "Draw" || / to lose$/.test(item.selection);
+  const draw = /^Draw/.test(item.selection) || / to lose$/.test(item.selection);
   const Icon = open ? ChevronDown : ChevronRight;
   return (
     <div style={{ ...S.card, padding: "0", overflow: "hidden" }}>

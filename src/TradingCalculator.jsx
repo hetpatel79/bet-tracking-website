@@ -125,7 +125,7 @@ function imageData(info, entries, margin, rows, note) {
       details: [tour ? "" : capitals(info.tournament), info.format, info.number && (/^\d+$/.test(String(info.number).trim()) ? `MATCH ${info.number}` : String(info.number).toUpperCase())].filter(Boolean).join("  ·  "),
       title,
       detailsBelow: tour,
-      team: info.lose && !backingDraw(info) ? `${pickedTeam(info)} to lose` : pickedTeam(info),
+      team: info.lose ? `${backingDraw(info) ? "Draw" : pickedTeam(info)} to lose` : pickedTeam(info),
       teamLabel: backingDraw(info) || info.lose ? "Your pick" : "Your team",
       entries: entries.map((e, i) => ({
         label: `L${i + 1}`,
