@@ -282,7 +282,7 @@ export function MatchFields({ series, onSaveSeries, value, onChange, drawInPick 
                   {teamSelect("other", onDraw ? "AND" : "OPPOSITE TEAM", value.mine)}
                 </div>
               )}
-              {drawInPick && (onDraw || value.mine) && <PickWill name={value.mine} draw={onDraw} lose={value.lose} onChange={(lose) => set({ lose })} />}
+              {canDraw && (onDraw || value.mine) && <PickWill name={value.mine} draw={onDraw} lose={value.lose} onChange={(lose) => set({ lose })} />}
             </>
           )}
           <label>
