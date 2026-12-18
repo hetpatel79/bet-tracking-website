@@ -88,6 +88,20 @@ export function resolveMatch(list, row) {
   const inYears = (cands) => years.map((y) => cands.find((s) => String(s.year) === y)).find(Boolean);
   let series = row.tournament ? inYears(copy.filter((s) => s.type === "tournament" && s.sport === sport && sameName(s.name, row.tournament))) : undefined;
   if (!series) series = inYears(copy.filter((s) => s.type === "tour" && s.sport === sport && findTeam(s, row.teamA) && findTeam(s, row.teamB)));
+  // Two nations playing each other ("Australia Women in Sri Lanka 3 ODI Series", or an ODI/Test with no tournament name) is a tour of those two teams
+  const bilateral = cricket && (/\b(series|tour|tours)\b|\bin\b/i.test(row.tournament || "") || (!row.tournament && ["ODI", "TEST"].includes(row.format)));
+  if (!series && bilateral) {
+    const team = (name) => ({ name: capitals(name).slice(0, 60), short: shortFrom(name) || "TM" });
+    const a = team(row.teamA);
+    const b = team(row.teamB);
+    if (a.short === b.short) b.short = `${b.short.slice(0, 4)}2`;
+    // "X in Y": Y is the host, and tours save the host first
+    const after = (/\bin\s+(.*)$/i.exec(row.tournament || "") || [])[1]?.toUpperCase() || "";
+    const firstWord = (name) => tokens(name)[0] || "~";
+    const swap = after && after.includes(firstWord(row.teamB)) && !after.includes(firstWord(row.teamA));
+    series = { id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, type: "tour", sport, name: "", year, teams: swap ? [b, a] : [a, b] };
+    copy.push(series);
+  }
   if (!series) {
     series = {
       id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
