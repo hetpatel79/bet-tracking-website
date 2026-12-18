@@ -141,16 +141,17 @@ export function buildItem(list, row) {
   const r = resolveMatch(list, row);
   if (!r.shortA || !r.shortB || r.shortA === r.shortB) return { error: "The teams do not match the saved tour. Add this match by hand." };
   const cricket = r.series.sport === "Cricket";
+  const draw = row.mine === "DRAW" && cricket && (r.series.type === "tournament" && r.series.format ? r.series.format : row.format) === "TEST";
   const mine = row.mine === "B" ? r.shortB : r.shortA;
   const other = row.mine === "B" ? r.shortA : r.shortB;
   const format = r.series.type === "tournament" && r.series.format ? r.series.format : row.format || "T20";
-  const pick = { type: r.series.type, seriesId: r.series.id, mine, other, format: cricket ? format : "", number, draw: false };
+  const pick = { type: r.series.type, seriesId: r.series.id, mine, other, format: cricket ? format : "", number, draw };
   const { match, error } = matchFromPick(pick, r.list, []);
   if (error) return { error };
   const item = {
     id: newId(),
     ...match,
-    selection: mine,
+    selection: draw ? "Draw" : mine,
     format: cricket ? format : "",
     startsAt: start.toISOString(),
     pick,
