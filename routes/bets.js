@@ -39,6 +39,8 @@ export function cleanMatchInfo(info) {
     if (info.tossDecision === "Bat" || info.tossDecision === "Bowl") out.tossDecision = info.tossDecision;
   }
   if (word(info.winner, 20)) out.winner = word(info.winner, 20);
+  const invested = Number(info.invested); // money put into a match entered as a plain profit/loss, for the return %
+  if (Number.isFinite(invested) && invested > 0 && invested <= 100000000) out.invested = Math.round(invested * 100) / 100;
   return Object.keys(out).length ? out : null;
 }
 

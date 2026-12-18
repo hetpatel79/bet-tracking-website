@@ -4,6 +4,7 @@
 // The Excel and PDF libraries are loaded only when needed, so the app opens as fast as before.
 
 import { backedTeam, teamLabel } from "./seriesData.js";
+import { investedOf } from "./matchData.js";
 
 const RESULT = { Win: "Profit", Loss: "Loss", Pending: "Pending", Void: "Void" };
 const num = (v) => Math.round((Number(v) || 0) * 100) / 100;
@@ -19,8 +20,8 @@ function splitNo(matchNo) {
   return { format: first, number: /^match\s+\d+$/i.test(tail) ? tail.replace(/\D/g, "") : tail };
 }
 
-const ENTRY_HEAD = ["Date", "Sport", "Kind", "Tournament / Tour", "Format", "Match no.", "Match", "Team 1", "Team 2", "Entry type", "Bet type", "Selection", "Backed team", "Against team", "Odds", "Stake (₹)", "Entry result", "Entry profit / loss (₹)", "Entry remark", "Learning remark", "Match result", "Match profit / loss (₹)", "Odds before match", "Toss won by", "Toss decision", "Match winner"];
-const MATCH_HEAD = ["Date", "Sport", "Kind", "Tournament / Tour", "Format", "Match no.", "Match", "Team 1", "Team 2", "Backed team(s)", "Entries", "Result", "Total stake (₹)", "Profit / loss (₹)", "Match remark", "Learning remarks", "Odds before match", "Toss won by", "Toss decision", "Match winner"];
+const ENTRY_HEAD = ["Date", "Sport", "Kind", "Tournament / Tour", "Format", "Match no.", "Match", "Team 1", "Team 2", "Entry type", "Bet type", "Selection", "Backed team", "Against team", "Odds", "Stake (₹)", "Entry result", "Entry profit / loss (₹)", "Entry invested (₹)", "Entry return (%)", "Entry remark", "Learning remark", "Match result", "Match profit / loss (₹)", "Odds before match", "Toss won by", "Toss decision", "Match winner"];
+const MATCH_HEAD = ["Date", "Sport", "Kind", "Tournament / Tour", "Format", "Match no.", "Match", "Team 1", "Team 2", "Backed team(s)", "Entries", "Result", "Total stake (₹)", "Profit / loss (₹)", "Invested (₹)", "Return (%)", "Match remark", "Learning remarks", "Odds before match", "Toss won by", "Toss decision", "Match winner"];
 
 // Odds before the match, toss and winner, for the downloads
 function infoCells(m, t1, t2) {
@@ -44,6 +45,7 @@ function entryRows(matches, kind, teams = []) {
         teamLabel(teams, t1), teamLabel(teams, t2),
         b.isManual ? "Manual profit/loss" : "Paper trading", b.isManual ? "" : b.betType || "", b.selection || "", backed ? teamLabel(teams, backed) : /^draw$/i.test(b.selection || "") && b.betType !== "Lay" ? "Draw" : "", against,
         b.isManual ? "" : num(b.odds), b.isManual ? "" : num(b.stake), RESULT[b.result] || b.result || "", num(b.profitLoss),
+        investedOf(b) > 0 ? num(investedOf(b)) : "", investedOf(b) > 0 ? num(((Number(b.profitLoss) || 0) / investedOf(b)) * 100) : "",
         b.remark || "", b.learningRemark || "", RESULT[m.result] || m.result || "", num(m.netPL),
         ...infoCells(m, t1, t2),
       ]);
@@ -59,7 +61,7 @@ function matchRows(matches, kind, teams = []) {
     const [t1, t2] = String(m.matchName || "").split(/\s+vs\s+/i);
     const backedList = [...new Set(m.bets.map((b) => backedTeam(b, m.matchName, teams)).filter(Boolean))].map((t) => teamLabel(teams, t)).join(" | ");
     const learning = m.bets.map((b) => b.learningRemark).filter(Boolean).join(" | ");
-    return [m.date || "", m.sport || "", kindText, m.tournament || "", format, number, m.matchName || "", teamLabel(teams, t1), teamLabel(teams, t2), backedList, m.bets.length, RESULT[m.result] || m.result || "", num(m.totalStake), num(m.netPL), (m.bets.find((b) => b.matchRemark) || {}).matchRemark || "", learning, ...infoCells(m, t1, t2)];
+    return [m.date || "", m.sport || "", kindText, m.tournament || "", format, number, m.matchName || "", teamLabel(teams, t1), teamLabel(teams, t2), backedList, m.bets.length, RESULT[m.result] || m.result || "", num(m.totalStake), num(m.netPL), m.invested > 0 ? num(m.invested) : "", m.returnPct === null || m.returnPct === undefined ? "" : num(m.returnPct), (m.bets.find((b) => b.matchRemark) || {}).matchRemark || "", learning, ...infoCells(m, t1, t2)];
   });
 }
 
@@ -75,7 +77,7 @@ function tidy(head, rows, matches, widths) {
     if (!(paper && manual) && h === "Entry type") return true;
     return false;
   };
-  const optional = /remark|^(Odds before match|Toss|Match winner)/i;
+  const optional = /remark|^(Odds before match|Toss|Match winner|Entry invested|Entry return|Invested|Return)/i;
   const keep = head.map((h, i) => !dropIf(h) && !(optional.test(h) && rows.every((r) => r[i] === "")));
   const pick = (r) => r.filter((_, i) => keep[i]);
   return { head: pick(head), rows: rows.map(pick), widths: widths ? pick(widths) : undefined };
@@ -148,8 +150,8 @@ async function buildMatches({ matches, format, title, kind = "", teams = [] }) {
       return { data: [t.head.map((value) => ({ value, fontWeight: "bold" })), ...t.rows.map((r) => r.map((v, i) => (t.head[i] === "Date" && asDate(v)) || cell(v)))], columns: t.widths.map((width) => ({ width })) };
     };
     const blob = await writeExcelFile([
-      { sheet: "Matches", ...sheet(MATCH_HEAD, matchRows(matches, kind, teams), [12, 10, 12, 34, 8, 10, 14, 26, 26, 30, 8, 10, 14, 16, 24, 30]) },
-      { sheet: "Entries", ...sheet(ENTRY_HEAD, entryRows(matches, kind, teams), [12, 10, 12, 34, 8, 10, 14, 26, 26, 18, 10, 14, 26, 26, 8, 12, 12, 18, 24, 30, 12, 18]) },
+      { sheet: "Matches", ...sheet(MATCH_HEAD, matchRows(matches, kind, teams), [12, 10, 12, 34, 8, 10, 14, 26, 26, 30, 8, 10, 14, 16, 12, 12, 24, 30]) },
+      { sheet: "Entries", ...sheet(ENTRY_HEAD, entryRows(matches, kind, teams), [12, 10, 12, 34, 8, 10, 14, 26, 26, 18, 10, 14, 26, 26, 8, 12, 12, 18, 12, 12, 24, 30, 12, 18]) },
     ]).toBlob();
     return { blob, fileName: `${base}.xlsx` };
   }
@@ -169,6 +171,9 @@ async function buildMatches({ matches, format, title, kind = "", teams = [] }) {
   const money = (v) => (typeof v === "number" ? v.toLocaleString("en-IN") : nice(v));
   const totalNet = num(matches.reduce((a, m) => a + (Number(m.netPL) || 0), 0));
   const totalStake = num(matches.reduce((a, m) => a + (Number(m.totalStake) || 0), 0));
+  const withMoney = matches.flatMap((mm) => mm.bets).filter((b) => investedOf(b) > 0);
+  const totalInvested = num(withMoney.reduce((a, b) => a + investedOf(b), 0));
+  const totalReturn = totalInvested > 0 ? num((withMoney.reduce((a, b) => a + (Number(b.profitLoss) || 0), 0) / totalInvested) * 100) : "";
   // Choose some of the columns by name, then drop the ones that carry no information
   const view = (head, rows, names) => {
     const idx = names.map((n) => head.indexOf(n));
@@ -181,14 +186,14 @@ async function buildMatches({ matches, format, title, kind = "", teams = [] }) {
     const pick = (r) => r.filter((_, i) => keep[i]);
     return { head: pick(t.head), rows: t.rows.map(pick) };
   };
-  const right = (head) => Object.fromEntries(head.map((h, i) => [i, /₹|Odds|Entries/.test(h) ? { halign: "right" } : {}]));
+  const right = (head) => Object.fromEntries(head.map((h, i) => [i, /₹|%|Odds|Entries/.test(h) ? { halign: "right" } : {}]));
   const style = { styles: { fontSize: 8, cellPadding: 4 }, headStyles: { fillColor: [184, 134, 11] } };
 
   // Team 1 and Team 2 already give the full names, so "Backed team(s)" uses the short names only
   const shortBacked = (mm) => [...new Set(mm.bets.map((b) => backedTeam(b, mm.matchName, teams)).filter(Boolean))].join(" | ");
   const matchData = matchRows(matches, kind, teams).map((r, i) => r.map((v, c) => (MATCH_HEAD[c] === "Backed team(s)" ? shortBacked(matches[i]) : v)));
-  const m = noTitleRepeat(view(MATCH_HEAD, matchData, ["Date", "Tournament / Tour", "Format", "Match no.", "Team 1", "Team 2", "Backed team(s)", "Entries", "Result", "Odds before match", "Toss won by", "Toss decision", "Match winner", "Total stake (₹)", "Profit / loss (₹)", "Match remark", "Learning remarks"]));
-  const totalRow = m.head.map((h) => (h === "Team 1" ? `Total (${matches.length})` : h.startsWith("Total stake") ? money(totalStake) : h.startsWith("Profit") ? money(totalNet) : ""));
+  const m = noTitleRepeat(view(MATCH_HEAD, matchData, ["Date", "Tournament / Tour", "Format", "Match no.", "Team 1", "Team 2", "Backed team(s)", "Entries", "Result", "Odds before match", "Toss won by", "Toss decision", "Match winner", "Total stake (₹)", "Profit / loss (₹)", "Invested (₹)", "Return (%)", "Match remark", "Learning remarks"]));
+  const totalRow = m.head.map((h) => (h === "Team 1" ? `Total (${matches.length})` : h.startsWith("Total stake") ? money(totalStake) : h.startsWith("Profit") ? money(totalNet) : h.startsWith("Invested") && totalInvested ? money(totalInvested) : h.startsWith("Return") ? money(totalReturn) : ""));
   autoTable(doc, {
     startY: 68,
     head: [m.head.map(rs)],
@@ -216,7 +221,7 @@ async function buildMatches({ matches, format, title, kind = "", teams = [] }) {
       if (ENTRY_HEAD[c] === "Backed team" && v && v !== "Draw") return r[ENTRY_HEAD.indexOf("Selection")] && r[ENTRY_HEAD.indexOf("Bet type")] !== "Lay" ? r[ENTRY_HEAD.indexOf("Selection")] : v;
       return v;
     }));
-    const cols = ["Date", "Match", "Entry type", "Bet type", "Backed team", "Odds", "Stake (₹)", "Entry result", "Entry profit / loss (₹)", "Entry remark", "Learning remark"];
+    const cols = ["Date", "Match", "Entry type", "Bet type", "Backed team", "Odds", "Stake (₹)", "Entry result", "Entry profit / loss (₹)", "Entry invested (₹)", "Entry return (%)", "Entry remark", "Learning remark"];
     const e = view(ENTRY_HEAD, entryData, cols);
     autoTable(doc, {
       startY: 52,

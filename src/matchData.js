@@ -71,6 +71,33 @@ export const dayOf = (value) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 };
 
+// Money put into one entry. A paper trade knows its stake (a lay risks (odds - 1) x stake).
+// A plain profit/loss entry knows it only when the person said how much was invested.
+export const investedOf = (bet) => {
+  if (bet.result === "Pending") return 0;
+  if (bet.isManual) return Number(bet.matchInfo && bet.matchInfo.invested) || 0;
+  const stake = Number(bet.stake) || 0;
+  return bet.betType === "Lay" ? Math.max(0, (Number(bet.odds) - 1) * stake) : stake;
+};
+
+// Return on the money invested, in %. Only entries with a known amount count, so both sides use the same entries.
+export const returnOf = (bets) => {
+  let invested = 0;
+  let pl = 0;
+  bets.forEach((b) => {
+    const money = investedOf(b);
+    if (money > 0) {
+      invested += money;
+      pl += Number(b.profitLoss) || 0;
+    }
+  });
+  return { invested, pct: invested > 0 ? (pl / invested) * 100 : null };
+};
+// The same for several matches
+export const returnOfMatches = (matches) => returnOf(matches.flatMap((m) => m.bets));
+// "+12.5%" / "-4.0%" / "" when it cannot be worked out
+export const pctText = (pct) => (pct === null || pct === undefined || !Number.isFinite(pct) ? "" : `${pct > 0 ? "+" : ""}${pct.toFixed(1)}%`);
+
 export const buildMatchSummaries = (bets = []) => {
   const groups = {};
 
@@ -103,6 +130,7 @@ export const buildMatchSummaries = (bets = []) => {
       result,
       totalStake,
       netPL,
+      ...(() => { const r = returnOf(matchBets); return { invested: r.invested, returnPct: r.pct }; })(),
       betCount: matchBets.length,
     };
   });

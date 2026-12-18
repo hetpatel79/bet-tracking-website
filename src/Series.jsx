@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { PRESETS, earlierTournaments } from "./presets.js";
 import { ImagePlus, Share2, Download } from "lucide-react";
 import { S, CalcToggle, Sheet, primaryButton, withRange, DateInput } from "./ui.jsx";
+import { returnOfMatches, pctText } from "./matchData.js";
 import { downloadMatches, shareMatches, canShareFile } from "./exportMatches.js";
 import { EMPTY_PICK, startingPick, capitals, shortFrom, seriesTitle, seriesError, emptySeries, backedTeam, teamLabel, fullMatchName, FORMATS } from "./seriesData.js";
 
@@ -463,7 +464,7 @@ export function SeriesTab({ onUsePicture, series, onSaveSeries, onRemoveSeries, 
                   {found.length ? `${found.length} ${found.length === 1 ? "match" : "matches"}${winRate === null ? "" : ` · ${winRate}% win`}${won + lost ? ` · ${won}W ${lost}L` : ""}` : "No matches yet"}
                 </span>
               </span>
-              {found.length > 0 && <span style={{ fontSize: "13px", fontWeight: "700", color: net > 0 ? "#1F7A4D" : net < 0 ? "#9B2C2C" : "#6B6252" }}>{net > 0 ? "+" : net < 0 ? "-" : ""}₹{Math.abs(Math.round(net)).toLocaleString("en-IN")}</span>}
+              {found.length > 0 && <span style={{ fontSize: "13px", fontWeight: "700", color: net > 0 ? "#1F7A4D" : net < 0 ? "#9B2C2C" : "#6B6252" }}>{net > 0 ? "+" : net < 0 ? "-" : ""}₹{Math.abs(Math.round(net)).toLocaleString("en-IN")}{pctText(returnOfMatches(found).pct) && <span style={{ display: "block", fontSize: "11px", fontWeight: "600", textAlign: "right" }}>{pctText(returnOfMatches(found).pct)}</span>}</span>}
               <span aria-hidden="true" style={{ color: "#8A6508", fontSize: "13px" }}>{shown ? "▾" : "▸"}</span>
             </button>
             {shown && (
@@ -566,7 +567,7 @@ function DownloadSheet({ title, kind, matches, teams, onClose }) {
                         <strong style={{ overflowWrap: "anywhere" }}>{fullMatchName(teams, m.matchName)}</strong> <span style={{ color: "#8A8270" }}>· {m.matchNo}</span>
                         <span style={{ display: "block", fontSize: "11px", color: "#8A8270" }}>{m.date}</span>
                       </span>
-                      <span style={{ fontWeight: "700", color: m.netPL > 0 ? "#1F7A4D" : m.netPL < 0 ? "#9B2C2C" : "#6B6252" }}>{m.netPL > 0 ? "+" : m.netPL < 0 ? "-" : ""}₹{Math.abs(Math.round(m.netPL)).toLocaleString("en-IN")}</span>
+                      <span style={{ fontWeight: "700", color: m.netPL > 0 ? "#1F7A4D" : m.netPL < 0 ? "#9B2C2C" : "#6B6252" }}>{m.netPL > 0 ? "+" : m.netPL < 0 ? "-" : ""}₹{Math.abs(Math.round(m.netPL)).toLocaleString("en-IN")}{pctText(m.returnPct) && <span style={{ display: "block", fontSize: "11px", fontWeight: "600", textAlign: "right" }}>{pctText(m.returnPct)}</span>}</span>
                     </label>
                   </li>
                 ))}
@@ -721,7 +722,7 @@ export function SeriesMatchesPage({ title, kind = "", teams = [], downloadTeams,
         {all.length > 0 && <button type="button" onClick={() => setDownloading(true)} style={{ ...chip(false), width: "100%", padding: "10px", marginBottom: "12px", fontWeight: "700", color: "#8A6508" }}>{canShareFile("xlsx") ? "Share (Excel, CSV or PDF)" : "Download (CSV, Excel or PDF)"}</button>}
         <p style={{ fontSize: "12px", color: "#8A8270", margin: 0 }}>
           {listed.length} {listed.length === 1 ? "match" : "matches"}
-          {listed.length > 0 && <> · <strong style={{ color: plColor(net) }}>{plText(net)}</strong></>}
+          {listed.length > 0 && <> · <strong style={{ color: plColor(net) }}>{plText(net)}{pctText(returnOfMatches(listed).pct) ? ` (${pctText(returnOfMatches(listed).pct)})` : ""}</strong></>}
         </p>
       </article>
       {all.length > 0 && teams.length > 0 && (

@@ -35,6 +35,7 @@ export function cleanInfo(info, teams, { cricket = false, test = false } = {}) {
     if (info.tossDecision === "Bat" || info.tossDecision === "Bowl") out.tossDecision = info.tossDecision;
   }
   if (teams.includes(info.winner) || info.winner === NO_RESULT || (test && info.winner === "Draw")) out.winner = info.winner;
+  if (Number(info.invested) > 0) out.invested = Math.round(Number(info.invested) * 100) / 100; // money invested, for the return %
   return Object.keys(out).length ? out : null;
 }
 

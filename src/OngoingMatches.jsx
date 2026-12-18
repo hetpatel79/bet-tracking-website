@@ -4,10 +4,10 @@ import { MatchFields } from "./Series.jsx";
 import { MatchInfoFields, cleanInfo, matchTeams, oddsError, infoLine } from "./MatchInfo.jsx";
 import { S, CalcToggle, Sheet, primaryButton } from "./ui.jsx";
 import { matchFromPick, startingPick, capitals } from "./seriesData.js";
-import { today } from "./matchData.js";
+import { today, pctText } from "./matchData.js";
 import { LIMITS } from "./tradingMath.js";
 import { shareResultImage, canShareImage } from "./shareImage.js";
-import { expiryOf, newId, timeLeft, startText, toLocalInput, reminderFile } from "./ongoing.js";
+import { expiryOf, newId, timeLeft, startText, toLocalInput, reminderFile, lockedInvestment } from "./ongoing.js";
 
 const two = (n) => String(n).padStart(2, "0");
 const stamp = () => {
@@ -56,6 +56,7 @@ export function OngoingModal({ initial, onUsePicture, series, onSaveSeries, bets
   const [startsAt, setStartsAt] = useState(() => toLocalInput(initial?.startsAt));
   const [outcome, setOutcome] = useState("profit");
   const [amount, setAmount] = useState("");
+  const [invested, setInvested] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const chosen = series.find((x) => x.id === pick.seriesId);
@@ -76,7 +77,10 @@ export function OngoingModal({ initial, onUsePicture, series, onSaveSeries, bets
       const done = match.sport === "Cricket" ? (chosen.type === "tournament" && chosen.format ? chosen.format : pick.format) : "";
       const problem = oddsError(info, matchTeams(match.matchName), done === "TEST");
       if (problem) return setErr(problem);
-      const matchInfo = cleanInfo(info, matchTeams(match.matchName), { cricket: match.sport === "Cricket", test: done === "TEST" });
+      const money = Number(invested);
+      if (invested !== "" && !(money > 0)) return setErr("Enter the amount invested, or leave it empty.");
+      const cleaned = cleanInfo(info, matchTeams(match.matchName), { cricket: match.sport === "Cricket", test: done === "TEST" });
+      const matchInfo = money > 0 ? { ...(cleaned || {}), invested: money } : cleaned;
       setBusy(true);
       const ok = await onAddBet({ ...match, ...(matchInfo ? { matchInfo } : {}), selection: onDraw ? "Draw" : mine, isManual: true, profitLoss: outcome === "loss" ? -value : value, remark: "", matchRemark: remark.trim(), date: resultDate || today() });
       setBusy(false);
@@ -105,15 +109,13 @@ export function OngoingModal({ initial, onUsePicture, series, onSaveSeries, bets
       <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
         {!initial && onUsePicture && <div style={{ display: "flex", justifyContent: "flex-end" }}><button type="button" onClick={onUsePicture} style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: "rgba(184,134,11,0.1)", border: "1px solid rgba(184,134,11,0.35)", borderRadius: "999px", padding: "6px 12px", fontSize: "12px", fontWeight: "800", color: "#8A6508", cursor: "pointer", fontFamily: "inherit" }}><ImagePlus size={14} />Add using picture</button></div>}
         <MatchFields series={series} onSaveSeries={onSaveSeries} value={pick} onChange={(next) => { setPick(next); setErr(""); }} drawInPick />
-        {(
-          <Fold title="START TIME" summary={startText(new Date(startsAt || Date.now()))}>
-            <label>
-              <span style={S.label}>MATCH START (DATE AND TIME)</span>
-              <input type="datetime-local" value={startsAt} onChange={(e) => { setStartsAt(e.target.value); setErr(""); }} style={S.input} />
-            </label>
-            <p style={{ margin: 0, fontSize: "11px", color: "#8A8270" }}>{amount !== "" && !initial ? "A finished match is saved on this date." : "The match leaves your list by itself two hours after it should have finished."}</p>
-          </Fold>
-        )}
+        <Fold title="START TIME" summary={startText(new Date(startsAt || Date.now()))}>
+          <label>
+            <span style={S.label}>MATCH START (DATE AND TIME)</span>
+            <input type="datetime-local" value={startsAt} onChange={(e) => { setStartsAt(e.target.value); setErr(""); }} style={S.input} />
+          </label>
+          <p style={{ margin: 0, fontSize: "11px", color: "#8A8270" }}>{amount !== "" && !initial ? "A finished match is saved on this date." : "The match leaves your list by itself two hours after it should have finished."}</p>
+        </Fold>
         <Fold title="ODDS AND TOSS (OPTIONAL)" summary={infoLine({ ...info, winner: "" }, infoTeams).length ? "Added" : ""}>
           <MatchInfoFields teams={infoTeams} value={info} onChange={(next) => { setInfo(next); setErr(""); }} hideWinner cricket={chosen?.sport === "Cricket"} test={pick.format === "TEST"} />
         </Fold>
@@ -128,6 +130,10 @@ export function OngoingModal({ initial, onUsePicture, series, onSaveSeries, bets
               <label>
                 <span style={S.label}>AMOUNT (₹)</span>
                 <input type="number" inputMode="decimal" min="0" value={amount} onChange={(e) => { setAmount(e.target.value); setErr(""); }} onWheel={(e) => e.currentTarget.blur()} placeholder="e.g. 500" style={S.input} />
+              </label>
+              <label>
+                <span style={S.label}>AMOUNT INVESTED (₹, optional)</span>
+                <input type="number" inputMode="decimal" min="0" value={invested} onChange={(e) => { setInvested(e.target.value); setErr(""); }} onWheel={(e) => e.currentTarget.blur()} placeholder="e.g. 2000, to see the return %" style={S.input} />
               </label>
             </>
           )}
@@ -150,6 +156,7 @@ export function ResultSheet({ item, onSave, onClose }) {
   const [outcome, setOutcome] = useState("profit");
   const [amount, setAmount] = useState("");
   const [winner, setWinner] = useState(item.matchInfo?.winner || "");
+  const [invested, setInvested] = useState(() => (lockedInvestment(item) > 0 ? String(lockedInvestment(item)) : "")); // from the calculator entries
   // The match date is the day it started (never later than today)
   const date = (() => { const d = toLocalInput(item.startsAt).slice(0, 10); return d > today() ? today() : d; })();
   const [err, setErr] = useState("");
@@ -162,7 +169,10 @@ export function ResultSheet({ item, onSave, onClose }) {
     const value = Number(amount);
     if (!(value > 0)) return setErr("Enter the profit or loss amount.");
     if (value > LIMITS.maxAmount) return setErr(`The amount cannot be more than ${LIMITS.maxAmount.toLocaleString("en-IN")}.`);
-    const matchInfo = winner ? { ...(item.matchInfo || {}), winner } : item.matchInfo;
+    const money = Number(invested);
+    if (invested !== "" && !(money > 0)) return setErr("Enter the amount invested, or leave it empty.");
+    const base = { ...(item.matchInfo || {}), ...(winner ? { winner } : {}), ...(money > 0 ? { invested: money } : {}) };
+    const matchInfo = Object.keys(base).length ? base : undefined;
     setBusy(true);
     const ok = await onSave({
       sport: item.sport, tournament: item.tournament, matchNo: item.matchNo, matchName: item.matchName,
@@ -170,7 +180,7 @@ export function ResultSheet({ item, onSave, onClose }) {
       selection: item.selection, isManual: true, profitLoss: outcome === "loss" ? -value : value, remark: "", matchRemark: item.remark || "", date: date || today(),
     });
     setBusy(false);
-    if (ok) setSaved({ loss: outcome === "loss", amount: `₹${value.toLocaleString("en-IN")}`, winner });
+    if (ok) setSaved({ loss: outcome === "loss", amount: `₹${value.toLocaleString("en-IN")}`, winner, pct: money > 0 ? pctText(((outcome === "loss" ? -value : value) / money) * 100) : "" });
   };
 
   const share = () => {
@@ -189,7 +199,7 @@ export function ResultSheet({ item, onSave, onClose }) {
     return (
       <Sheet title="Result saved" subtitle={`${item.matchName} · ${item.matchNo}`} onClose={onClose}>
         <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-          <p style={{ margin: 0, fontSize: "14px", color: "#1B1710" }}>Saved to your matches: <b style={{ color: saved.loss ? "#B23B3B" : "#2E7D4F" }}>{saved.loss ? "Loss" : "Profit"} {saved.amount}</b>{saved.winner ? `, ${saved.winner} won` : ""}.</p>
+          <p style={{ margin: 0, fontSize: "14px", color: "#1B1710" }}>Saved to your matches: <b style={{ color: saved.loss ? "#B23B3B" : "#2E7D4F" }}>{saved.loss ? "Loss" : "Profit"} {saved.amount}{saved.pct ? ` (${saved.pct})` : ""}</b>{saved.winner ? `, ${saved.winner} won` : ""}.</p>
           <button type="button" onClick={share} style={{ ...small, flex: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: "6px", padding: "12px", border: "1px solid rgba(184,134,11,0.35)", background: "rgba(184,134,11,0.14)", color: "#8A6508" }}>
             <Icon size={14} aria-hidden="true" />{sharing ? "Share result as image" : "Download result image"}
           </button>
@@ -214,6 +224,10 @@ export function ResultSheet({ item, onSave, onClose }) {
         <label>
           <span style={S.label}>AMOUNT (₹)</span>
           <input type="number" inputMode="decimal" min="0" value={amount} onChange={(e) => { setAmount(e.target.value); setErr(""); }} onWheel={(e) => e.currentTarget.blur()} placeholder="e.g. 500" style={S.input} />
+        </label>
+        <label>
+          <span style={S.label}>AMOUNT INVESTED (₹, optional)</span>
+          <input type="number" inputMode="decimal" min="0" value={invested} onChange={(e) => { setInvested(e.target.value); setErr(""); }} onWheel={(e) => e.currentTarget.blur()} placeholder="e.g. 2000, to see the return %" style={S.input} />
         </label>
         <p style={{ margin: 0, fontSize: "11px", color: "#8A8270" }}>Saving adds this to your matches and removes it from Upcoming / Ongoing. You can share the result image next.</p>
         {err && <p role="alert" style={{ fontSize: "13px", color: "#B23B3B" }}>{err}</p>}

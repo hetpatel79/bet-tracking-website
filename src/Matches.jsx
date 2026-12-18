@@ -3,7 +3,7 @@ import { Activity, Flame, Share2, Download } from "lucide-react";
 import { shareResultImage, canShareImage } from "./shareImage.js";
 import { MatchInfoFields, cleanInfo, matchTeams, infoLine, oddsError } from "./MatchInfo.jsx";
 import { S, withRange, DateInput } from "./ui.jsx";
-import { SPORT_ICONS, fmt, fmtD, pl, RC, dayOf, buildMatchSummaries } from "./matchData.js";
+import { SPORT_ICONS, fmt, fmtD, pl, RC, dayOf, buildMatchSummaries, investedOf, returnOf, returnOfMatches, pctText } from "./matchData.js";
 
 export function StatsCards({ bets, statsFilters, onStatsFilterChange }) {
   const matchSummaries = useMemo(() => buildMatchSummaries(bets), [bets]);
@@ -19,13 +19,14 @@ export function StatsCards({ bets, statsFilters, onStatsFilterChange }) {
   const win = filtered.filter((m) => m.result === "Win").length;
   const loss = filtered.filter((m) => m.result === "Loss").length;
   const netPL = filtered.reduce((sum, m) => sum + Number(m.netPL || 0), 0);
+  const totalReturn = returnOfMatches(filtered).pct;
   const winRate = total > 0 ? Math.round((win / total) * 100) : 0;
 
   const tournaments = [...new Set(matchSummaries.map((m) => m.tournament))];
   const hasActiveFilter = Object.values(statsFilters).some((v) => v && v !== "all");
 
   const cards = [
-    { icon: <Activity size={16} />, label: "Total P/L", val: pl(netPL), sub: `${total} total matches`, col: netPL >= 0 ? "#1F7A4D" : "#9B2C2C" },
+    { icon: <Activity size={16} />, label: "Total P/L", val: pl(netPL), sub: `${total} total matches${pctText(totalReturn) ? ` • ${pctText(totalReturn)} return` : ""}`, col: netPL >= 0 ? "#1F7A4D" : "#9B2C2C" },
     { icon: <Flame size={16} />, label: "Win Rate", val: `${winRate}%`, sub: `${win} profit • ${loss} loss`, col: "#B5720E" },
 
   ];
@@ -89,6 +90,7 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onDeleteBet }) {
   const teams = bet0.matchName.split(" vs ").map((t) => t.trim()).filter(Boolean);
   const netPL = bets.reduce((sum, b) => sum + Number(b.profitLoss || 0), 0);
   const totalStake = bets.reduce((sum, b) => sum + Number(b.stake || 0), 0);
+  const matchReturn = pctText(returnOf(bets).pct);
   const anyPending = bets.some((b) => b.result === "Pending");
   const matchResult = anyPending ? "Pending" : netPL > 0 ? "Win" : netPL < 0 ? "Loss" : "Void";
   const isSettled = !anyPending;
@@ -229,6 +231,7 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onDeleteBet }) {
         {field("DATE", <DateInput aria-label="Match date" value={form.date || ""} max={TODAY()} onChange={(e) => setForm({ ...form, date: e.target.value })} style={small} />)}
         {field("MATCH NO.", <input value={form.matchNo} onChange={(e) => setForm({ ...form, matchNo: e.target.value })} style={small} />)}
       </div>
+      {bets.some((b) => b.isManual) && matchTeams(form.matchName).length === 2 && field("AMOUNT INVESTED (₹, optional)", <input type="number" inputMode="decimal" min="0" aria-label="Amount invested" placeholder="e.g. 2000, for the return %" value={(form.matchInfo && form.matchInfo.invested) || ""} onChange={(e) => setForm({ ...form, matchInfo: { ...(form.matchInfo || {}), invested: e.target.value } })} style={small} />)}
 
       {bets.map((b, i) => {
         const e = entries[b.id] || {};
@@ -329,7 +332,7 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onDeleteBet }) {
                     <div>Stake: <strong style={{ color: "#1B1710", fontFamily: "DM Mono" }}>{fmt(bet.stake)}</strong></div>
                   </div>
                 )}
-                <p style={{ color: Number(bet.profitLoss) > 0 ? "#1F7A4D" : Number(bet.profitLoss) < 0 ? "#9B2C2C" : "#8A8270", fontSize: "13px", fontWeight: "700", fontFamily: "DM Mono", textAlign: "right", minWidth: "60px", margin: 0 }}>{pl(bet.profitLoss || 0)}</p>
+                <p style={{ color: Number(bet.profitLoss) > 0 ? "#1F7A4D" : Number(bet.profitLoss) < 0 ? "#9B2C2C" : "#8A8270", fontSize: "13px", fontWeight: "700", fontFamily: "DM Mono", textAlign: "right", minWidth: "60px", margin: 0 }}>{pl(bet.profitLoss || 0)}{investedOf(bet) > 0 && <span style={{ display: "block", fontSize: "11px", fontWeight: "600" }}>{pctText(((Number(bet.profitLoss) || 0) / investedOf(bet)) * 100)}</span>}</p>
               </div>
             ))}
           </div>
@@ -338,7 +341,7 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onDeleteBet }) {
             {isManualMatch ? (
               <div>
                 <p style={{ fontSize: "10px", color: "#D4AF37", marginBottom: "2px", fontWeight: "700" }}>Result</p>
-                <p style={{ fontSize: "16px", fontWeight: "800", color: netPL > 0 ? "#1F7A4D" : netPL < 0 ? "#9B2C2C" : "#8A8270", fontFamily: "DM Mono" }}>{netPL >= 0 ? "Profit " : "Loss "}{pl(netPL)}</p>
+                <p style={{ fontSize: "16px", fontWeight: "800", color: netPL > 0 ? "#1F7A4D" : netPL < 0 ? "#9B2C2C" : "#8A8270", fontFamily: "DM Mono" }}>{netPL >= 0 ? "Profit " : "Loss "}{pl(netPL)}{matchReturn && <span style={{ fontSize: "13px", fontWeight: "700" }}> ({matchReturn})</span>}</p>
               </div>
             ) : (
               <>
@@ -348,7 +351,7 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onDeleteBet }) {
                 </div>
                 <div>
                   <p style={{ fontSize: "10px", color: "#A69C87", marginBottom: "2px" }}>Match P/L</p>
-                  <p style={{ fontSize: "13px", fontWeight: "700", color: netPL > 0 ? "#1F7A4D" : netPL < 0 ? "#9B2C2C" : "#8A8270", fontFamily: "DM Mono" }}>{pl(netPL)}</p>
+                  <p style={{ fontSize: "13px", fontWeight: "700", color: netPL > 0 ? "#1F7A4D" : netPL < 0 ? "#9B2C2C" : "#8A8270", fontFamily: "DM Mono" }}>{pl(netPL)}{matchReturn && <span style={{ fontSize: "11px", fontWeight: "600" }}> ({matchReturn})</span>}</p>
                 </div>
               </>
             )}
