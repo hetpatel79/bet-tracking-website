@@ -204,7 +204,7 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onDeleteBet }) {
       matchNo: form.matchNo,
       matchRemark: form.matchRemark,
       // the details are only touched when the match name still names two teams
-      ...(matchTeams(form.matchName).length === 2 ? { matchInfo: cleanInfo(form.matchInfo, matchTeams(form.matchName), { cricket: form.sport === "Cricket", test: /^TEST/i.test(form.matchNo) }) || {} } : {}),
+      ...(matchTeams(form.matchName).length === 2 ? { matchInfo: cleanInfo(form.matchInfo, matchTeams(form.matchName), { cricket: /^cricket$/i.test(form.sport.trim()), test: /^TEST/i.test(form.matchNo) }) || {} } : {}),
       ...(form.date && form.date !== matchDate ? { date: form.date } : {}),
     };
     bets.forEach((b, i) => onUpdateBet(b.id, { ...matchPatch, ...patches[i] }));
@@ -277,7 +277,7 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onDeleteBet }) {
       })}
 
       <div style={{ paddingTop: "10px", borderTop: "1px solid rgba(184,134,11,0.25)" }}>
-        <MatchInfoFields teams={matchTeams(form.matchName)} value={form.matchInfo} onChange={(matchInfo) => setForm({ ...form, matchInfo })} cricket={form.sport === "Cricket"} test={/^TEST/i.test(form.matchNo)} remark={form.matchRemark} onRemark={(matchRemark) => setForm({ ...form, matchRemark })} />
+        <MatchInfoFields teams={matchTeams(form.matchName)} value={form.matchInfo} onChange={(matchInfo) => setForm({ ...form, matchInfo })} cricket={/^cricket$/i.test(form.sport.trim())} test={/^TEST/i.test(form.matchNo)} remark={form.matchRemark} onRemark={(matchRemark) => setForm({ ...form, matchRemark })} />
       </div>
 
       <div style={{ display: "flex", gap: "8px" }}>
