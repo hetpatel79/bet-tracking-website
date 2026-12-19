@@ -222,8 +222,7 @@ export function MatchCard({ fullName = "", bets, onUpdateBet, onDeleteBet }) {
 
   const editForm = (
     <div style={{ ...S.card, padding: "12px", marginBottom: "12px", background: "rgba(184,134,11,0.08)", display: "flex", flexDirection: "column", gap: "12px" }}>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-        {field("SPORT", <input value={form.sport} onChange={(e) => setForm({ ...form, sport: e.target.value })} style={small} />)}
+      <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "10px" }}>
         {field("TOURNAMENT / TOUR", <input value={form.tournament} onChange={(e) => setForm({ ...form, tournament: e.target.value })} style={small} />)}
       </div>
       {field("MATCH NAME", <input value={form.matchName} onChange={(e) => setForm({ ...form, matchName: e.target.value })} style={small} />)}

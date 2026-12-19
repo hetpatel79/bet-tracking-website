@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ImagePlus, Trophy, TriangleAlert, CheckCircle2 } from "lucide-react";
 import { S, Sheet, primaryButton } from "./ui.jsx";
 import { readSeries } from "./imageScan.js";
-import { SeriesForm, sportsOf } from "./Series.jsx";
+import { SeriesForm } from "./Series.jsx";
 import { capitals, shortFrom, seriesTitle } from "./seriesData.js";
 import { sameName } from "./scanMatch.js";
 
@@ -153,7 +153,7 @@ export function ImageSeriesModal({ series, onSaveSeries, onClose, onSaved, initi
               {found.notes.map((n) => <p key={n.text} style={{ margin: 0, fontSize: "13px", color: n.ok ? "#3F6B48" : "#5B4A12", lineHeight: 1.4 }}>{n.ok ? "✓ " : "• "}{n.text}</p>)}
             </div>
           )}
-          <SeriesForm initial={found.draft} series={series} sports={sportsOf(series)} onSave={save} onCancel={again} />
+          <SeriesForm initial={found.draft} series={series} onSave={save} onCancel={again} />
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>

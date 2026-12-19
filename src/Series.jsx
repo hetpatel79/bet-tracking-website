@@ -23,10 +23,9 @@ function Text({ label, value, onChange, placeholder, ...rest }) {
 }
 
 // Add or edit one tournament or tour with its teams
-export function SeriesForm({ initial, series, sports, onSave, onCancel }) {
+export function SeriesForm({ initial, series, onSave, onCancel }) {
   const [draft, setDraft] = useState(initial);
   const [count, setCount] = useState(String(initial.teams.length));
-  const [otherSport, setOtherSport] = useState(false);
   const [err, setErr] = useState("");
   const tour = draft.type === "tour";
   const [fresh] = useState(() => !initial.id && !initial.name && initial.teams.every((x) => !x.name));
@@ -106,19 +105,6 @@ export function SeriesForm({ initial, series, sports, onSave, onCancel }) {
         </div>
       )}
 
-      <div>
-        <span style={S.label}>SPORT</span>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
-          {!otherSport && (
-            <select aria-label="Sport" value={draft.sport} onChange={(e) => set({ sport: e.target.value })} style={{ ...S.input, flex: 1, width: "auto" }}>
-              {[...new Set([...sports, draft.sport])].map((s) => <option key={s} value={s}>{s}</option>)}
-            </select>
-          )}
-          {otherSport && <input aria-label="Sport" value={draft.sport} maxLength={30} onChange={(e) => set({ sport: e.target.value })} placeholder="e.g. Football" style={{ ...S.input, flex: 1, width: "auto" }} />}
-          {!otherSport && <button type="button" style={linkButton} onClick={() => { setOtherSport(true); set({ sport: "" }); }}>+ Other sport</button>}
-        </div>
-      </div>
-
       <div style={{ display: "flex", gap: "10px" }}>
         {!tour && <div style={{ flex: 3, display: "flex" }}><Text label="TOURNAMENT NAME" value={draft.name} onChange={(name) => set({ name })} placeholder="e.g. IPL" /></div>}
         <div style={{ flex: 1, display: "flex" }}><Text label="YEAR" value={draft.year} onChange={(v) => set({ year: v.replace(/\D/g, "").slice(0, 4) })} inputMode="numeric" /></div>
@@ -170,7 +156,6 @@ export function SeriesForm({ initial, series, sports, onSave, onCancel }) {
   );
 }
 
-export const sportsOf = (series) => [...new Set(["Cricket", ...series.map((s) => s.sport)])];
 
 // The match part of both entry forms: pick a saved tournament or tour, then the teams
 // "Your pick will win / lose", with a plain line saying when you profit
@@ -204,7 +189,6 @@ export function MatchFields({ series, onSaveSeries, value, onChange, drawInPick 
         <SeriesForm
           initial={emptySeries(value.type)}
           series={series}
-          sports={sportsOf(series)}
           onCancel={() => setAdding(false)}
           onSave={(saved) => {
             onSaveSeries([saved, ...series]);
@@ -428,7 +412,6 @@ export function SeriesTab({ onUsePicture, series, onSaveSeries, onRemoveSeries, 
           key={editing.id || "new"}
           initial={editing}
           series={series}
-          sports={sportsOf(series)}
           onCancel={() => setEditing(null)}
           onSave={async (saved) => {
             // Matches already entered follow a rename, so nothing is left pointing at the old names

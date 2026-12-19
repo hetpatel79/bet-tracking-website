@@ -82,7 +82,7 @@ function uniqueShort(series, name) {
 export function resolveMatch(list, row) {
   const years = seasonYears(row.tournament, row.startsAt);
   const year = years[0];
-  const sport = row.sport || "Cricket";
+  const sport = "Cricket";
   const cricket = sport === "Cricket";
   const copy = list.map((s) => ({ ...s, teams: s.teams.map((t) => ({ ...t })) }));
   const inYears = (cands) => years.map((y) => cands.find((s) => String(s.year) === y)).find(Boolean);
