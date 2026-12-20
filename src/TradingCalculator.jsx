@@ -108,6 +108,8 @@ const matchSides = (info) =>
 // In a Test match the pick can also be the Draw
 const backingDraw = (info) => info.format === "TEST" && info.pick === "draw";
 
+// Rows read "NZ Odds Reach 1.30" for a team you back. For a "to lose" pick the odds are those of your pick, not the team's own odds, so the team name is left off
+const rowTeam = (info) => (info.lose ? "" : pickedTeam(info));
 const pickedTeam = (info) =>
   backingDraw(info) ? "DRAW" : info.type !== "tour" ? capitals(info.mine) : info.pick ? capitals(info[info.pick]) : "";
 
@@ -134,7 +136,7 @@ function imageData(info, entries, margin, rows, note) {
       })),
       total: entries.length > 1 ? rupees(entries.reduce((sum, e) => sum + e.investment, 0)) : "",
       fee: margin,
-      rows: rows.map((r) => ({ label: levelLabel(r.level, pickedTeam(info)), loss: r.profit < 0, percent: signed(r.returnPct, pct), amount: signedMoney(r.profit) })),
+      rows: rows.map((r) => ({ label: levelLabel(r.level, rowTeam(info)), loss: r.profit < 0, percent: signed(r.returnPct, pct), amount: signedMoney(r.profit) })),
       note: note
         ? `${note.reached ? `If ${note.rate} was reached, then the layered profit will be` : `Compared with cashing out all at ${note.rate}, the layered profit is`} ${note.difference}.`
         : "",
@@ -626,7 +628,7 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
               {error && <p role="alert" style={{ fontSize: "12px", color: "#B23B3B" }}>{error}</p>}
               {singleRows ? (
                 <>
-                  <LayeredResult rows={singleRows} note={null} team={pickedTeam(matchInfo)} />
+                  <LayeredResult rows={singleRows} note={null} team={rowTeam(matchInfo)} />
                   <ShareResult info={matchInfo} onChange={setMatchInfo} entries={[{ entry, exit, investment: amt }]} margin={margin} rows={singleRows} note={null} onShared={keep} />
                   {keepButton}
                 </>
@@ -655,7 +657,7 @@ export function TradingCalculatorModal({ onClose, ongoing }) {
               {layerError && <p role="alert" style={{ fontSize: "12px", color: "#B23B3B" }}>{layerError}</p>}
               {levelRows ? (
                 <>
-                  <LayeredResult rows={levelRows} note={note} team={pickedTeam(matchInfo)} />
+                  <LayeredResult rows={levelRows} note={note} team={rowTeam(matchInfo)} />
                   <ShareResult info={matchInfo} onChange={setMatchInfo} entries={parsed} margin={margin} rows={levelRows} note={note} onShared={keep} />
                   {keepButton}
                 </>
