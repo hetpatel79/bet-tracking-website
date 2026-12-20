@@ -1,3 +1,4 @@
+import { sameName } from "./scanMatch.js";
 // Saved tournaments and tours with their teams. Kept in this browser, per user.
 const key = (userId) => `betvault_series_${userId}`;
 
@@ -60,7 +61,8 @@ export function seriesError(series, others) {
   const shorts = series.teams.map((t) => capitals(t.short));
   if (new Set(shorts).size !== shorts.length) return "Each team needs a different short name.";
   const title = seriesTitle(series);
-  if (others.some((o) => o.id !== series.id && o.sport === series.sport && seriesTitle(o) === title)) return `${title} is already added.`;
+  const same = others.find((o) => o.id !== series.id && o.sport === series.sport && (seriesTitle(o) === title || (o.type === "tournament" && series.type === "tournament" && String(o.year) === String(series.year) && sameName(o.name, series.name))));
+  if (same) return seriesTitle(same) === title ? `${title} is already added.` : `${title} is the same as ${seriesTitle(same)}, which is already added.`;
   return "";
 }
 
